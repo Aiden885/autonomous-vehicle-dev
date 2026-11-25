@@ -1,0 +1,130 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "ParkingExit",
+  "chinese_name": "泊出规划",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "路径规划",
+    "level_2": "候选生成",
+    "level_3": "泊出候选"
+  },
+  "expected_hierarchy": {
+    "parent": "GenerateCandidates",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "ParkingExitTraits",
+    "header_path": "include/ParkingExit.hpp",
+    "source_path": "src/ParkingExit.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "request",
+        "type": "NativeParkingRequest",
+        "unit": "-",
+        "description": "原版目标坐标系规划请求",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "世界坐标系任务",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "environment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "世界坐标系场景快照",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "enabled",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "分支有效",
+        "default": false
+      }
+    ],
+    "output": [
+      {
+        "name": "result",
+        "type": "NativeParkingResult",
+        "unit": "-",
+        "description": "原生离散点列及诊断",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "candidatePath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "原生泊出候选轨迹",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "泊出或候选接纳错误",
+        "default": 0
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "parkout_keeps_native_direction_change",
+      "description": "Use the park-out target-frame request from the planner regression; the native path has two gear runs.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ParkingExit/src/ParkingExit.cpp:6-12"
+      },
+      "input": {
+        "request": {
+          "startX": 5,
+          "minRadius": 4.8,
+          "parkingAction": 2,
+          "slotKind": 1,
+          "entranceEdge": 1,
+          "corner1X": 3,
+          "corner1Y": -2,
+          "corner2X": 3,
+          "corner2Y": 2,
+          "corner3X": 10,
+          "corner3Y": 2,
+          "corner4X": 10,
+          "corner4Y": -2
+        },
+        "task": {
+          "taskValid": true,
+          "parkingAction": 2,
+          "targetSlotKind": 1
+        },
+        "environment": {
+          "environmentValid": true
+        },
+        "enabled": true
+      },
+      "output": {
+        "result": {
+          "source": 2,
+          "searchAttempted": true
+        },
+        "candidatePath": {
+          "planOk": true,
+          "pathType": 5,
+          "segmentCount": 2,
+          "gear": [
+            2
+          ]
+        }
+      }
+    }
+  ]
+}

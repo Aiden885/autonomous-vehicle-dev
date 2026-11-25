@@ -1,0 +1,181 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "BuildPlanResult",
+  "chinese_name": "组织规划结果元件",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "规划包",
+    "level_2": "结果组",
+    "level_3": "结果装配"
+  },
+  "expected_hierarchy": {
+    "parent": "ApaPlanning",
+    "depth": 2
+  },
+  "interface": {
+    "traits_name": "BuildPlanResultTraits",
+    "header_path": "include/BuildPlanResult.hpp",
+    "source_path": "src/BuildPlanResult.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "localPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "局部坐标系下的合格轨迹",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "原始任务位姿基准",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "nativeResult",
+        "type": "NativeParkingResult",
+        "unit": "-",
+        "description": "原生候选诊断",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "上游失败原因",
+        "default": 0
+      }
+    ],
+    "output": [
+      {
+        "name": "finalPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "转换至世界坐标系的最终可执行轨迹",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "resultValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "结果有效性",
+        "default": false
+      },
+      {
+        "name": "diagnostics",
+        "type": "ApaPlanningDiagnostics",
+        "unit": "-",
+        "description": "原生规划来源和错误明细",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "结果组装错误码",
+        "default": 0
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "restores_world_frame",
+      "description": "Apply a 90-degree goal-frame transform and report the winning search source.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "BuildPlanResult/src/BuildPlanResult.cpp:19-61"
+      },
+      "input": {
+        "localPath": {
+          "planOk": true,
+          "pointCount": 2,
+          "pointX": [
+            -1,
+            0
+          ],
+          "pointY": [
+            0,
+            0
+          ]
+        },
+        "task": {
+          "targetX": 83,
+          "targetY": -23,
+          "targetYaw": 1.5707963267948966
+        },
+        "nativeResult": {
+          "source": 2,
+          "plannerCase": 100,
+          "searchAttempted": true
+        }
+      },
+      "output": {
+        "resultValid": true,
+        "finalPath": {
+          "planOk": true,
+          "pointCount": 2,
+          "pointX": [
+            83,
+            83
+          ],
+          "pointY": [
+            -24,
+            -23
+          ],
+          "pointYaw": [
+            1.5707963267948966,
+            1.5707963267948966
+          ]
+        },
+        "diagnostics": {
+          "source": "PlanningCandidateSource::NativeSearch",
+          "nativePlannerCase": 100,
+          "nativeSearchAttempted": true
+        }
+      }
+    },
+    {
+      "id": "drops_failed_native_path",
+      "description": "The failure result carries native diagnostics but must not publish the input samples.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "BuildPlanResult/src/BuildPlanResult.cpp:19-29"
+      },
+      "input": {
+        "localPath": {
+          "planOk": true,
+          "pointCount": 2
+        },
+        "task": {
+          "targetX": 83
+        },
+        "nativeResult": {
+          "searchAttempted": true,
+          "searchFault": 2
+        },
+        "errorCode": 61
+      },
+      "output": {
+        "resultValid": false,
+        "finalPath": {
+          "planOk": false,
+          "pointCount": 0,
+          "candidateRejected": true,
+          "errorType": 61
+        },
+        "diagnostics": {
+          "source": "PlanningCandidateSource::None",
+          "nativeSearchAttempted": true,
+          "nativeSearchFault": 2
+        }
+      }
+    }
+  ]
+}

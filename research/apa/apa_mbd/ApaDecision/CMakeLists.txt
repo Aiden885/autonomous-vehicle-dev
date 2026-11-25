@@ -1,0 +1,27 @@
+cmake_minimum_required(VERSION 3.20)
+project(ApaDecision VERSION 1.0.0 LANGUAGES CXX)
+
+if(NOT TARGET apa::FuncModule)
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../lib" "${CMAKE_CURRENT_BINARY_DIR}/_deps/lib")
+endif()
+
+add_library(ApaDecision SHARED src/ApaDecision.cpp)
+add_library(apa::ApaDecision ALIAS ApaDecision)
+target_link_libraries(ApaDecision PUBLIC apa::FuncModule)
+target_compile_features(ApaDecision PUBLIC cxx_std_20)
+target_include_directories(ApaDecision PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/apa>)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(ApaDecision PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+if(PROJECT_IS_TOP_LEVEL)
+  include(CTest)
+endif()
+if(NOT DEFINED BUILD_TESTING OR BUILD_TESTING)
+  add_executable(test_apa_decision_projection tests/lifecycleProjection.cpp)
+  target_link_libraries(test_apa_decision_projection PRIVATE apa::ApaDecision)
+  add_test(NAME apa_decision_projection COMMAND test_apa_decision_projection)
+endif()

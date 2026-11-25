@@ -1,0 +1,192 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "ResolvePlanningRequest",
+  "chinese_name": "规划请求解析组件",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "CompositeComponent",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "规划包",
+    "level_2": "解析组",
+    "level_3": "请求解析流水线"
+  },
+  "expected_hierarchy": {
+    "parent": "ApaPlanning",
+    "depth": 2
+  },
+  "interface": {
+    "traits_name": "ResolvePlanningRequestTraits",
+    "header_path": "include/ResolvePlanningRequest.hpp",
+    "source_path": "src/ResolvePlanningRequest.cpp",
+    "path_base": "component_root",
+    "model_path": "models/ResolvePlanningRequest.json",
+    "input": [
+      {
+        "name": "feedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "世界坐标系车辆反馈",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "目标车位数据",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "environment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "待归一化场景",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "output": [
+      {
+        "name": "localStartX",
+        "type": "Real",
+        "unit": "m",
+        "description": "局部起点 X (m)",
+        "default": 0.0
+      },
+      {
+        "name": "localStartY",
+        "type": "Real",
+        "unit": "m",
+        "description": "局部起点 Y (m)",
+        "default": 0.0
+      },
+      {
+        "name": "localStartYaw",
+        "type": "Real",
+        "unit": "rad",
+        "description": "局部起点航向 (rad)",
+        "default": 0.0
+      },
+      {
+        "name": "minTurningRadius",
+        "type": "Real",
+        "unit": "m",
+        "description": "最小转弯半径 (m)",
+        "default": 4.8
+      },
+      {
+        "name": "targetSlotKind",
+        "type": "Integer",
+        "unit": "-",
+        "description": "车位类型 (1:VT, 2:HT, 3:DTH, 4:VH)",
+        "default": 1
+      },
+      {
+        "name": "parkingAction",
+        "type": "Integer",
+        "unit": "-",
+        "description": "泊车动作 (1:泊入, 2:泊出)",
+        "default": 1
+      },
+      {
+        "name": "isResolved",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "请求解析成功标志",
+        "default": false
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "解析错误码",
+        "default": 0
+      },
+      {
+        "name": "nativeRequest",
+        "type": "NativeParkingRequest",
+        "unit": "-",
+        "description": "目标坐标系规划请求，包含原始反馈",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": [
+      {
+        "instance_name": "valSlot",
+        "class_name": "ValidateSlotGeometry",
+        "type": "LeafElement",
+        "header_path": "../ValidateSlotGeometry/include/ValidateSlotGeometry.hpp",
+        "source_path": "../ValidateSlotGeometry/src/ValidateSlotGeometry.cpp",
+        "description": "车位几何参数校验元件"
+      },
+      {
+        "instance_name": "normFrame",
+        "class_name": "NormalizePlanningFrame",
+        "type": "LeafElement",
+        "header_path": "../NormalizePlanningFrame/include/NormalizePlanningFrame.hpp",
+        "source_path": "../NormalizePlanningFrame/src/NormalizePlanningFrame.cpp",
+        "description": "规划坐标归一化转换元件"
+      },
+      {
+        "instance_name": "buildConstraints",
+        "class_name": "BuildTargetConstraints",
+        "type": "LeafElement",
+        "header_path": "../BuildTargetConstraints/include/BuildTargetConstraints.hpp",
+        "source_path": "../BuildTargetConstraints/src/BuildTargetConstraints.cpp",
+        "description": "目标约束边界构建元件"
+      }
+    ]
+  },
+  "test_cases": [
+    {
+      "id": "resolves_aligned_quad",
+      "description": "Resolve the measured slot and forward the calibrated request in the goal frame.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ResolvePlanningRequest/src/ResolvePlanningRequest.cpp:17-52"
+      },
+      "input": {
+        "feedback": {
+          "vehicleX": 4.5
+        },
+        "task": {
+          "taskValid": true,
+          "taskId": 1001,
+          "targetX": 5,
+          "slotLength": 7,
+          "slotWidth": 4,
+          "slotEntranceEdge": 1,
+          "slotPoint1X": 3,
+          "slotPoint1Y": -2,
+          "slotPoint2X": 3,
+          "slotPoint2Y": 2,
+          "slotPoint3X": 10,
+          "slotPoint3Y": 2,
+          "slotPoint4X": 10,
+          "slotPoint4Y": -2
+        },
+        "environment": {
+          "environmentValid": true
+        }
+      },
+      "output": {
+        "isResolved": true,
+        "errorCode": 0,
+        "localStartX": -0.5,
+        "localStartY": 0,
+        "minTurningRadius": 4.8,
+        "nativeRequest": {
+          "startX": -0.5,
+          "corner1X": -2,
+          "corner1Y": -2,
+          "minRadius": 4.8,
+          "entranceEdge": 1,
+          "worldFeedback": {
+            "vehicleX": 4.5
+          }
+        }
+      }
+    }
+  ]
+}

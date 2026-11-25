@@ -1,0 +1,191 @@
+#include "ApaPlanning.hpp"
+
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+
+namespace {
+
+using apa::ApaPlanning;
+using apa::ApaPlanningTraits;
+using apa::PlanningCandidateSource;
+
+/** @brief Fail even when the test is built with NDEBUG. */
+void check(bool pass, const char* message) {
+  if (!pass) {
+    std::fprintf(stderr, "%s\n", message);
+    std::exit(1);
+  }
+}
+
+/** @brief Reproduce the aligned scene and slot from the native lifecycle harness. */
+ApaPlanningTraits::Input lifecycleScene() {
+  ApaPlanningTraits::Input input{};
+  input.feedback.valid = true;
+  input.feedback.standstill = true;
+  input.feedback.standstillDuration = 0.8;
+  input.feedback.gear = 1;
+  input.task.taskId = 1;
+  input.task.taskValid = true;
+  input.task.targetX = 5.0;
+  input.task.slotEntranceEdge = 1;
+  input.task.slotPoint1X = input.task.slotPoint2X = 3.0;
+  input.task.slotPoint3X = input.task.slotPoint4X = 10.0;
+  input.task.slotPoint1Y = input.task.slotPoint4Y = -2.0;
+  input.task.slotPoint2Y = input.task.slotPoint3Y = 2.0;
+  input.environment.environmentValid = true;
+  input.decisionContext.allowPlanning = true;
+  return input;
+}
+
+/** @brief Bring the same request and obstacle geometry into a nontrivial world frame. */
+void rotateAndTranslate(ApaPlanningTraits::Input& input) {
+  constexpr double angle = 0.6;
+  const double c = std::cos(angle);
+  const double s = std::sin(angle);
+  const auto transform = [&](double& x, double& y) {
+    const double worldX = 83.0 + c * x - s * y;
+    y = -23.0 + s * x + c * y;
+    x = worldX;
+  };
+  auto& task = input.task;
+  transform(task.targetX, task.targetY);
+  transform(task.slotPoint1X, task.slotPoint1Y);
+  transform(task.slotPoint2X, task.slotPoint2Y);
+  transform(task.slotPoint3X, task.slotPoint3Y);
+  transform(task.slotPoint4X, task.slotPoint4Y);
+  task.targetYaw += angle;
+  transform(input.feedback.vehicleX, input.feedback.vehicleY);
+  input.feedback.vehicleYaw += angle;
+  auto& scene = input.environment;
+  for (int i = 0; i < scene.boundaryLineCount; ++i) {
+    transform(scene.lineStartX[i], scene.lineStartY[i]);
+    transform(scene.lineEndX[i], scene.lineEndY[i]);
+  }
+}
+
+/** @brief Check route capacity, endpoints and execution direction without assuming the search tie order. */
+void checkTrajectory(const ApaPlanningTraits::Input& input, const ApaPlanningTraits::Output& output) {
+  const auto& path = output.plannedPath;
+  check(output.planningSuccess && path.planOk && !path.candidateRejected &&
+            output.errorCode == 0 && path.errorType == 0, "candidate must be executable");
+  check(path.pointCount > 1 && path.pointCount <= 100, "valid trajectory size required");
+  const auto end = path.pointCount - 1;
+  check(std::hypot(path.pointX[0] - input.feedback.vehicleX,
+                   path.pointY[0] - input.feedback.vehicleY) < 0.001, "wrong start position");
+  check(std::hypot(path.pointX[end] - input.task.targetX,
+                   path.pointY[end] - input.task.targetY) <= 0.15, "wrong finish position");
+  constexpr double twoPi = 6.283185307179586;
+  check(std::abs(std::remainder(path.pointYaw[0] - input.feedback.vehicleYaw, twoPi)) < 0.001,
+        "wrong start heading");
+  check(std::abs(std::remainder(path.pointYaw[end] - input.task.targetYaw, twoPi)) <= 0.05,
+        "wrong final heading");
+  int previous = 0;
+  int runs = 0;
+  double distance = 0.0;
+  for (int i = 0; i < end; ++i) {
+    const int gear = path.gear[i];
+    check(gear == 1 || gear == 2, "invalid MBD gear");
+    runs += gear != previous;
+    previous = gear;
+    check(std::isfinite(path.curvature[i]) && path.targetSpeed[i] > 0.0, "invalid motion sample");
+    check(gear == 1 ? path.signedIntervalDistance[i] >= -1.0e-6 :
+        path.signedIntervalDistance[i] <= 1.0e-6, "wrong signed interval distance");
+    const double dx = path.pointX[i + 1] - path.pointX[i];
+    const double dy = path.pointY[i + 1] - path.pointY[i];
+    const double middle = path.pointYaw[i] +
+        0.5 * std::remainder(path.pointYaw[i + 1] - path.pointYaw[i], twoPi);
+    const double along = dx * std::cos(middle) + dy * std::sin(middle);
+    check(gear == 1 ? along >= -1.0e-4 : along <= 1.0e-4,
+          "gear must describe the outgoing interval, including at a cusp");
+    distance += std::hypot(dx, dy);
+  }
+  check(path.gear[end] == previous && path.targetSpeed[end] == 0.0, "invalid terminal sample");
+  check(path.segmentCount == runs && std::abs(path.totalLength - distance) < 0.05,
+        "invalid gear-run or odometry length accounting");
+}
+
+} // namespace
+
+int main() {
+  ApaPlanning planner;
+  auto input = lifecycleScene();
+  ApaPlanningTraits::Output output{};
+  planner.run(input, output);
+  checkTrajectory(input, output);
+  // The original 1112 sampler can skip the first sample without extending the
+  // outgoing odometer. The original safety gate rejects this 5 m geometry.
+  check(output.diagnostics.source == PlanningCandidateSource::NativeSearch &&
+            output.diagnostics.nativeSearchAttempted && output.diagnostics.nativeGeometryFault != 0,
+        "unmodified 1112 must reject the long aligned primitive and use search");
+  auto shortAligned = input;
+  shortAligned.feedback.vehicleX = 4.5;
+  planner.run(shortAligned, output);
+  checkTrajectory(shortAligned, output);
+  const auto& path = output.plannedPath;
+  const auto end = path.pointCount - 1;
+  check(path.gear[0] == 1 && path.gear[end] == 1, "forward odometry must map to Drive");
+  check(path.segmentCount == 1 && output.diagnostics.source == PlanningCandidateSource::NativeGeometry &&
+            !output.diagnostics.nativeSearchAttempted, "short aligned slot must use native geometry");
+
+  auto blocked = input;
+  blocked.environment.boundaryLineCount = 1;
+  blocked.environment.lineStartX[0] = blocked.environment.lineEndX[0] = 4.5;
+  blocked.environment.lineStartY[0] = -5.0;
+  blocked.environment.lineEndY[0] = 5.0;
+  rotateAndTranslate(blocked);
+  planner.run(blocked, output);
+  check(!output.planningSuccess && !output.plannedPath.planOk &&
+            output.plannedPath.candidateRejected && output.plannedPath.pointCount == 0 &&
+            output.errorCode == 61 && output.errorCode == output.plannedPath.errorType &&
+            output.diagnostics.source == PlanningCandidateSource::None &&
+            output.diagnostics.nativeGeometryFault != 0 && output.diagnostics.nativeSearchAttempted &&
+            output.diagnostics.nativeSearchFault != 0,
+        "blocked lifecycle goal must fail closed with native diagnostics and no stale route");
+
+  // The native geometry branch cannot solve the opposite initial heading on this slot.
+  input = lifecycleScene();
+  input.feedback.vehicleYaw = std::acos(-1.0);
+  rotateAndTranslate(input);
+  planner.run(input, output);
+  checkTrajectory(input, output);
+  check(output.diagnostics.source == PlanningCandidateSource::NativeSearch &&
+            output.diagnostics.nativeSearchAttempted && output.diagnostics.nativePlannerCase == 100 &&
+            output.diagnostics.nativeGeometryFault != 0 && output.plannedPath.segmentCount > 1,
+        "opposite-heading park-in must produce a real multi-run search route");
+
+  // A quad is mandatory. The old dimensions-only fixture must not invoke search.
+  input = lifecycleScene();
+  input.task.slotPoint1X = input.task.slotPoint2X = input.task.slotPoint3X = input.task.slotPoint4X = 0.0;
+  input.task.slotPoint1Y = input.task.slotPoint2Y = input.task.slotPoint3Y = input.task.slotPoint4Y = 0.0;
+  input.task.slotEntranceEdge = 0;
+  planner.run(input, output);
+  check(!output.planningSuccess && output.plannedPath.pointCount == 0 && output.errorCode == 11 &&
+            !output.diagnostics.nativeSearchAttempted, "missing quad must fail before search");
+
+  // Flipping only the target heading gives a multi-run VT geometry solution.
+  input = lifecycleScene();
+  input.task.targetYaw = std::acos(-1.0);
+  planner.run(input, output);
+  checkTrajectory(input, output);
+  const auto& geometry = output.plannedPath;
+  check(output.diagnostics.source == PlanningCandidateSource::NativeGeometry &&
+            !output.diagnostics.nativeSearchAttempted && geometry.segmentCount == 3 &&
+            geometry.gear[0] == 2 && geometry.gear[geometry.pointCount - 1] == 2,
+        "native VT geometry must start and finish in Reverse and preserve the cusps");
+
+  // With the unmodified 1112 sampler this route starts in reverse and the
+  // selected search candidate finishes with a short forward correction.
+  input = lifecycleScene();
+  input.feedback.vehicleX = 5.0;
+  input.task.parkingAction = 2;
+  input.task.targetX = 0.0;
+  planner.run(input, output);
+  checkTrajectory(input, output);
+  const auto& exit = output.plannedPath;
+  check(output.diagnostics.source == PlanningCandidateSource::NativeSearch &&
+            output.diagnostics.nativeSearchAttempted && exit.pathType == 5 &&
+            exit.segmentCount == 2 && exit.gear[0] == 2 &&
+            exit.gear[exit.pointCount - 1] == 1,
+        "park-out must use native search and keep the native execution direction");
+}

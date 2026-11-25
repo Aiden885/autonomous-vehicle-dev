@@ -1,0 +1,363 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "GenerateCandidates",
+  "chinese_name": "泊车候选生成调度组件",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "CompositeComponent",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "规划包",
+    "level_2": "候选生成组",
+    "level_3": "候选生成流水线"
+  },
+  "expected_hierarchy": {
+    "parent": "ApaPlanning",
+    "depth": 2
+  },
+  "interface": {
+    "traits_name": "GenerateCandidatesTraits",
+    "header_path": "include/GenerateCandidates.hpp",
+    "source_path": "src/GenerateCandidates.cpp",
+    "path_base": "component_root",
+    "model_path": "models/GenerateCandidates.json",
+    "input": [
+      {
+        "name": "request",
+        "type": "NativeParkingRequest",
+        "unit": "-",
+        "description": "目标坐标系原生规划请求",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "关联任务",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "environment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "世界坐标系场景",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "enabled",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "是否发起规划",
+        "default": false
+      },
+      {
+        "name": "parkingAction",
+        "type": "Integer",
+        "unit": "-",
+        "description": "Scalar park-in/park-out selector.",
+        "default": 1
+      },
+      {
+        "name": "slotKind",
+        "type": "Integer",
+        "unit": "-",
+        "description": "Scalar slot-family selector.",
+        "default": 1
+      }
+    ],
+    "output": [
+      {
+        "name": "result",
+        "type": "NativeParkingResult",
+        "unit": "-",
+        "description": "本次所选分支的原始结果",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "candidatePath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "已装配的候选轨迹",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "候选生成错误码",
+        "default": 0
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": [
+      {
+        "instance_name": "geometryGen",
+        "class_name": "GenerateGeometry",
+        "type": "CompositeComponent",
+        "header_path": "../GenerateGeometry/include/GenerateGeometry.hpp",
+        "source_path": "../GenerateGeometry/src/GenerateGeometry.cpp",
+        "description": "几何路径生成组合组件"
+      },
+      {
+        "instance_name": "routeSearch",
+        "class_name": "SearchParkingRoute",
+        "type": "LeafElement",
+        "header_path": "../SearchParkingRoute/include/SearchParkingRoute.hpp",
+        "source_path": "../SearchParkingRoute/src/SearchParkingRoute.cpp",
+        "description": "搜索泊车路线"
+      },
+      {
+        "instance_name": "parkingExit",
+        "class_name": "ParkingExit",
+        "type": "LeafElement",
+        "header_path": "../ParkingExit/include/ParkingExit.hpp",
+        "source_path": "../ParkingExit/src/ParkingExit.cpp",
+        "description": "泊出规划"
+      }
+    ]
+  },
+  "test_cases": [
+    {
+      "id": "native_geometry_slot_1",
+      "description": "Select the unmodified native geometry candidate and preserve its sample count.",
+      "evidence": {
+        "kind": "existing_regression",
+        "source": "ApaPlanning/tests/candidateStages.cpp:32-56"
+      },
+      "input": {
+        "request": {
+          "startX": -0.5,
+          "minRadius": 5,
+          "parkingAction": 1,
+          "slotKind": 1,
+          "entranceEdge": 1,
+          "corner1X": -2,
+          "corner1Y": -2,
+          "corner2X": -2,
+          "corner2Y": 2,
+          "corner3X": 5,
+          "corner3Y": 2,
+          "corner4X": 5,
+          "corner4Y": -2
+        },
+        "task": {
+          "taskValid": true,
+          "targetSlotKind": 1
+        },
+        "environment": {
+          "environmentValid": true
+        },
+        "enabled": true,
+        "parkingAction": 1,
+        "slotKind": 1
+      },
+      "output": {
+        "result": {
+          "plannerCase": 3,
+          "searchAttempted": false,
+          "path": {
+            "count": 6
+          }
+        },
+        "candidatePath": {
+          "planOk": true,
+          "pathType": 1,
+          "pointCount": 6
+        }
+      }
+    },
+    {
+      "id": "native_geometry_slot_2",
+      "description": "Select the unmodified native geometry candidate and preserve its sample count.",
+      "evidence": {
+        "kind": "existing_regression",
+        "source": "ApaPlanning/tests/candidateStages.cpp:32-56"
+      },
+      "input": {
+        "request": {
+          "startX": -0.5,
+          "minRadius": 5,
+          "parkingAction": 1,
+          "slotKind": 2,
+          "entranceEdge": 1,
+          "corner1X": -2,
+          "corner1Y": -2,
+          "corner2X": -2,
+          "corner2Y": 2,
+          "corner3X": 5,
+          "corner3Y": 2,
+          "corner4X": 5,
+          "corner4Y": -2
+        },
+        "task": {
+          "taskValid": true,
+          "targetSlotKind": 2
+        },
+        "environment": {
+          "environmentValid": true
+        },
+        "enabled": true,
+        "parkingAction": 1,
+        "slotKind": 2
+      },
+      "output": {
+        "result": {
+          "plannerCase": 1,
+          "searchAttempted": false,
+          "path": {
+            "count": 11
+          }
+        },
+        "candidatePath": {
+          "planOk": true,
+          "pathType": 2,
+          "pointCount": 11
+        }
+      }
+    },
+    {
+      "id": "native_geometry_slot_3",
+      "description": "Select the unmodified native geometry candidate and preserve its sample count.",
+      "evidence": {
+        "kind": "existing_regression",
+        "source": "ApaPlanning/tests/candidateStages.cpp:32-56"
+      },
+      "input": {
+        "request": {
+          "startX": -0.5,
+          "minRadius": 5,
+          "parkingAction": 1,
+          "slotKind": 3,
+          "entranceEdge": 1,
+          "corner1X": -2,
+          "corner1Y": -2,
+          "corner2X": -2,
+          "corner2Y": 2,
+          "corner3X": 5,
+          "corner3Y": 2,
+          "corner4X": 5,
+          "corner4Y": -2
+        },
+        "task": {
+          "taskValid": true,
+          "targetSlotKind": 3
+        },
+        "environment": {
+          "environmentValid": true
+        },
+        "enabled": true,
+        "parkingAction": 1,
+        "slotKind": 3
+      },
+      "output": {
+        "result": {
+          "plannerCase": 3,
+          "searchAttempted": false,
+          "path": {
+            "count": 6
+          }
+        },
+        "candidatePath": {
+          "planOk": true,
+          "pathType": 3,
+          "pointCount": 6
+        }
+      }
+    },
+    {
+      "id": "native_geometry_slot_4",
+      "description": "Select the unmodified native geometry candidate and preserve its sample count.",
+      "evidence": {
+        "kind": "existing_regression",
+        "source": "ApaPlanning/tests/candidateStages.cpp:32-56"
+      },
+      "input": {
+        "request": {
+          "startX": -0.5,
+          "minRadius": 5,
+          "parkingAction": 1,
+          "slotKind": 4,
+          "entranceEdge": 1,
+          "corner1X": -2,
+          "corner1Y": -2,
+          "corner2X": -2,
+          "corner2Y": 2,
+          "corner3X": 5,
+          "corner3Y": 2,
+          "corner4X": 5,
+          "corner4Y": -2
+        },
+        "task": {
+          "taskValid": true,
+          "targetSlotKind": 4
+        },
+        "environment": {
+          "environmentValid": true
+        },
+        "enabled": true,
+        "parkingAction": 1,
+        "slotKind": 4
+      },
+      "output": {
+        "result": {
+          "plannerCase": 1,
+          "searchAttempted": false,
+          "path": {
+            "count": 15
+          }
+        },
+        "candidatePath": {
+          "planOk": true,
+          "pathType": 4,
+          "pointCount": 15
+        }
+      }
+    },
+    {
+      "id": "invalid_geometry_does_not_search",
+      "description": "An oversized request cannot reach search.",
+      "evidence": {
+        "kind": "existing_regression",
+        "source": "ApaPlanning/tests/candidateStages.cpp:26-30"
+      },
+      "input": {
+        "request": {
+          "startX": -0.5,
+          "minRadius": 5,
+          "parkingAction": 1,
+          "slotKind": 1,
+          "entranceEdge": 1,
+          "corner1X": -2,
+          "corner1Y": -2,
+          "corner2X": -2,
+          "corner2Y": 2,
+          "corner3X": 5,
+          "corner3Y": 2,
+          "corner4X": 5,
+          "corner4Y": -2,
+          "lineCount": 65
+        },
+        "task": {
+          "taskValid": true,
+          "targetSlotKind": 1
+        },
+        "environment": {
+          "environmentValid": true
+        },
+        "enabled": true,
+        "parkingAction": 1,
+        "slotKind": 1
+      },
+      "output": {
+        "result": {
+          "invalidSlot": true,
+          "searchAttempted": false,
+          "path": {
+            "count": 0
+          }
+        }
+      }
+    }
+  ]
+}

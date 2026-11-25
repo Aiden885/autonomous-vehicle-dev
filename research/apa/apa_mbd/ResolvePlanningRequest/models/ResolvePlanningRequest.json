@@ -1,0 +1,89 @@
+{
+  "name": "ResolvePlanningRequest",
+  "includes": [
+    "ValidateSlotGeometry.hpp",
+    "NormalizePlanningFrame.hpp",
+    "BuildTargetConstraints.hpp",
+    "FuncModule.hpp",
+    "ApaTypes.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "VehicleFeedbackData feedback{};",
+      "ParkingTaskData task{};",
+      "EnvironmentObstacleData environment{};"
+    ],
+    "Output": [
+      "Real localStartX = 0.0;",
+      "Real localStartY = 0.0;",
+      "Real localStartYaw = 0.0;",
+      "Real minTurningRadius = 4.8;",
+      "Integer targetSlotKind = 1;",
+      "Integer parkingAction = 1;",
+      "Boolean isResolved = false;",
+      "Integer errorCode = 0;",
+      "NativeParkingRequest nativeRequest{};"
+    ],
+    "Param": [],
+    "State": [],
+    "Sub": [
+      "ValidateSlotGeometry valSlot;",
+      "NormalizePlanningFrame normFrame;",
+      "BuildTargetConstraints buildConstraints;"
+    ]
+  },
+  "nodes": [
+    {
+      "name": "valSlot",
+      "type": "ValidateSlotGeometry"
+    },
+    {
+      "name": "normFrame",
+      "type": "NormalizePlanningFrame"
+    },
+    {
+      "name": "buildConstraints",
+      "type": "BuildTargetConstraints"
+    }
+  ],
+  "execution_sequence": [
+    {
+      "node": "valSlot",
+      "type": "ValidateSlotGeometry",
+      "inputs": {
+        "task": "input.task"
+      }
+    },
+    {
+      "node": "normFrame",
+      "type": "NormalizePlanningFrame",
+      "inputs": {
+        "feedback": "input.feedback",
+        "task": "input.task",
+        "environment": "input.environment"
+      }
+    },
+    {
+      "node": "buildConstraints",
+      "type": "BuildTargetConstraints",
+      "inputs": {
+        "task": "input.task",
+        "resolvedLength": "valSlotOut.resolvedLength",
+        "resolvedWidth": "valSlotOut.resolvedWidth",
+        "nativeRequest": "normFrameOut.nativeRequest"
+      }
+    }
+  ],
+  "outputs": {
+    "localStartX": "normFrameOut.localStartX",
+    "localStartY": "normFrameOut.localStartY",
+    "localStartYaw": "normFrameOut.localStartYaw",
+    "minTurningRadius": "buildConstraintsOut.minTurningRadius",
+    "targetSlotKind": "buildConstraintsOut.targetSlotKind",
+    "parkingAction": "buildConstraintsOut.parkingAction",
+    "isResolved": "valSlotOut.isGeometryValid && normFrameOut.isTransformValid && buildConstraintsOut.constraintsReady",
+    "errorCode": "valSlotOut.isGeometryValid && normFrameOut.isTransformValid && buildConstraintsOut.constraintsReady ? 0 : (valSlotOut.slotErrorCode != 0 ? valSlotOut.slotErrorCode : 11)",
+    "nativeRequest": "buildConstraintsOut.nativeRequest"
+  },
+  "parameter_bindings": {}
+}

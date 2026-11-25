@@ -1,0 +1,343 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "ApaPlanning",
+  "chinese_name": "异步路径规划主干组件",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "CompositeComponent",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "规划包",
+    "level_2": "规划总控组",
+    "level_3": "全局规划流水线"
+  },
+  "expected_hierarchy": {
+    "parent": "ApaSystem",
+    "depth": 1
+  },
+  "interface": {
+    "traits_name": "ApaPlanningTraits",
+    "header_path": "include/ApaPlanning.hpp",
+    "source_path": "src/ApaPlanning.cpp",
+    "path_base": "component_root",
+    "model_path": "models/ApaPlanning.json",
+    "input": [
+      {
+        "name": "feedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "实时底盘反馈位姿",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "目标车位与任务定义",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "environment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "感知障碍物数据",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "decisionContext",
+        "type": "DecisionContextData",
+        "unit": "-",
+        "description": "决策状态机上下文 (含恢复使能等)",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "output": [
+      {
+        "name": "plannedPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "输出规划轨迹",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "planningSuccess",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "规划成功标志",
+        "default": false
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "规划综合错误码",
+        "default": 0
+      },
+      {
+        "name": "diagnostics",
+        "type": "ApaPlanningDiagnostics",
+        "unit": "-",
+        "description": "1112分支及故障明细",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": [
+      {
+        "instance_name": "prepareScene",
+        "class_name": "PreparePlanningScene",
+        "type": "CompositeComponent",
+        "header_path": "../PreparePlanningScene/include/PreparePlanningScene.hpp",
+        "source_path": "../PreparePlanningScene/src/PreparePlanningScene.cpp",
+        "description": "规划场景准备组件"
+      },
+      {
+        "instance_name": "resolveRequest",
+        "class_name": "ResolvePlanningRequest",
+        "type": "CompositeComponent",
+        "header_path": "../ResolvePlanningRequest/include/ResolvePlanningRequest.hpp",
+        "source_path": "../ResolvePlanningRequest/src/ResolvePlanningRequest.cpp",
+        "description": "规划请求解析组件"
+      },
+      {
+        "instance_name": "generateCandidates",
+        "class_name": "GenerateCandidates",
+        "type": "CompositeComponent",
+        "header_path": "../GenerateCandidates/include/GenerateCandidates.hpp",
+        "source_path": "../GenerateCandidates/src/GenerateCandidates.cpp",
+        "description": "泊车候选生成调度组件"
+      },
+      {
+        "instance_name": "evaluateCandidates",
+        "class_name": "EvaluateCandidates",
+        "type": "CompositeComponent",
+        "header_path": "../EvaluateCandidates/include/EvaluateCandidates.hpp",
+        "source_path": "../EvaluateCandidates/src/EvaluateCandidates.cpp",
+        "description": "候选路径综合筛选组件"
+      },
+      {
+        "instance_name": "recoveryPlan",
+        "class_name": "ClearanceRecoveryPlan",
+        "type": "LeafElement",
+        "header_path": "../ClearanceRecoveryPlan/include/ClearanceRecoveryPlan.hpp",
+        "source_path": "../ClearanceRecoveryPlan/src/ClearanceRecoveryPlan.cpp",
+        "description": "净距恢复前缀规划元件"
+      },
+      {
+        "instance_name": "buildResult",
+        "class_name": "BuildPlanResult",
+        "type": "LeafElement",
+        "header_path": "../BuildPlanResult/include/BuildPlanResult.hpp",
+        "source_path": "../BuildPlanResult/src/BuildPlanResult.cpp",
+        "description": "组织规划结果元件"
+      }
+    ]
+  },
+  "test_cases": [
+    {
+      "id": "long_aligned_uses_native_search",
+      "description": "A 5 m aligned maneuver falls back to native search rather than publishing the rejected primitive.",
+      "evidence": {
+        "kind": "existing_regression",
+        "source": "ApaPlanning/tests/nativePlanning.cpp:110-120"
+      },
+      "input": {
+        "feedback": {
+          "valid": true,
+          "timestamp": 100,
+          "gear": 1,
+          "standstill": true,
+          "standstillDuration": 0.5
+        },
+        "task": {
+          "taskValid": true,
+          "taskId": 1001,
+          "targetX": 5,
+          "slotLength": 7,
+          "slotWidth": 4,
+          "slotEntranceEdge": 1,
+          "slotPoint1X": 3,
+          "slotPoint1Y": -2,
+          "slotPoint2X": 3,
+          "slotPoint2Y": 2,
+          "slotPoint3X": 10,
+          "slotPoint3Y": 2,
+          "slotPoint4X": 10,
+          "slotPoint4Y": -2
+        },
+        "environment": {
+          "environmentValid": true
+        },
+        "decisionContext": {
+          "allowPlanning": true
+        }
+      },
+      "output": {
+        "planningSuccess": true,
+        "errorCode": 0,
+        "plannedPath": {
+          "planOk": true,
+          "candidateRejected": false,
+          "errorType": 0
+        },
+        "diagnostics": {
+          "source": "PlanningCandidateSource::NativeSearch",
+          "nativeSearchAttempted": true
+        }
+      }
+    },
+    {
+      "id": "short_aligned_uses_geometry",
+      "description": "A short aligned maneuver chooses native geometry without search.",
+      "evidence": {
+        "kind": "existing_regression",
+        "source": "ApaPlanning/tests/nativePlanning.cpp:121-129"
+      },
+      "input": {
+        "feedback": {
+          "valid": true,
+          "timestamp": 100,
+          "gear": 1,
+          "standstill": true,
+          "standstillDuration": 0.5,
+          "vehicleX": 4.5
+        },
+        "task": {
+          "taskValid": true,
+          "taskId": 1001,
+          "targetX": 5,
+          "slotLength": 7,
+          "slotWidth": 4,
+          "slotEntranceEdge": 1,
+          "slotPoint1X": 3,
+          "slotPoint1Y": -2,
+          "slotPoint2X": 3,
+          "slotPoint2Y": 2,
+          "slotPoint3X": 10,
+          "slotPoint3Y": 2,
+          "slotPoint4X": 10,
+          "slotPoint4Y": -2
+        },
+        "environment": {
+          "environmentValid": true
+        },
+        "decisionContext": {
+          "allowPlanning": true
+        }
+      },
+      "output": {
+        "planningSuccess": true,
+        "errorCode": 0,
+        "plannedPath": {
+          "planOk": true,
+          "segmentCount": 1,
+          "gear": [
+            1
+          ]
+        },
+        "diagnostics": {
+          "source": "PlanningCandidateSource::NativeGeometry",
+          "nativeSearchAttempted": false
+        }
+      }
+    },
+    {
+      "id": "missing_quad_fails_before_search",
+      "description": "Scalar dimensions alone do not replace the four corner inputs.",
+      "evidence": {
+        "kind": "existing_regression",
+        "source": "ApaPlanning/tests/nativePlanning.cpp:157-164"
+      },
+      "input": {
+        "feedback": {
+          "valid": true,
+          "timestamp": 100,
+          "gear": 1,
+          "standstill": true,
+          "standstillDuration": 0.5
+        },
+        "task": {
+          "taskValid": true,
+          "taskId": 1001,
+          "targetX": 5,
+          "slotLength": 7,
+          "slotWidth": 4,
+          "slotEntranceEdge": 0,
+          "slotPoint1X": 0,
+          "slotPoint1Y": 0,
+          "slotPoint2X": 0,
+          "slotPoint2Y": 0,
+          "slotPoint3X": 0,
+          "slotPoint3Y": 0,
+          "slotPoint4X": 0,
+          "slotPoint4Y": 0
+        },
+        "environment": {
+          "environmentValid": true
+        },
+        "decisionContext": {
+          "allowPlanning": true
+        }
+      },
+      "output": {
+        "planningSuccess": false,
+        "errorCode": 11,
+        "plannedPath": {
+          "pointCount": 0
+        },
+        "diagnostics": {
+          "nativeSearchAttempted": false
+        }
+      }
+    },
+    {
+      "id": "requested_recovery_fails_closed",
+      "description": "The current task must not publish a recovery path when clearance recovery is unsupported.",
+      "evidence": {
+        "kind": "existing_regression",
+        "source": "tests/planning_guards.cpp:15-34"
+      },
+      "input": {
+        "feedback": {
+          "valid": true,
+          "timestamp": 100,
+          "gear": 1,
+          "standstill": true,
+          "standstillDuration": 0.5
+        },
+        "task": {
+          "taskValid": true,
+          "taskId": 1001,
+          "targetX": 5,
+          "slotLength": 7,
+          "slotWidth": 4,
+          "slotEntranceEdge": 1,
+          "slotPoint1X": 3,
+          "slotPoint1Y": -2,
+          "slotPoint2X": 3,
+          "slotPoint2Y": 2,
+          "slotPoint3X": 10,
+          "slotPoint3Y": 2,
+          "slotPoint4X": 10,
+          "slotPoint4Y": -2
+        },
+        "environment": {
+          "environmentValid": true
+        },
+        "decisionContext": {
+          "allowPlanning": true,
+          "requestRecovery": true
+        }
+      },
+      "output": {
+        "planningSuccess": false,
+        "errorCode": 65,
+        "plannedPath": {
+          "pointCount": 0,
+          "planOk": false
+        }
+      }
+    }
+  ]
+}

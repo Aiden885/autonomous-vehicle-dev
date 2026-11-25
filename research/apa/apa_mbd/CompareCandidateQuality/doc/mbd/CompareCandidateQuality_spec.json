@@ -1,0 +1,161 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "CompareCandidateQuality",
+  "chinese_name": "候选路径质量比选元件",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "规划包",
+    "level_2": "筛选组",
+    "level_3": "质量比选"
+  },
+  "expected_hierarchy": {
+    "parent": "EvaluateCandidates",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "CompareCandidateQualityTraits",
+    "header_path": "include/CompareCandidateQuality.hpp",
+    "source_path": "src/CompareCandidateQuality.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "candidatePath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "待评估候选路径",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "minObstacleDistance",
+        "type": "Real",
+        "unit": "m",
+        "description": "该候选最小静态障碍物净距 (m)",
+        "default": 999.0
+      },
+      {
+        "name": "prerequisiteError",
+        "type": "Integer",
+        "unit": "-",
+        "description": "结构或扫掠检查错误",
+        "default": 0
+      }
+    ],
+    "output": [
+      {
+        "name": "evaluatedCost",
+        "type": "Real",
+        "unit": "-",
+        "description": "综合质量代价分数 (越低越优)",
+        "default": 0.0
+      },
+      {
+        "name": "accepted",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "是否通过质量门限",
+        "default": false
+      },
+      {
+        "name": "evaluatedPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "通过筛选的路径或拒绝状态",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "质量门或上游安全门错误码",
+        "default": 0
+      }
+    ],
+    "param": [
+      {
+        "name": "lengthWeight",
+        "type": "Real",
+        "unit": "-",
+        "description": "路径长度代价权重",
+        "default": 1.0
+      },
+      {
+        "name": "segmentWeight",
+        "type": "Real",
+        "unit": "-",
+        "description": "换向折返代价权重",
+        "default": 3.0
+      },
+      {
+        "name": "clearanceWeight",
+        "type": "Real",
+        "unit": "-",
+        "description": "障碍物净距惩罚权重",
+        "default": 2.0
+      }
+    ],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "penalizes_tight_clearance",
+      "description": "A 4 m, two-segment path at 0.25 m clearance costs 4 + 6 + 5.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "CompareCandidateQuality/src/CompareCandidateQuality.cpp:24-46"
+      },
+      "input": {
+        "candidatePath": {
+          "planOk": true,
+          "segmentCount": 2,
+          "totalLength": 4,
+          "pointCount": 3
+        },
+        "minObstacleDistance": 0.25
+      },
+      "output": {
+        "evaluatedCost": 15,
+        "accepted": true,
+        "errorCode": 0,
+        "evaluatedPath": {
+          "planOk": true,
+          "pointCount": 3,
+          "candidateCost": 15,
+          "candidateRejected": false
+        }
+      }
+    },
+    {
+      "id": "collision_error_beats_score",
+      "description": "A low cost must not override an upstream collision error.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "CompareCandidateQuality/src/CompareCandidateQuality.cpp:24-46"
+      },
+      "input": {
+        "candidatePath": {
+          "planOk": true,
+          "segmentCount": 1,
+          "totalLength": 4,
+          "pointCount": 2
+        },
+        "minObstacleDistance": 0.25,
+        "prerequisiteError": 61
+      },
+      "output": {
+        "evaluatedCost": 12,
+        "accepted": false,
+        "errorCode": 61,
+        "evaluatedPath": {
+          "planOk": false,
+          "errorType": 61,
+          "candidateRejected": true,
+          "pointCount": 0
+        }
+      }
+    }
+  ]
+}

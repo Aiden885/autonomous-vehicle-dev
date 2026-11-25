@@ -1,0 +1,164 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "CheckCandidateSweep",
+  "chinese_name": "候选多边形碰撞扫掠元件",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "规划包",
+    "level_2": "筛选组",
+    "level_3": "碰撞扫掠"
+  },
+  "expected_hierarchy": {
+    "parent": "EvaluateCandidates",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "CheckCandidateSweepTraits",
+    "header_path": "include/CheckCandidateSweep.hpp",
+    "source_path": "src/CheckCandidateSweep.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "candidatePath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "待审核候选轨迹",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "environment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "Obstacles in the same world frame as the path",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "output": [
+      {
+        "name": "isSweepCollisionFree",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "全轨迹扫掠无碰撞标志",
+        "default": false
+      },
+      {
+        "name": "minObstacleDistance",
+        "type": "Real",
+        "unit": "m",
+        "description": "全轨迹最小静态净距 (m)",
+        "default": 999.0
+      },
+      {
+        "name": "sweepErrorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "错误码 (0:正常, 61:碰撞入侵)",
+        "default": 0
+      }
+    ],
+    "param": [
+      {
+        "name": "vehicleLength",
+        "type": "Real",
+        "unit": "m",
+        "description": "1112 vehicle length (m)",
+        "default": 4.51352
+      },
+      {
+        "name": "vehicleWidth",
+        "type": "Real",
+        "unit": "m",
+        "description": "1112 vehicle width (m)",
+        "default": 2.00681
+      },
+      {
+        "name": "safeClearanceThreshold",
+        "type": "Real",
+        "unit": "m",
+        "description": "Static sweep margin (m)",
+        "default": 0.15
+      },
+      {
+        "name": "rearOverhang",
+        "type": "Real",
+        "unit": "m",
+        "description": "Rear-axle to rear bumper (m)",
+        "default": 0.85551
+      }
+    ],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "blocks_translated_crossing_between_samples",
+      "description": "A boundary line crosses between two valid samples in a translated scene.",
+      "evidence": {
+        "kind": "existing_regression",
+        "source": "tests/safety.cpp:179-205"
+      },
+      "input": {
+        "candidatePath": {
+          "planOk": true,
+          "pointCount": 2,
+          "segmentCount": 1,
+          "pointX": [
+            100,
+            110
+          ],
+          "totalLength": 10
+        },
+        "environment": {
+          "environmentValid": true,
+          "boundaryLineCount": 1,
+          "lineStartX": [
+            105
+          ],
+          "lineEndX": [
+            105
+          ],
+          "lineStartY": [
+            -4
+          ],
+          "lineEndY": [
+            4
+          ]
+        }
+      },
+      "output": {
+        "isSweepCollisionFree": false,
+        "sweepErrorCode": 61
+      }
+    },
+    {
+      "id": "clears_translated_unobstructed_segment",
+      "description": "The same translated path is clear in a valid scene with no obstacles.",
+      "evidence": {
+        "kind": "existing_regression",
+        "source": "tests/safety.cpp:181-190"
+      },
+      "input": {
+        "candidatePath": {
+          "planOk": true,
+          "pointCount": 2,
+          "segmentCount": 1,
+          "pointX": [
+            100,
+            110
+          ],
+          "totalLength": 10
+        },
+        "environment": {
+          "environmentValid": true
+        }
+      },
+      "output": {
+        "isSweepCollisionFree": true,
+        "sweepErrorCode": 0
+      }
+    }
+  ]
+}

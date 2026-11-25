@@ -1,0 +1,135 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "ValidateSlotGeometry",
+  "chinese_name": "车位几何参数校验元件",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "规划包",
+    "level_2": "解析组",
+    "level_3": "车位几何"
+  },
+  "expected_hierarchy": {
+    "parent": "ResolvePlanningRequest",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "ValidateSlotGeometryTraits",
+    "header_path": "include/ValidateSlotGeometry.hpp",
+    "source_path": "src/ValidateSlotGeometry.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "原始任务车位数据",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "output": [
+      {
+        "name": "isGeometryValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "几何尺寸是否合规",
+        "default": false
+      },
+      {
+        "name": "resolvedLength",
+        "type": "Real",
+        "unit": "m",
+        "description": "计算实际车位深度 (m)",
+        "default": 0.0
+      },
+      {
+        "name": "resolvedWidth",
+        "type": "Real",
+        "unit": "m",
+        "description": "计算实际车位开度 (m)",
+        "default": 0.0
+      },
+      {
+        "name": "slotErrorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "车位错误码",
+        "default": 0
+      }
+    ],
+    "param": [
+      {
+        "name": "minLength",
+        "type": "Real",
+        "unit": "m",
+        "description": "最小有效泊入长度 (m)",
+        "default": 3.8
+      },
+      {
+        "name": "minWidth",
+        "type": "Real",
+        "unit": "m",
+        "description": "最小有效泊入宽度 (m)",
+        "default": 2.0
+      }
+    ],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "measured_edges_override_scalars",
+      "description": "Take measured width and depth, not the requested scalar dimensions.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ValidateSlotGeometry/src/ValidateSlotGeometry.cpp:18-36"
+      },
+      "input": {
+        "task": {
+          "taskValid": true,
+          "taskId": 1001,
+          "targetX": 5,
+          "slotLength": 1,
+          "slotWidth": 1,
+          "slotEntranceEdge": 1,
+          "slotPoint1X": 3,
+          "slotPoint1Y": -2,
+          "slotPoint2X": 3,
+          "slotPoint2Y": 2,
+          "slotPoint3X": 10,
+          "slotPoint3Y": 2,
+          "slotPoint4X": 10,
+          "slotPoint4Y": -2
+        }
+      },
+      "output": {
+        "resolvedLength": 7,
+        "resolvedWidth": 4,
+        "isGeometryValid": true,
+        "slotErrorCode": 0
+      }
+    },
+    {
+      "id": "undersized_dimensions",
+      "description": "The dimension gate rejects a narrow slot even with sufficient length; not a full quad validation.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ValidateSlotGeometry/src/ValidateSlotGeometry.cpp:18-36"
+      },
+      "input": {
+        "task": {
+          "slotLength": 7,
+          "slotWidth": 1
+        }
+      },
+      "output": {
+        "resolvedLength": 7,
+        "resolvedWidth": 1,
+        "isGeometryValid": false,
+        "slotErrorCode": 11
+      }
+    }
+  ]
+}

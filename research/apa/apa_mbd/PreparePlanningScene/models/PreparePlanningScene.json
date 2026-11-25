@@ -1,0 +1,62 @@
+{
+  "name": "PreparePlanningScene",
+  "includes": [
+    "InitializeScene.hpp",
+    "CheckSnapshotStart.hpp",
+    "FuncModule.hpp",
+    "ApaTypes.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "VehicleFeedbackData feedback{};",
+      "EnvironmentObstacleData environment{};"
+    ],
+    "Output": [
+      "VehicleFeedbackData preparedFeedback{};",
+      "EnvironmentObstacleData preparedEnvironment{};",
+      "Boolean readyForPlanning = false;",
+      "Integer errorCode = 0;"
+    ],
+    "Param": [],
+    "State": [],
+    "Sub": [
+      "InitializeScene initScene;",
+      "CheckSnapshotStart checkStart;"
+    ]
+  },
+  "nodes": [
+    {
+      "name": "initScene",
+      "type": "InitializeScene"
+    },
+    {
+      "name": "checkStart",
+      "type": "CheckSnapshotStart"
+    }
+  ],
+  "execution_sequence": [
+    {
+      "node": "initScene",
+      "type": "InitializeScene",
+      "inputs": {
+        "feedback": "input.feedback",
+        "environment": "input.environment"
+      }
+    },
+    {
+      "node": "checkStart",
+      "type": "CheckSnapshotStart",
+      "inputs": {
+        "snapshotFeedback": "initSceneOut.snapshotFeedback",
+        "snapshotEnvironment": "initSceneOut.snapshotEnvironment"
+      }
+    }
+  ],
+  "outputs": {
+    "preparedFeedback": "initSceneOut.snapshotFeedback",
+    "preparedEnvironment": "initSceneOut.snapshotEnvironment",
+    "readyForPlanning": "initSceneOut.snapshotReady && checkStartOut.isStartSafe",
+    "errorCode": "initSceneOut.snapshotReady ? checkStartOut.startErrorCode : initSceneOut.snapshotErrorCode"
+  },
+  "parameter_bindings": {}
+}

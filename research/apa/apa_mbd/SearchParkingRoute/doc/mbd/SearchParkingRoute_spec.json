@@ -1,0 +1,143 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "SearchParkingRoute",
+  "chinese_name": "搜索泊车路线",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "路径规划",
+    "level_2": "候选生成",
+    "level_3": "搜索候选"
+  },
+  "expected_hierarchy": {
+    "parent": "GenerateCandidates",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "SearchParkingRouteTraits",
+    "header_path": "include/SearchParkingRoute.hpp",
+    "source_path": "src/SearchParkingRoute.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "request",
+        "type": "NativeParkingRequest",
+        "unit": "-",
+        "description": "原版目标坐标系规划请求",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "世界坐标系任务",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "environment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "世界坐标系场景快照",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "geometryResult",
+        "type": "NativeParkingResult",
+        "unit": "-",
+        "description": "失败几何分支的诊断",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "enabled",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "分支有效",
+        "default": false
+      }
+    ],
+    "output": [
+      {
+        "name": "result",
+        "type": "NativeParkingResult",
+        "unit": "-",
+        "description": "原生离散点列及诊断",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "candidatePath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "原生搜索候选轨迹",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "搜索或候选接纳错误",
+        "default": 0
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "missing_prelude_rejects_search_and_keeps_geometry_fault",
+      "description": "A search caller without a resolved geometry prelude cannot start native search. The geometry diagnostic is still retained.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "native1112/admission/NativeCandidateAdmission.cpp:132-142"
+      },
+      "input": {
+        "request": {
+          "startX": -5,
+          "minRadius": 4.8,
+          "parkingAction": 1,
+          "slotKind": 1,
+          "entranceEdge": 1,
+          "corner1X": -2,
+          "corner1Y": -2,
+          "corner2X": -2,
+          "corner2Y": 2,
+          "corner3X": 5,
+          "corner3Y": 2,
+          "corner4X": 5,
+          "corner4Y": -2
+        },
+        "task": {
+          "taskValid": true,
+          "targetSlotKind": 1
+        },
+        "environment": {
+          "environmentValid": true
+        },
+        "enabled": true,
+        "geometryResult": {
+          "geometryFault": 17,
+          "resolved": {
+            "valid": false
+          }
+        }
+      },
+      "output": {
+        "result": {
+          "source": 0,
+          "searchAttempted": false,
+          "invalidSlot": true,
+          "geometryFault": 17,
+          "path": {
+            "count": 0
+          }
+        },
+        "candidatePath": {
+          "planOk": false,
+          "pointCount": 0
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "EvaluateCandidates",
+  "chinese_name": "候选路径综合筛选组件",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "CompositeComponent",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "规划包",
+    "level_2": "筛选组",
+    "level_3": "安全门与筛选流水线"
+  },
+  "expected_hierarchy": {
+    "parent": "ApaPlanning",
+    "depth": 2
+  },
+  "interface": {
+    "traits_name": "EvaluateCandidatesTraits",
+    "header_path": "include/EvaluateCandidates.hpp",
+    "source_path": "src/EvaluateCandidates.cpp",
+    "path_base": "component_root",
+    "model_path": "models/EvaluateCandidates.json",
+    "input": [
+      {
+        "name": "candidatePath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "待筛选候选轨迹",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "environment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "局部环境障碍物",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "output": [
+      {
+        "name": "evaluatedPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "经过安全门审核的合格轨迹",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "passedSafetyGate",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "安全门通过标志",
+        "default": false
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "筛选错误码",
+        "default": 0
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": [
+      {
+        "instance_name": "structureCheck",
+        "class_name": "CheckPathStructure",
+        "type": "LeafElement",
+        "header_path": "../CheckPathStructure/include/CheckPathStructure.hpp",
+        "source_path": "../CheckPathStructure/src/CheckPathStructure.cpp",
+        "description": "路径结构完整性检查元件"
+      },
+      {
+        "instance_name": "sweepCheck",
+        "class_name": "CheckCandidateSweep",
+        "type": "LeafElement",
+        "header_path": "../CheckCandidateSweep/include/CheckCandidateSweep.hpp",
+        "source_path": "../CheckCandidateSweep/src/CheckCandidateSweep.cpp",
+        "description": "候选多边形碰撞扫掠元件"
+      },
+      {
+        "instance_name": "qualityCompare",
+        "class_name": "CompareCandidateQuality",
+        "type": "LeafElement",
+        "header_path": "../CompareCandidateQuality/include/CompareCandidateQuality.hpp",
+        "source_path": "../CompareCandidateQuality/src/CompareCandidateQuality.cpp",
+        "description": "候选路径质量比选元件"
+      }
+    ]
+  },
+  "test_cases": [
+    {
+      "id": "collision_discards_raw_path",
+      "description": "The collision gate wins even though structure and nominal cost are acceptable.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "EvaluateCandidates/src/EvaluateCandidates.cpp:17-39"
+      },
+      "input": {
+        "candidatePath": {
+          "planOk": true,
+          "pointCount": 2,
+          "segmentCount": 1,
+          "pointX": [
+            100,
+            110
+          ],
+          "totalLength": 10
+        },
+        "environment": {
+          "environmentValid": true,
+          "boundaryLineCount": 1,
+          "lineStartX": [
+            105
+          ],
+          "lineEndX": [
+            105
+          ],
+          "lineStartY": [
+            -4
+          ],
+          "lineEndY": [
+            4
+          ]
+        }
+      },
+      "output": {
+        "passedSafetyGate": false,
+        "errorCode": 61,
+        "evaluatedPath": {
+          "planOk": false,
+          "candidateRejected": true,
+          "errorType": 61,
+          "pointCount": 0
+        }
+      }
+    }
+  ]
+}

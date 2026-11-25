@@ -1,0 +1,119 @@
+{
+  "name": "GenerateGeometry",
+  "includes": [
+    "FuncModule.hpp",
+    "ApaNativeCandidate.hpp",
+    "VerticalTailIn.hpp",
+    "ParallelParking.hpp",
+    "DiagonalParking.hpp",
+    "VerticalHeadIn.hpp",
+    "DiscretizeParkingPath.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "NativeParkingRequest request{};",
+      "ParkingTaskData task{};",
+      "EnvironmentObstacleData environment{};",
+      "Boolean enabled = false;",
+      "Integer slotKind = 1;"
+    ],
+    "Output": [
+      "NativeParkingResult result{};",
+      "ParkingPathData geometricPath{};",
+      "Boolean generationSuccess = false;",
+      "Boolean invalidSlot = false;",
+      "Integer gateFault = 0;",
+      "Integer errorCode = 0;"
+    ],
+    "Param": [],
+    "State": [],
+    "Sub": [
+      "VerticalTailIn vtPlanner;",
+      "ParallelParking htPlanner;",
+      "DiagonalParking dthPlanner;",
+      "VerticalHeadIn vhPlanner;",
+      "DiscretizeParkingPath discretizer;"
+    ]
+  },
+  "nodes": [
+    {
+      "name": "vtPlanner",
+      "type": "VerticalTailIn"
+    },
+    {
+      "name": "htPlanner",
+      "type": "ParallelParking"
+    },
+    {
+      "name": "dthPlanner",
+      "type": "DiagonalParking"
+    },
+    {
+      "name": "vhPlanner",
+      "type": "VerticalHeadIn"
+    },
+    {
+      "name": "discretizer",
+      "type": "DiscretizeParkingPath"
+    }
+  ],
+  "execution_sequence": [
+    {
+      "node": "vtPlanner",
+      "type": "VerticalTailIn",
+      "inputs": {
+        "request": "input.request",
+        "task": "input.task",
+        "environment": "input.environment",
+        "enabled": "input.enabled && input.slotKind == 1"
+      }
+    },
+    {
+      "node": "htPlanner",
+      "type": "ParallelParking",
+      "inputs": {
+        "request": "input.request",
+        "task": "input.task",
+        "environment": "input.environment",
+        "enabled": "input.enabled && input.slotKind == 2"
+      }
+    },
+    {
+      "node": "dthPlanner",
+      "type": "DiagonalParking",
+      "inputs": {
+        "request": "input.request",
+        "task": "input.task",
+        "environment": "input.environment",
+        "enabled": "input.enabled && input.slotKind == 3"
+      }
+    },
+    {
+      "node": "vhPlanner",
+      "type": "VerticalHeadIn",
+      "inputs": {
+        "request": "input.request",
+        "task": "input.task",
+        "environment": "input.environment",
+        "enabled": "input.enabled && input.slotKind == 4"
+      }
+    },
+    {
+      "node": "discretizer",
+      "type": "DiscretizeParkingPath",
+      "inputs": {
+        "nativeResult": "input.slotKind == 1 ? vtPlannerOut.result : input.slotKind == 2 ? htPlannerOut.result : input.slotKind == 3 ? dthPlannerOut.result : input.slotKind == 4 ? vhPlannerOut.result : NativeParkingResult{.invalidSlot = input.enabled}",
+        "task": "input.task"
+      }
+    }
+  ],
+  "outputs": {
+    "result": "input.slotKind == 1 ? vtPlannerOut.result : input.slotKind == 2 ? htPlannerOut.result : input.slotKind == 3 ? dthPlannerOut.result : input.slotKind == 4 ? vhPlannerOut.result : NativeParkingResult{.invalidSlot = input.enabled}",
+    "geometricPath": "discretizerOut.discretePath",
+    "generationSuccess": "discretizerOut.discretizationSuccess",
+    "invalidSlot": "discretizerOut.invalidSlot",
+    "gateFault": "discretizerOut.gateFault",
+    "errorCode": "input.enabled ? discretizerOut.errorCode : 0"
+  },
+  "parameter_bindings": {}
+}

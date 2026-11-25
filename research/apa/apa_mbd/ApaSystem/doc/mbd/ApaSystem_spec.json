@@ -1,0 +1,344 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "ApaSystem",
+  "chinese_name": "自动泊车系统编排组件",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "CompositeComponent",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "系统包",
+    "level_2": "系统编排组",
+    "level_3": "全局闭环"
+  },
+  "expected_hierarchy": {
+    "parent": null,
+    "depth": 0
+  },
+  "interface": {
+    "traits_name": "ApaSystemTraits",
+    "header_path": "include/ApaSystem.hpp",
+    "source_path": "src/ApaSystem.cpp",
+    "path_base": "component_root",
+    "model_path": "models/ApaSystem.json",
+    "input": [
+      {
+        "name": "feedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "原始底盘反馈位姿",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "原始任务与车位定义",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "environment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "原始感知环境与障碍物",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "output": [
+      {
+        "name": "report",
+        "type": "PublishReportData",
+        "unit": "-",
+        "description": "状态发布与诊断汇总",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "actuatorCmd",
+        "type": "ActuatorCommand",
+        "unit": "-",
+        "description": "底层执行器油门/刹车/转向指令",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "systemActive",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "系统使能活跃标志",
+        "default": false
+      }
+    ],
+    "param": [
+      {
+        "name": "usePlanningWorker",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "Select the optional isolated Linux executor",
+        "default": false
+      },
+      {
+        "name": "planningWorkerTimeout",
+        "type": "Real",
+        "unit": "s",
+        "description": "Wall-clock worker timeout (s)",
+        "default": 5.0
+      }
+    ],
+    "state": [
+      {
+        "name": "lastPlannedPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "锁存的最新规划轨迹",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "hasNewPlan",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "Success or failure result pending for decision",
+        "default": false
+      },
+      {
+        "name": "trackingFinished",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "",
+        "default": false
+      },
+      {
+        "name": "emergencyTriggered",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "",
+        "default": false
+      },
+      {
+        "name": "latchedInputError",
+        "type": "Integer",
+        "unit": "-",
+        "description": "",
+        "default": 0
+      },
+      {
+        "name": "hasFrame",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "",
+        "default": false
+      },
+      {
+        "name": "lastTimestamp",
+        "type": "Real",
+        "unit": "-",
+        "description": "",
+        "default": 0.0
+      },
+      {
+        "name": "activeTask",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "lastFeedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "lastScene",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "cachedOutput",
+        "type": "ApaSystemTraits::Output",
+        "unit": "-",
+        "description": "",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "sub_modules": [
+      {
+        "instance_name": "validateInput",
+        "class_name": "ValidateInput",
+        "type": "LeafElement",
+        "header_path": "../ValidateInput/include/ValidateInput.hpp",
+        "source_path": "../ValidateInput/src/ValidateInput.cpp",
+        "description": "输入数据契约校验元件"
+      },
+      {
+        "instance_name": "apaDecision",
+        "class_name": "ApaDecision",
+        "type": "LeafElement",
+        "header_path": "../ApaDecision/include/ApaDecision.hpp",
+        "source_path": "../ApaDecision/src/ApaDecision.cpp",
+        "description": "任务与恢复决策元件"
+      },
+      {
+        "instance_name": "apaPlanning",
+        "class_name": "ApaPlanning",
+        "type": "CompositeComponent",
+        "header_path": "../ApaPlanning/include/ApaPlanning.hpp",
+        "source_path": "../ApaPlanning/src/ApaPlanning.cpp",
+        "description": "异步路径规划主干组件"
+      },
+      {
+        "instance_name": "apaControl",
+        "class_name": "ApaControl",
+        "type": "LeafElement",
+        "header_path": "../ApaControl/include/ApaControl.hpp",
+        "source_path": "../ApaControl/src/ApaControl.cpp",
+        "description": "安全运动控制与执行元件"
+      },
+      {
+        "instance_name": "publishOutput",
+        "class_name": "PublishOutput",
+        "type": "LeafElement",
+        "header_path": "../PublishOutput/include/PublishOutput.hpp",
+        "source_path": "../PublishOutput/src/PublishOutput.cpp",
+        "description": "输出发布与诊断协议元件"
+      }
+    ]
+  },
+  "test_cases": [
+    {
+      "id": "next_frame_admission_then_input_fault",
+      "description": "A new task applies no throttle before next-frame plan admission. Invalid feedback on the following tick then commands full brake.",
+      "evidence": {
+        "kind": "existing_regression",
+        "source": "tests/main.cpp:11-51"
+      },
+      "input": {
+        "feedback": {
+          "valid": true,
+          "timestamp": 100,
+          "gear": 1,
+          "standstill": true,
+          "standstillDuration": 0.5
+        },
+        "task": {
+          "taskValid": true,
+          "taskId": 1001,
+          "targetX": 5,
+          "slotLength": 7,
+          "slotWidth": 4,
+          "slotEntranceEdge": 1,
+          "slotPoint1X": 3,
+          "slotPoint1Y": -2,
+          "slotPoint2X": 3,
+          "slotPoint2Y": 2,
+          "slotPoint3X": 10,
+          "slotPoint3Y": 2,
+          "slotPoint4X": 10,
+          "slotPoint4Y": -2
+        },
+        "environment": {
+          "environmentValid": true
+        }
+      },
+      "output": {
+        "report": {
+          "systemState": 1
+        },
+        "actuatorCmd": {
+          "throttlePedal": 0
+        }
+      },
+      "follow_up": [
+        {
+          "input": {
+            "feedback": {
+              "timestamp": 100.05
+            }
+          },
+          "output": {
+            "report": {
+              "systemState": 2,
+              "errorCode": 0
+            },
+            "actuatorCmd": {
+              "actuatorValid": true
+            }
+          }
+        },
+        {
+          "input": {
+            "feedback": {
+              "timestamp": 100.1,
+              "valid": false
+            }
+          },
+          "output": {
+            "report": {
+              "systemState": 6,
+              "errorCode": 1,
+              "actuator": {
+                "brakePedal": 1
+              }
+            },
+            "actuatorCmd": {
+              "brakePedal": 1,
+              "throttlePedal": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "invalid_feedback_full_brake",
+      "description": "An invalid first feedback frame latches an input fault and mirrors full brake in the report.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ApaSystem/src/ApaSystem.cpp:134-171"
+      },
+      "input": {
+        "feedback": {
+          "valid": false,
+          "timestamp": 100,
+          "gear": 1,
+          "standstill": true,
+          "standstillDuration": 0.5
+        },
+        "task": {
+          "taskValid": true,
+          "taskId": 1001,
+          "targetX": 5,
+          "slotLength": 7,
+          "slotWidth": 4,
+          "slotEntranceEdge": 1,
+          "slotPoint1X": 3,
+          "slotPoint1Y": -2,
+          "slotPoint2X": 3,
+          "slotPoint2Y": 2,
+          "slotPoint3X": 10,
+          "slotPoint3Y": 2,
+          "slotPoint4X": 10,
+          "slotPoint4Y": -2
+        },
+        "environment": {
+          "environmentValid": true
+        }
+      },
+      "output": {
+        "report": {
+          "systemState": 6,
+          "errorCode": 1,
+          "actuator": {
+            "brakePedal": 1
+          }
+        },
+        "actuatorCmd": {
+          "throttlePedal": 0,
+          "brakePedal": 1,
+          "actuatorValid": true
+        },
+        "systemActive": false
+      }
+    }
+  ]
+}

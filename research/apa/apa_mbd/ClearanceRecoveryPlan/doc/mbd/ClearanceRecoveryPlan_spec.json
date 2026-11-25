@@ -1,0 +1,155 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "ClearanceRecoveryPlan",
+  "chinese_name": "净距恢复前缀规划元件",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "规划包",
+    "level_2": "恢复组",
+    "level_3": "净距前缀"
+  },
+  "expected_hierarchy": {
+    "parent": "ApaPlanning",
+    "depth": 2
+  },
+  "interface": {
+    "traits_name": "ClearanceRecoveryPlanTraits",
+    "header_path": "include/ClearanceRecoveryPlan.hpp",
+    "source_path": "src/ClearanceRecoveryPlan.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "startX",
+        "type": "Real",
+        "unit": "m",
+        "description": "局部起点 X (m)",
+        "default": 0.0
+      },
+      {
+        "name": "startY",
+        "type": "Real",
+        "unit": "m",
+        "description": "局部起点 Y (m)",
+        "default": 0.0
+      },
+      {
+        "name": "startYaw",
+        "type": "Real",
+        "unit": "rad",
+        "description": "局部起点航向 (rad)",
+        "default": 0.0
+      },
+      {
+        "name": "requestRecovery",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "决策模块下达的恢复请求",
+        "default": false
+      },
+      {
+        "name": "decisionContext",
+        "type": "DecisionContextData",
+        "unit": "-",
+        "description": "Context from the current planning decision.",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "feedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "Same-frame world rear-axle feedback.",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "Active world-frame parking request.",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "environment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "Same-frame scene plus static map constraints.",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "output": [
+      {
+        "name": "recoveryPrefix",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "Full checked world path, never an isolated prefix.",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "recoveryReady",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "True for both joined and regular replans.",
+        "default": false
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "65 rejected/unavailable, 66 worker error, 67 timeout.",
+        "default": 0
+      }
+    ],
+    "param": [
+      {
+        "name": "prefixLength",
+        "type": "Real",
+        "unit": "m",
+        "description": "前缀最大脱困行程 (m)",
+        "default": 0.8
+      },
+      {
+        "name": "recoverySpeed",
+        "type": "Real",
+        "unit": "m/s",
+        "description": "恢复前缀最高限速 (m/s) - 严格红线 0.15 m/s",
+        "default": 0.15
+      },
+      {
+        "name": "maxRecoveryTimeout",
+        "type": "Real",
+        "unit": "s",
+        "description": "恢复最大允许耗时 (s) - 严格红线 15.0 s",
+        "default": 15.0
+      }
+    ],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "requested_prefix_fails_closed",
+      "description": "A recovery request without the matching native stop reports error 65 and returns no path.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "native1112/recovery/recoveryRegression.cpp:162"
+      },
+      "input": {
+        "startX": 2,
+        "startYaw": 0.5,
+        "requestRecovery": true
+      },
+      "output": {
+        "recoveryReady": false,
+        "errorCode": 65,
+        "recoveryPrefix": {
+          "planOk": false,
+          "pointCount": 0,
+          "candidateRejected": true,
+          "errorType": 65
+        }
+      }
+    }
+  ]
+}

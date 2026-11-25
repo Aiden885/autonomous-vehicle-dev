@@ -1,0 +1,88 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "CheckPathStructure",
+  "chinese_name": "路径结构完整性检查元件",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "规划包",
+    "level_2": "筛选组",
+    "level_3": "结构检查"
+  },
+  "expected_hierarchy": {
+    "parent": "EvaluateCandidates",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "CheckPathStructureTraits",
+    "header_path": "include/CheckPathStructure.hpp",
+    "source_path": "src/CheckPathStructure.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "candidatePath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "待审核候选轨迹",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "output": [
+      {
+        "name": "structureValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "结构合法性标志",
+        "default": false
+      },
+      {
+        "name": "structureErrorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "错误码 (0:正常, 51:折返段超限, 52:点数不足)",
+        "default": 0
+      }
+    ],
+    "param": [
+      {
+        "name": "maxAllowedSegments",
+        "type": "Integer",
+        "unit": "-",
+        "description": "最大允许折返段数",
+        "default": 6
+      },
+      {
+        "name": "minRequiredPoints",
+        "type": "Integer",
+        "unit": "-",
+        "description": "最小轨迹点数",
+        "default": 2
+      }
+    ],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "rejects_path_capacity_overflow",
+      "description": "Reject 101 points before fixed-capacity downstream access.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "CheckPathStructure/src/CheckPathStructure.cpp:17-35"
+      },
+      "input": {
+        "candidatePath": {
+          "planOk": true,
+          "pointCount": 101,
+          "segmentCount": 1
+        }
+      },
+      "output": {
+        "structureValid": false,
+        "structureErrorCode": 52
+      }
+    }
+  ]
+}

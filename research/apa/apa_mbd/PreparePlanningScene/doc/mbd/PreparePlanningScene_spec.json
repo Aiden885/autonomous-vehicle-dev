@@ -1,0 +1,123 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "PreparePlanningScene",
+  "chinese_name": "规划场景准备组件",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "CompositeComponent",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "规划包",
+    "level_2": "准备组",
+    "level_3": "场景准备流水线"
+  },
+  "expected_hierarchy": {
+    "parent": "ApaPlanning",
+    "depth": 2
+  },
+  "interface": {
+    "traits_name": "PreparePlanningSceneTraits",
+    "header_path": "include/PreparePlanningScene.hpp",
+    "source_path": "src/PreparePlanningScene.cpp",
+    "path_base": "component_root",
+    "model_path": "models/PreparePlanningScene.json",
+    "input": [
+      {
+        "name": "feedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "实时底盘反馈",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "environment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "实时感知环境",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "output": [
+      {
+        "name": "preparedFeedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "冻结的规划起点",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "preparedEnvironment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "冻结的环境",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "readyForPlanning",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "场景就绪且起点安全",
+        "default": false
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "准备错误码",
+        "default": 0
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": [
+      {
+        "instance_name": "initScene",
+        "class_name": "InitializeScene",
+        "type": "LeafElement",
+        "header_path": "../InitializeScene/include/InitializeScene.hpp",
+        "source_path": "../InitializeScene/src/InitializeScene.cpp",
+        "description": "场景快照初始化元件"
+      },
+      {
+        "instance_name": "checkStart",
+        "class_name": "CheckSnapshotStart",
+        "type": "LeafElement",
+        "header_path": "../CheckSnapshotStart/include/CheckSnapshotStart.hpp",
+        "source_path": "../CheckSnapshotStart/src/CheckSnapshotStart.cpp",
+        "description": "快照起点安全性检查元件"
+      }
+    ]
+  },
+  "test_cases": [
+    {
+      "id": "start_gate_propagates_deficit",
+      "description": "A valid snapshot with insufficient start clearance is not ready for planning.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "PreparePlanningScene/src/PreparePlanningScene.cpp:17-36"
+      },
+      "input": {
+        "feedback": {
+          "valid": true
+        },
+        "environment": {
+          "environmentValid": true,
+          "obstaclePointCount": 1,
+          "pointX": [
+            1
+          ]
+        }
+      },
+      "output": {
+        "readyForPlanning": false,
+        "errorCode": 2,
+        "preparedEnvironment": {
+          "obstaclePointCount": 1,
+          "pointX": [
+            1
+          ]
+        }
+      }
+    }
+  ]
+}

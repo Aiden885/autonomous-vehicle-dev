@@ -1,0 +1,74 @@
+{
+  "name": "EvaluateCandidates",
+  "includes": [
+    "CheckPathStructure.hpp",
+    "CheckCandidateSweep.hpp",
+    "CompareCandidateQuality.hpp",
+    "FuncModule.hpp",
+    "ApaTypes.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "ParkingPathData candidatePath{};",
+      "EnvironmentObstacleData environment{};"
+    ],
+    "Output": [
+      "ParkingPathData evaluatedPath{};",
+      "Boolean passedSafetyGate = false;",
+      "Integer errorCode = 0;"
+    ],
+    "Param": [],
+    "State": [],
+    "Sub": [
+      "CheckPathStructure structureCheck;",
+      "CheckCandidateSweep sweepCheck;",
+      "CompareCandidateQuality qualityCompare;"
+    ]
+  },
+  "nodes": [
+    {
+      "name": "structureCheck",
+      "type": "CheckPathStructure"
+    },
+    {
+      "name": "sweepCheck",
+      "type": "CheckCandidateSweep"
+    },
+    {
+      "name": "qualityCompare",
+      "type": "CompareCandidateQuality"
+    }
+  ],
+  "execution_sequence": [
+    {
+      "node": "structureCheck",
+      "type": "CheckPathStructure",
+      "inputs": {
+        "candidatePath": "input.candidatePath"
+      }
+    },
+    {
+      "node": "sweepCheck",
+      "type": "CheckCandidateSweep",
+      "inputs": {
+        "candidatePath": "input.candidatePath",
+        "environment": "input.environment"
+      }
+    },
+    {
+      "node": "qualityCompare",
+      "type": "CompareCandidateQuality",
+      "inputs": {
+        "candidatePath": "input.candidatePath",
+        "minObstacleDistance": "sweepCheckOut.minObstacleDistance",
+        "prerequisiteError": "!structureCheckOut.structureValid ? structureCheckOut.structureErrorCode : (!sweepCheckOut.isSweepCollisionFree ? sweepCheckOut.sweepErrorCode : 0)"
+      }
+    }
+  ],
+  "outputs": {
+    "evaluatedPath": "qualityCompareOut.evaluatedPath",
+    "passedSafetyGate": "qualityCompareOut.accepted",
+    "errorCode": "qualityCompareOut.errorCode"
+  },
+  "parameter_bindings": {}
+}

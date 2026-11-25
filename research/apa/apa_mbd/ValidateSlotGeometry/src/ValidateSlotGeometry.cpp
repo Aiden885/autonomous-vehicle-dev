@@ -1,0 +1,39 @@
+#include "ValidateSlotGeometry.hpp"
+#include <cmath>
+
+namespace apa {
+
+/**
+ * @brief 计算车位深度开度并验证是否满足泊车入位尺寸下界
+ * @cn_name 车位几何参数校验元件
+ * @type atomic
+ * @tag_level0 自动泊车库
+ * @tag_level1 规划包
+ * @tag_level2 解析组
+ * @tag_level3 车位几何
+ * @version 1.0
+ * @date 2026-11-20
+ * @author aide
+ */
+void ValidateSlotGeometry::run(const Input& input, Output& output) {
+  // 从角点计算几何尺寸
+  const Real dx12 = input.task.slotPoint2X - input.task.slotPoint1X;
+  const Real dy12 = input.task.slotPoint2Y - input.task.slotPoint1Y;
+  const Real widthCalculated = std::sqrt(dx12 * dx12 + dy12 * dy12);
+
+  const Real dx23 = input.task.slotPoint3X - input.task.slotPoint2X;
+  const Real dy23 = input.task.slotPoint3Y - input.task.slotPoint2Y;
+  const Real lengthCalculated = std::sqrt(dx23 * dx23 + dy23 * dy23);
+
+  const Real finalWidth = (widthCalculated > 0.5) ? widthCalculated : input.task.slotWidth;
+  const Real finalLength = (lengthCalculated > 0.5) ? lengthCalculated : input.task.slotLength;
+
+  const Boolean isSizeSufficient = (finalLength >= param_.minLength) && (finalWidth >= param_.minWidth);
+
+  output.resolvedLength = finalLength;
+  output.resolvedWidth = finalWidth;
+  output.isGeometryValid = isSizeSufficient;
+  output.slotErrorCode = isSizeSufficient ? 0 : 11;
+}
+
+} // namespace apa

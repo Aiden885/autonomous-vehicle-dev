@@ -1,0 +1,110 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "DiagonalParking",
+  "chinese_name": "斜列泊入",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "路径规划",
+    "level_2": "候选生成",
+    "level_3": "斜列泊入"
+  },
+  "expected_hierarchy": {
+    "parent": "GenerateGeometry",
+    "depth": 4
+  },
+  "interface": {
+    "traits_name": "DiagonalParkingTraits",
+    "header_path": "include/DiagonalParking.hpp",
+    "source_path": "src/DiagonalParking.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "request",
+        "type": "NativeParkingRequest",
+        "unit": "-",
+        "description": "原版目标坐标系规划请求",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "世界坐标系任务",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "environment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "世界坐标系场景快照",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "enabled",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "分支有效",
+        "default": false
+      }
+    ],
+    "output": [
+      {
+        "name": "result",
+        "type": "NativeParkingResult",
+        "unit": "-",
+        "description": "原生离散点列及诊断",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "aligned_native_geometry",
+      "description": "Run this leaf directly with the slot-kind input from the candidate-stage regression.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "DiagonalParking/src/DiagonalParking.cpp:6-10"
+      },
+      "input": {
+        "request": {
+          "startX": -0.5,
+          "minRadius": 5,
+          "parkingAction": 1,
+          "slotKind": 3,
+          "entranceEdge": 1,
+          "corner1X": -2,
+          "corner1Y": -2,
+          "corner2X": -2,
+          "corner2Y": 2,
+          "corner3X": 5,
+          "corner3Y": 2,
+          "corner4X": 5,
+          "corner4Y": -2
+        },
+        "task": {
+          "taskValid": true,
+          "targetSlotKind": 3
+        },
+        "environment": {
+          "environmentValid": true
+        },
+        "enabled": true
+      },
+      "output": {
+        "result": {
+          "plannerCase": 3,
+          "searchAttempted": false,
+          "path": {
+            "count": 6
+          }
+        }
+      }
+    }
+  ]
+}

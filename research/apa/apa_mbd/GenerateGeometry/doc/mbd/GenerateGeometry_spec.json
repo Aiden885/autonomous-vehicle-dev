@@ -1,0 +1,201 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "GenerateGeometry",
+  "chinese_name": "几何路径生成组合组件",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "CompositeComponent",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "规划包",
+    "level_2": "候选生成组",
+    "level_3": "几何路线组合"
+  },
+  "expected_hierarchy": {
+    "parent": "GenerateCandidates",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "GenerateGeometryTraits",
+    "header_path": "include/GenerateGeometry.hpp",
+    "source_path": "src/GenerateGeometry.cpp",
+    "path_base": "component_root",
+    "model_path": "models/GenerateGeometry.json",
+    "input": [
+      {
+        "name": "request",
+        "type": "NativeParkingRequest",
+        "unit": "-",
+        "description": "目标坐标系原生规划请求",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "关联任务",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "environment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "世界坐标系场景",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "enabled",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "是否发起几何规划",
+        "default": false
+      },
+      {
+        "name": "slotKind",
+        "type": "Integer",
+        "unit": "-",
+        "description": "Independent scalar selector for the canvas.",
+        "default": 1
+      }
+    ],
+    "output": [
+      {
+        "name": "result",
+        "type": "NativeParkingResult",
+        "unit": "-",
+        "description": "几何分支原始结果及诊断",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "geometricPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "局部坐标系已离散几何轨迹",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "generationSuccess",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "获得可装配的原生几何解",
+        "default": false
+      },
+      {
+        "name": "invalidSlot",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "原生请求无效",
+        "default": false
+      },
+      {
+        "name": "gateFault",
+        "type": "Integer",
+        "unit": "-",
+        "description": "接纳失败原因",
+        "default": 0
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "几何求解或装配错误码",
+        "default": 0
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": [
+      {
+        "instance_name": "vtPlanner",
+        "class_name": "VerticalTailIn",
+        "type": "LeafElement",
+        "header_path": "../VerticalTailIn/include/VerticalTailIn.hpp",
+        "source_path": "../VerticalTailIn/src/VerticalTailIn.cpp",
+        "description": "垂直尾入"
+      },
+      {
+        "instance_name": "htPlanner",
+        "class_name": "ParallelParking",
+        "type": "LeafElement",
+        "header_path": "../ParallelParking/include/ParallelParking.hpp",
+        "source_path": "../ParallelParking/src/ParallelParking.cpp",
+        "description": "平行泊入"
+      },
+      {
+        "instance_name": "dthPlanner",
+        "class_name": "DiagonalParking",
+        "type": "LeafElement",
+        "header_path": "../DiagonalParking/include/DiagonalParking.hpp",
+        "source_path": "../DiagonalParking/src/DiagonalParking.cpp",
+        "description": "斜列泊入"
+      },
+      {
+        "instance_name": "vhPlanner",
+        "class_name": "VerticalHeadIn",
+        "type": "LeafElement",
+        "header_path": "../VerticalHeadIn/include/VerticalHeadIn.hpp",
+        "source_path": "../VerticalHeadIn/src/VerticalHeadIn.cpp",
+        "description": "垂直头入"
+      },
+      {
+        "instance_name": "discretizer",
+        "class_name": "DiscretizeParkingPath",
+        "type": "LeafElement",
+        "header_path": "../DiscretizeParkingPath/include/DiscretizeParkingPath.hpp",
+        "source_path": "../DiscretizeParkingPath/src/DiscretizeParkingPath.cpp",
+        "description": "路径离散装配"
+      }
+    ]
+  },
+  "test_cases": [
+    {
+      "id": "preserves_ht_native_result",
+      "description": "Dispatch the parallel geometry leaf and assemble its native sample stream.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "GenerateGeometry/src/GenerateGeometry.cpp:6-42"
+      },
+      "input": {
+        "request": {
+          "startX": -0.5,
+          "minRadius": 5,
+          "parkingAction": 1,
+          "slotKind": 2,
+          "entranceEdge": 1,
+          "corner1X": -2,
+          "corner1Y": -2,
+          "corner2X": -2,
+          "corner2Y": 2,
+          "corner3X": 5,
+          "corner3Y": 2,
+          "corner4X": 5,
+          "corner4Y": -2
+        },
+        "task": {
+          "taskValid": true,
+          "targetSlotKind": 2
+        },
+        "environment": {
+          "environmentValid": true
+        },
+        "enabled": true,
+        "slotKind": 2
+      },
+      "output": {
+        "generationSuccess": true,
+        "result": {
+          "plannerCase": 1,
+          "path": {
+            "count": 11
+          },
+          "searchAttempted": false
+        },
+        "geometricPath": {
+          "planOk": true,
+          "pointCount": 11,
+          "pathType": 2
+        }
+      }
+    }
+  ]
+}

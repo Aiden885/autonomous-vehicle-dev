@@ -1,0 +1,86 @@
+{
+  "name": "GenerateCandidates",
+  "includes": [
+    "FuncModule.hpp",
+    "ApaNativeCandidate.hpp",
+    "GenerateGeometry.hpp",
+    "SearchParkingRoute.hpp",
+    "ParkingExit.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "NativeParkingRequest request{};",
+      "ParkingTaskData task{};",
+      "EnvironmentObstacleData environment{};",
+      "Boolean enabled = false;",
+      "Integer parkingAction = 1;",
+      "Integer slotKind = 1;"
+    ],
+    "Output": [
+      "NativeParkingResult result{};",
+      "ParkingPathData candidatePath{};",
+      "Integer errorCode = 0;"
+    ],
+    "Param": [],
+    "State": [],
+    "Sub": [
+      "GenerateGeometry geometryGen;",
+      "SearchParkingRoute routeSearch;",
+      "ParkingExit parkingExit;"
+    ]
+  },
+  "nodes": [
+    {
+      "name": "parkingExit",
+      "type": "ParkingExit"
+    },
+    {
+      "name": "geometryGen",
+      "type": "GenerateGeometry"
+    },
+    {
+      "name": "routeSearch",
+      "type": "SearchParkingRoute"
+    }
+  ],
+  "execution_sequence": [
+    {
+      "node": "parkingExit",
+      "type": "ParkingExit",
+      "inputs": {
+        "request": "input.request",
+        "task": "input.task",
+        "environment": "input.environment",
+        "enabled": "input.enabled && input.parkingAction == 2"
+      }
+    },
+    {
+      "node": "geometryGen",
+      "type": "GenerateGeometry",
+      "inputs": {
+        "request": "input.request",
+        "task": "input.task",
+        "environment": "input.environment",
+        "enabled": "input.enabled && input.parkingAction == 1",
+        "slotKind": "input.slotKind"
+      }
+    },
+    {
+      "node": "routeSearch",
+      "type": "SearchParkingRoute",
+      "inputs": {
+        "request": "input.request",
+        "task": "input.task",
+        "environment": "input.environment",
+        "enabled": "input.enabled && input.parkingAction == 1 && !geometryGenOut.generationSuccess && !geometryGenOut.invalidSlot && geometryGenOut.gateFault != 64",
+        "geometryResult": "geometryGenOut.result"
+      }
+    }
+  ],
+  "outputs": {
+    "result": "input.enabled && input.parkingAction == 2 ? parkingExitOut.result : (input.enabled && input.parkingAction == 1 ? ((!geometryGenOut.generationSuccess && !geometryGenOut.invalidSlot && geometryGenOut.gateFault != 64) ? routeSearchOut.result : geometryGenOut.result) : NativeParkingResult{.invalidSlot = input.enabled})",
+    "candidatePath": "input.enabled && input.parkingAction == 2 ? parkingExitOut.candidatePath : (input.enabled && input.parkingAction == 1 ? ((!geometryGenOut.generationSuccess && !geometryGenOut.invalidSlot && geometryGenOut.gateFault != 64) ? routeSearchOut.candidatePath : geometryGenOut.geometricPath) : ParkingPathData{})",
+    "errorCode": "!input.enabled ? 0 : (input.parkingAction == 2 ? parkingExitOut.errorCode : (input.parkingAction == 1 ? (!geometryGenOut.generationSuccess && !geometryGenOut.invalidSlot && geometryGenOut.gateFault != 64 ? routeSearchOut.errorCode : geometryGenOut.errorCode) : 11))"
+  },
+  "parameter_bindings": {}
+}

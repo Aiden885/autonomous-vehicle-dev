@@ -1,0 +1,240 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "PublishOutput",
+  "chinese_name": "输出发布与诊断协议元件",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "接口包",
+    "level_2": "输出组",
+    "level_3": "协议发布"
+  },
+  "interface": {
+    "traits_name": "PublishOutputTraits",
+    "header_path": "include/PublishOutput.hpp",
+    "source_path": "src/PublishOutput.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "decisionContext",
+        "type": "DecisionContextData",
+        "unit": "-",
+        "description": "决策状态机上下文",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "actuatorCmd",
+        "type": "ActuatorCommand",
+        "unit": "-",
+        "description": "底层执行器指令",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "acceptedPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "当前执行路径",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "validationErrorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "校验模块错误码",
+        "default": 0
+      },
+      {
+        "name": "decisionErrorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "决策模块错误码",
+        "default": 0
+      },
+      {
+        "name": "controlErrorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "控制模块错误码",
+        "default": 0
+      },
+      {
+        "name": "committedProjectionValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "Projection belongs to this committed path/tick.",
+        "default": false
+      },
+      {
+        "name": "committedSegmentStartIndex",
+        "type": "Integer",
+        "unit": "-",
+        "description": "Inclusive, zero-based path index.",
+        "default": -1
+      },
+      {
+        "name": "committedSegmentEndIndex",
+        "type": "Integer",
+        "unit": "-",
+        "description": "Inclusive, zero-based path index.",
+        "default": -1
+      },
+      {
+        "name": "committedSegmentProgressM",
+        "type": "Real",
+        "unit": "m",
+        "description": "Native chart's committed segment progress (m).",
+        "default": 0.0
+      },
+      {
+        "name": "resetTaskState",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "Reset publication sequence for a new task.",
+        "default": false
+      }
+    ],
+    "output": [
+      {
+        "name": "report",
+        "type": "PublishReportData",
+        "unit": "-",
+        "description": "状态发布与诊断汇总数据",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "publishValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "发布报文有效标志",
+        "default": false
+      }
+    ],
+    "param": [
+      {
+        "name": "systemId",
+        "type": "Integer",
+        "unit": "-",
+        "description": "系统标识编号",
+        "default": 1
+      }
+    ],
+    "state": [
+      {
+        "name": "lastPublishedState",
+        "type": "Integer",
+        "unit": "-",
+        "description": "上一周期发布的主状态",
+        "default": 0
+      },
+      {
+        "name": "publishSequence",
+        "type": "Integer",
+        "unit": "-",
+        "description": "报文自增流水号",
+        "default": 0
+      }
+    ],
+    "sub_modules": []
+  },
+  "expected_hierarchy": {
+    "parent": "ApaSystem",
+    "depth": 1
+  },
+  "test_cases": [
+    {
+      "id": "validation_fault_priority",
+      "description": "Input error takes precedence over control and decision errors and deactivates the report.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "PublishOutput/src/PublishOutput.cpp:56-86"
+      },
+      "input": {
+        "decisionContext": {
+          "apaState": 2
+        },
+        "acceptedPath": {
+          "segmentCount": 2
+        },
+        "actuatorCmd": {
+          "brakePedal": 1
+        },
+        "validationErrorCode": 4,
+        "controlErrorCode": 61,
+        "decisionErrorCode": 101
+      },
+      "output": {
+        "publishValid": true,
+        "report": {
+          "systemState": 2,
+          "errorCode": 4,
+          "active": false,
+          "actuator": {
+            "brakePedal": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "committed_progress_clamps_to_active_segment",
+      "description": "Eight reported meters on a seven-meter active segment must not count progress in the next gear run. Use the 11 m geometric path, not totalLength.",
+      "evidence": {
+        "kind": "existing_regression",
+        "source": "PublishOutput/tests/committedProgress.cpp:28-50"
+      },
+      "input": {
+        "decisionContext": {
+          "apaState": 2
+        },
+        "actuatorCmd": {
+          "actuatorValid": true,
+          "throttlePedal": 0.3
+        },
+        "acceptedPath": {
+          "planOk": true,
+          "segmentCount": 2,
+          "totalLength": 500,
+          "pointCount": 5,
+          "pointX": [
+            0,
+            3,
+            3,
+            1,
+            1
+          ],
+          "pointY": [
+            0,
+            0,
+            4,
+            4,
+            2
+          ],
+          "gear": [
+            1,
+            1,
+            2,
+            2,
+            2
+          ]
+        },
+        "committedProjectionValid": true,
+        "committedSegmentStartIndex": 0,
+        "committedSegmentEndIndex": 2,
+        "committedSegmentProgressM": 8
+      },
+      "output": {
+        "publishValid": true,
+        "report": {
+          "active": true,
+          "errorCode": 0,
+          "progressPercent": 63.63636363636363,
+          "actuator": {
+            "actuatorValid": true,
+            "throttlePedal": 0.3
+          }
+        }
+      }
+    }
+  ]
+}

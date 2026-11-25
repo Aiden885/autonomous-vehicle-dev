@@ -32,59 +32,96 @@ button{font:inherit;cursor:pointer}button:focus-visible,summary:focus-visible,a:
 <section id="panel-structure" role="tabpanel" aria-labelledby="tab-structure">
 <div class="section-head"><h2>Main 顶层</h2><div class="tools"><button type="button" class="tool" id="expand-all">全部展开</button><button type="button" class="tool" id="collapse-all">全部折叠</button></div></div>
 <p class="flow"><strong>ValidateInput</strong> → 任务决策与异步结果处理 → 已接纳路径的周期控制 → <strong>PublishOutput</strong><br>箭头表示信息衔接，不表示同步等待规划求解。点击模块标题可展开或折叠。</p>
-<div class="columns"><section class="column" aria-label="任务与恢复决策"><div class="column-number">01</div><ul class="tree root-tree"><li class="branch" data-module="Decision"><details open>
-    <summary><span class="node-name">Decision</span><span class="node-purpose">任务与恢复决策</span><span class="count">6 项</span></summary>
+<p class="flow"><strong>ValidateInput</strong> 内分 ValidateFeedback 与 ValidateTaskRequest；动态场景版本、容量和障碍多边形仍随反馈校验，不归入仅新任务执行的检查。节点标题为“中文名 · 英文名”；默认模块别名与中文名一致。</p>
+<div class="columns"><section class="column" aria-label="任务与恢复决策"><div class="column-number">01</div><ul class="tree root-tree"><li class="branch" data-module="ApaDecision"><details open>
+    <summary><span class="node-name">任务与恢复决策 · ApaDecision</span><span class="node-purpose">任务与恢复决策</span><span class="count">6 项</span></summary>
     <p class="source">源码依据：ApaModule.cc / apa_recovery_context.* / ApaRecoveryDecision</p>
-    <ul class="tree"><li class="leaf" data-module="ManageTaskLifecycle"><span class="node-name">ManageTaskLifecycle</span><span class="node-purpose">识别新任务、初始化、故障锁存</span></li>
-<li class="leaf" data-module="CheckPlanningReadiness"><span class="node-name">CheckPlanningReadiness</span><span class="node-purpose">匹配停稳编号、持续时间与起点安全</span></li>
-<li class="leaf" data-module="AssessRecoveryContext"><span class="node-name">AssessRecoveryContext</span><span class="node-purpose">风险分类、场景变化、跨次恢复进展</span></li>
-<li class="leaf" data-module="SelectRecoveryAction"><span class="node-name">SelectRecoveryAction</span><span class="node-purpose">保持、观察、等待、规划、查询或终止</span></li>
-<li class="leaf" data-module="ManagePlanningJob"><span class="node-name">ManagePlanningJob</span><span class="node-purpose">GAASD 内异步提交、完成和取消；不是外部 worker</span></li>
-<li class="leaf" data-module="AdmitPlanningResult"><span class="node-name">AdmitPlanningResult</span><span class="node-purpose">核对身份与实际起点，当前场景复核后更新路径版本</span></li></ul>
+    <ul class="tree"><li class="leaf" data-module="ManageTaskLifecycle"><span class="node-name">管理任务周期 · ManageTaskLifecycle</span><span class="node-purpose">识别新任务、初始化、故障锁存</span></li>
+<li class="branch" data-module="CheckPlanningReady"><details>
+    <summary><span class="node-name">检查规划准备 · CheckPlanningReady</span><span class="node-purpose">匹配停稳与当前帧起点风险，不替代异步快照检查</span><span class="count">2 项</span></summary>
+
+    <ul class="tree"><li class="leaf" data-module="ConfirmStandstill"><span class="node-name">核对停稳确认 · ConfirmStandstill</span><span class="node-purpose">匹配恢复编号、持续时间及当前速度</span></li>
+<li class="leaf" data-module="CheckLiveStartSafety"><span class="node-name">检查当前起点 · CheckLiveStartSafety</span><span class="node-purpose">当前场景车身接触与净距风险，供恢复决策使用</span></li></ul>
+  </details></li>
+<li class="leaf" data-module="AssessRecoveryContext"><span class="node-name">评估恢复条件 · AssessRecoveryContext</span><span class="node-purpose">风险分类、场景变化、跨次恢复进展</span></li>
+<li class="leaf" data-module="SelectRecoveryAction"><span class="node-name">选择恢复动作 · SelectRecoveryAction</span><span class="node-purpose">保持、观察、等待、规划、查询或终止</span></li>
+<li class="leaf" data-module="ManagePlanningJob"><span class="node-name">管理异步规划任务 · ManagePlanningJob</span><span class="node-purpose">GAASD 内异步提交、完成和取消；不是外部 worker</span></li>
+<li class="leaf" data-module="AdmitPlanningResult"><span class="node-name">接纳规划结果 · AdmitPlanningResult</span><span class="node-purpose">核对身份与实际起点，当前场景复核后更新路径版本</span></li></ul>
   </details></li></ul></section>
-<section class="column" aria-label="异步路径规划"><div class="column-number">02</div><ul class="tree root-tree"><li class="branch" data-module="Planning"><details open>
-    <summary><span class="node-name">Planning</span><span class="node-purpose">异步路径规划</span><span class="count">6 项</span></summary>
+<section class="column" aria-label="异步路径规划"><div class="column-number">02</div><ul class="tree root-tree"><li class="branch" data-module="ApaPlanning"><details open>
+    <summary><span class="node-name">异步路径规划 · ApaPlanning</span><span class="node-purpose">异步路径规划</span><span class="count">6 项</span></summary>
     <p class="source">源码依据：apa_planning_job.cpp / apaParkingPathPlanning.c / apa_parking_search.cpp</p>
-    <ul class="tree"><li class="leaf" data-module="PreparePlanningScene"><span class="node-name">PreparePlanningScene</span><span class="node-purpose">一次求解使用独立、不可变的场景快照</span></li>
-<li class="leaf" data-module="ResolvePlanningRequest"><span class="node-name">ResolvePlanningRequest</span><span class="node-purpose">车位几何、入口、坐标约定与目标约束</span></li>
-<li class="branch" data-module="GenerateParkingCandidates"><details>
-    <summary><span class="node-name">GenerateParkingCandidates</span><span class="node-purpose">生成并在求解中检查候选</span><span class="count">3 项</span></summary>
-    
-    <ul class="tree"><li class="leaf" data-module="GenerateGeometricCandidates"><span class="node-name">GenerateGeometricCandidates</span><span class="node-purpose">垂直尾入、平行、斜列、垂直头入</span></li>
-<li class="leaf" data-module="SearchParkingRoute"><span class="node-name">SearchParkingRoute</span><span class="node-purpose">搜索根、车辆运动扩展、RS 连接、路径恢复</span></li>
-<li class="leaf" data-module="PlanParkingExit"><span class="node-name">PlanParkingExit</span><span class="node-purpose">从实际库内位姿向库外目标求解</span></li></ul>
+    <ul class="tree"><li class="branch" data-module="PreparePlanningScene"><details>
+    <summary><span class="node-name">准备规划场景 · PreparePlanningScene</span><span class="node-purpose">任务内冻结场景与求解起点检查</span><span class="count">2 项</span></summary>
+
+    <ul class="tree"><li class="leaf" data-module="InitializeScene"><span class="node-name">初始化快照场景 · InitializeScene</span><span class="node-purpose">按提交快照建立任务独占的查询上下文</span></li>
+<li class="leaf" data-module="CheckSnapshotStart"><span class="node-name">检查快照起点 · CheckSnapshotStart</span><span class="node-purpose">拒绝实体接触；净距不足按恢复许可分流，连接起点再复核</span></li></ul>
   </details></li>
-<li class="branch" data-module="EvaluateParkingCandidates"><details>
-    <summary><span class="node-name">EvaluateParkingCandidates</span><span class="node-purpose">不是全部候选生成后才开始的单向流水线</span><span class="count">6 项</span></summary>
-    
-    <ul class="tree"><li class="leaf" data-module="DiscretizeParkingPath"><span class="node-name">DiscretizeParkingPath</span><span class="node-purpose">位置、航向、有符号区间里程与有效点数</span></li>
-<li class="leaf" data-module="CheckPathStructure"><span class="node-name">CheckPathStructure</span><span class="node-purpose">容量、方向及坐标与里程一致性</span></li>
-<li class="leaf" data-module="CheckCandidateSweep"><span class="node-name">CheckCandidateSweep</span><span class="node-purpose">完整车身运动扫掠与目标约束</span></li>
-<li class="leaf" data-module="CompareCandidateQuality"><span class="node-name">CompareCandidateQuality</span><span class="node-purpose">换向、短段、几何和近障等代价</span></li>
-<li class="leaf" data-module="PreviewCandidateExecution"><span class="node-name">PreviewCandidateExecution</span><span class="node-purpose">独立实例中的控制、执行器和名义车辆预演</span></li>
-<li class="leaf" data-module="ImproveAcceptedCandidate"><span class="node-name">ImproveAcceptedCandidate</span><span class="node-purpose">改善后重新检查，不直接删除短段</span></li></ul>
+<li class="leaf" data-module="ResolvePlanningRequest"><span class="node-name">解析规划请求 · ResolvePlanningRequest</span><span class="node-purpose">车位几何、入口、坐标约定与目标约束</span></li>
+<li class="branch" data-module="GenerateCandidates"><details>
+    <summary><span class="node-name">生成泊车候选 · GenerateCandidates</span><span class="node-purpose">生成并在求解中检查候选</span><span class="count">3 项</span></summary>
+
+    <ul class="tree"><li class="branch" data-module="GenerateGeometry"><details>
+    <summary><span class="node-name">生成几何候选 · GenerateGeometry</span><span class="node-purpose">保留四个源码分支，生成阶段完成离散化</span><span class="count">5 项</span></summary>
+
+    <ul class="tree"><li class="leaf" data-module="VerticalTailIn"><span class="node-name">垂直尾入 · VerticalTailIn</span><span class="node-purpose">VT：垂直尾入</span></li>
+<li class="leaf" data-module="ParallelParking"><span class="node-name">平行泊入 · ParallelParking</span><span class="node-purpose">HT：平行泊入</span></li>
+<li class="leaf" data-module="DiagonalParking"><span class="node-name">斜列泊入 · DiagonalParking</span><span class="node-purpose">类型3 / DTH_ED_VT：沿用斜列显示名，几何适用范围待核对</span></li>
+<li class="leaf" data-module="VerticalHeadIn"><span class="node-name">垂直头入 · VerticalHeadIn</span><span class="node-purpose">类型4 / VH：垂直头入，不能删除或替换</span></li>
+<li class="leaf" data-module="DiscretizeParkingPath"><span class="node-name">离散泊车路径 · DiscretizeParkingPath</span><span class="node-purpose">各几何分支按需调用；输出点列后再检查，不重复采样</span></li></ul>
   </details></li>
-<li class="leaf" data-module="PlanClearanceRecovery"><span class="node-name">PlanClearanceRecovery</span><span class="node-purpose">许可、有界前缀、连接及完整路线复核</span></li>
-<li class="leaf" data-module="BuildPlanningResult"><span class="node-name">BuildPlanningResult</span><span class="node-purpose">候选、请求身份和准确的失败原因</span></li></ul>
+<li class="leaf" data-module="SearchParkingRoute"><span class="node-name">搜索泊车路线 · SearchParkingRoute</span><span class="node-purpose">搜索根、车辆运动扩展、RS 连接、路径恢复</span></li>
+<li class="leaf" data-module="ParkingExit"><span class="node-name">泊出规划 · ParkingExit</span><span class="node-purpose">从实际库内位姿向库外目标求解</span></li></ul>
+  </details></li>
+<li class="branch" data-module="EvaluateCandidates"><details>
+    <summary><span class="node-name">筛选泊车候选 · EvaluateCandidates</span><span class="node-purpose">不是全部候选生成后才开始的单向流水线</span><span class="count">5 项</span></summary>
+
+    <ul class="tree"><li class="leaf" data-module="CheckPathStructure"><span class="node-name">检查路径结构 · CheckPathStructure</span><span class="node-purpose">容量、方向及坐标与里程一致性</span></li>
+<li class="leaf" data-module="CheckCandidateSweep"><span class="node-name">检查候选扫掠 · CheckCandidateSweep</span><span class="node-purpose">完整车身运动扫掠与目标约束</span></li>
+<li class="leaf" data-module="CompareCandidateQuality"><span class="node-name">比较候选质量 · CompareCandidateQuality</span><span class="node-purpose">换向、短段、几何和近障等代价</span></li>
+<li class="leaf" data-module="PreviewCandidate"><span class="node-name">预演候选执行 · PreviewCandidate</span><span class="node-purpose">独立实例中的控制、执行器和名义车辆预演</span></li>
+<li class="leaf" data-module="RefineCandidate"><span class="node-name">优化候选路径 · RefineCandidate</span><span class="node-purpose">改善后重新检查，不直接删除短段</span></li></ul>
+  </details></li>
+<li class="leaf" data-module="ClearanceRecoveryPlan"><span class="node-name">净距恢复规划 · ClearanceRecoveryPlan</span><span class="node-purpose">许可、有界前缀、连接及完整路线复核</span></li>
+<li class="leaf" data-module="BuildPlanResult"><span class="node-name">组织规划结果 · BuildPlanResult</span><span class="node-purpose">候选、请求身份和准确的失败原因</span></li></ul>
   </details></li></ul></section>
-<section class="column" aria-label="安全运动执行"><div class="column-number">03</div><ul class="tree root-tree"><li class="branch" data-module="Control"><details open>
-    <summary><span class="node-name">Control</span><span class="node-purpose">安全运动执行</span><span class="count">5 项</span></summary>
+<section class="column" aria-label="安全运动执行"><div class="column-number">03</div><ul class="tree root-tree"><li class="branch" data-module="ApaControl"><details open>
+    <summary><span class="node-name">安全运动执行 · ApaControl</span><span class="node-purpose">安全运动执行</span><span class="count">7 项</span></summary>
     <p class="source">源码依据：apa_tracking_execution.cpp / apaMoco*V2.c / apaMocoActuator.c</p>
-    <ul class="tree"><li class="branch" data-module="ExecuteSafeTrackingStep"><details>
-    <summary><span class="node-name">ExecuteSafeTrackingStep</span><span class="node-purpose">先试算约束，再正式提交一次控制状态</span><span class="count">7 项</span></summary>
-    
-    <ul class="tree"><li class="leaf" data-module="ManageManeuverExecution"><span class="node-name">ManageManeuverExecution</span><span class="node-purpose">方向段、挡位、转向准备、停车及结束</span></li>
-<li class="leaf" data-module="ProjectPathProgress"><span class="node-name">ProjectPathProgress</span><span class="node-purpose">当前方向段与历史窗口内的连续投影</span></li>
-<li class="leaf" data-module="PrepareTrackingReference"><span class="node-name">PrepareTrackingReference</span><span class="node-purpose">参考位置、航向、曲率和响应预看</span></li>
-<li class="leaf" data-module="BuildSpeedEnvelope"><span class="node-name">BuildSpeedEnvelope</span><span class="node-purpose">曲率、短段、近障和段末限制</span></li>
-<li class="leaf" data-module="ComputeLongitudinalRequest"><span class="node-name">ComputeLongitudinalRequest</span><span class="node-purpose">速度 PI、加速度与 jerk 约束</span></li>
-<li class="leaf" data-module="ComputeLateralRequest"><span class="node-name">ComputeLateralRequest</span><span class="node-purpose">曲率前馈、横偏/航向反馈及受限积分</span></li>
-<li class="leaf" data-module="ConstrainAvailableMotion"><span class="node-name">ConstrainAvailableMotion</span><span class="node-purpose">候选控制预测下的可行运动距离</span></li></ul>
+    <ul class="tree"><li class="leaf" data-module="EstimateMotion"><span class="node-name">估计实际运动 · EstimateMotion</span><span class="node-purpose">有效新反馈帧先估计纵横向速度及横摆，供跟踪与安全复用</span></li>
+<li class="branch" data-module="ManageRecoveryPrefix"><details>
+    <summary><span class="node-name">管理恢复前缀 · ManageRecoveryPrefix</span><span class="node-purpose">跟踪前检查限制，进度更新后退出恢复前缀</span><span class="count">2 项</span></summary>
+
+    <ul class="tree"><li class="leaf" data-module="CheckPrefixLimits"><span class="node-name">检查前缀限制 · CheckPrefixLimits</span><span class="node-purpose">前缀限速0.15 m/s、最长15 s；实际超限判定保留源码容差</span></li>
+<li class="leaf" data-module="RestoreNormalClearance"><span class="node-name">恢复正常安全裕量 · RestoreNormalClearance</span><span class="node-purpose">路径进度超过恢复前缀长度后，恢复正常安全裕量</span></li></ul>
   </details></li>
-<li class="leaf" data-module="CheckOnlineMotionSafety"><span class="node-name">CheckOnlineMotionSafety</span><span class="node-purpose">当帧实际运动、响应制动预测和扫掠</span></li>
-<li class="leaf" data-module="ArbitrateMotionCommand"><span class="node-name">ArbitrateMotionCommand</span><span class="node-purpose">本帧安全、故障、恢复和仅规划覆盖</span></li>
-<li class="leaf" data-module="ActuateVehicle"><span class="node-name">ActuateVehicle</span><span class="node-purpose">最终油门、制动、手刹和挡位；Bridge 不叠加 PID</span></li>
-<li class="leaf" data-module="BuildControlDiagnostic"><span class="node-name">BuildControlDiagnostic</span><span class="node-purpose">跟踪进度、误差、状态及输出诊断</span></li></ul>
+<li class="branch" data-module="SafeTrackingStep"><details>
+    <summary><span class="node-name">受约束跟踪单步 · SafeTrackingStep</span><span class="node-purpose">同一跟踪事务内试算、约束、正式更新；状态接口仍需落实</span><span class="count">3 项</span></summary>
+
+    <ul class="tree"><li class="leaf" data-module="PreviewTrackingResponse"><span class="node-name">试算跟踪响应 · PreviewTrackingResponse</span><span class="node-purpose">试算名义响应，不推进真实状态，不从父级传递子 State</span></li>
+<li class="leaf" data-module="ConstrainMotionRange"><span class="node-name">约束运动距离 · ConstrainMotionRange</span><span class="node-purpose">按试算与当前场景计算本周期可行距离</span></li>
+<li class="branch" data-module="CommitTrackingStep"><details>
+    <summary><span class="node-name">正式更新跟踪 · CommitTrackingStep</span><span class="node-purpose">从试算前真实条件正式计算一次，不再次积分试算状态</span><span class="count">6 项</span></summary>
+
+    <ul class="tree"><li class="leaf" data-module="ManageManeuverExecution"><span class="node-name">管理机动执行 · ManageManeuverExecution</span><span class="node-purpose">方向段、挡位、转向准备、停车及结束</span></li>
+<li class="leaf" data-module="ProjectPathProgress"><span class="node-name">投影路径进度 · ProjectPathProgress</span><span class="node-purpose">当前方向段与历史窗口内的连续投影</span></li>
+<li class="leaf" data-module="PrepareTrackingReference"><span class="node-name">准备跟踪参考 · PrepareTrackingReference</span><span class="node-purpose">参考位置、航向、曲率和响应预看</span></li>
+<li class="leaf" data-module="BuildSpeedEnvelope"><span class="node-name">构造速度包络 · BuildSpeedEnvelope</span><span class="node-purpose">曲率、短段、段末、恢复限速及本周期可用距离</span></li>
+<li class="leaf" data-module="ComputeLongitudinalRequest"><span class="node-name">计算纵向请求 · ComputeLongitudinalRequest</span><span class="node-purpose">速度 PI、加速度与 jerk 约束</span></li>
+<li class="leaf" data-module="ComputeLateralRequest"><span class="node-name">计算横向请求 · ComputeLateralRequest</span><span class="node-purpose">曲率前馈、横偏/航向反馈及受限积分</span></li></ul>
+  </details></li></ul>
+  </details></li>
+<li class="leaf" data-module="CheckMotionSafety"><span class="node-name">检查在线安全 · CheckMotionSafety</span><span class="node-purpose">当帧实际运动、响应制动预测和扫掠</span></li>
+<li class="leaf" data-module="ArbitrateMotionCommand"><span class="node-name">仲裁运动请求 · ArbitrateMotionCommand</span><span class="node-purpose">本帧安全、故障、恢复和仅规划覆盖</span></li>
+<li class="branch" data-module="ActuateVehicle"><details>
+    <summary><span class="node-name">执行踏板与挡位 · ActuateVehicle</span><span class="node-purpose">按物理反馈步推进，不按 holding 一律冻结；Bridge 不叠加 PID</span><span class="count">4 项</span></summary>
+
+    <ul class="tree"><li class="leaf" data-module="CheckActuationTiming"><span class="node-name">判定执行器时间步 · CheckActuationTiming</span><span class="node-purpose">有效新物理帧可推进，同帧重复事件仅作安全覆盖，不重复积分</span></li>
+<li class="leaf" data-module="CheckActuationReadiness"><span class="node-name">检查执行条件 · CheckActuationReadiness</span><span class="node-purpose">输入、允许、挡位、停车与超速检查</span></li>
+<li class="leaf" data-module="ComputePedalCommand"><span class="node-name">计算踏板命令 · ComputePedalCommand</span><span class="node-purpose">目标与反馈、坡度及偏置补偿生成受限踏板</span></li>
+<li class="leaf" data-module="ManageGearHold"><span class="node-name">协调换挡驻停 · ManageGearHold</span><span class="node-purpose">停稳换挡、停车保持与起步交接</span></li></ul>
+  </details></li>
+<li class="leaf" data-module="BuildControlDiagnostic"><span class="node-name">组织控制诊断 · BuildControlDiagnostic</span><span class="node-purpose">跟踪进度、误差、状态及输出诊断</span></li></ul>
   </details></li></ul></section></div>
 <section class="notes"><h2>安全按检查位置分布，底层算法共用</h2><p>任务准入、搜索扩展、候选检查、接收复核、在线控制各自调用相应安全能力。共用坐标、包络、碰撞、扫掠和制动预测定义；不同任务和预演不共享可写状态。</p></section>
 <section class="notes"><h2>当前预置库不能只按名称复用</h2><p>两份本机库均有 483 条组件记录，含 144 条 Test 项，自动泊车分类为 13 条。已发现 AStar、CollisionCheck 等同名条目使用标量演示模板；APA 包装虽有真实 C 调用，也仍需核对版本、场景上下文和状态行为。基础运算优先复用，复杂算法按实际实现分类评估。</p></section>
@@ -92,19 +129,19 @@ button{font:inherit;cursor:pointer}button:focus-visible,summary:focus-visible,a:
 <section id="panel-semantics" role="tabpanel" aria-labelledby="tab-semantics" hidden>
 <h2>单帧处理与异步边界</h2><ol class="steps">
 <li>接收输入，核对身份、时序和新任务，优先处理保护反馈与输入故障。</li>
-<li>更新任务与恢复决策；异步规划完成后，核对起点并用当前场景复核。</li>
-<li>到达新控制步时：状态副本试算 → 可用距离检查 → 正式控制状态更新一次。</li>
-<li>按本帧预测检查在线安全；必要时当帧停车、恢复或故障，不统一延后到下一帧。</li>
-<li>完成指令覆盖 → C 执行器生成踏板 → 发布匹配帧输出；同帧重发复用缓存。</li>
+<li>按当前场景检查起点风险，更新任务与恢复决策；异步结果按身份、实际起点与当前场景复核。</li>
+<li>新反馈帧先估计实际运动；核对恢复前缀限制，到达控制步时按试算 → 可用距离 → 正式更新推进一次。</li>
+<li>按本帧预测检查在线安全，结合进度恢复正常裕量；必要时当帧停车、恢复或故障。</li>
+<li>完成安全覆盖 → 按有效物理反馈步推进执行器 → 发布匹配帧输出；同帧不重复积分，新物理微步不误冻结。</li>
 </ol>
 <div class="contracts"><h2>三项不能省略的实现契约</h2>
 <p><strong>异步任务：</strong>请求身份、快照、取消、完成及过期结果拒收必须明确；没有假定某个官方任务组件已经存在。</p>
-<p><strong>状态隔离：</strong>在线控制、候选预演和搜索任务拥有各自状态；不得通过父子端口注入内部 State。控制与踏板执行器都只能按同一时间步推进一次；同帧新增安全事件可立即覆盖停车，但不能再推进滤波、偏置和积分。</p>
+<p><strong>状态隔离：</strong>在线控制、候选预演和搜索任务各自持有状态；父级不能提取或注入子 State。试算与正式更新属于同一跟踪事务，接口仍需落实。跟踪按控制步、执行器按物理步各推进一次；holding 不代表物理时间停止，同帧新安全事件可以覆盖停车但不重复积分。</p>
 <p><strong>场景与容量：</strong>100 点路径、64 条边界与 4096 个凸片不是同一数据层；不截断环境来迁就接口，不把请求级资源 ID 当作跨线程有效的地址。</p>
 <section class="notes"><h2>Bridge 保持不动</h2><p>地图与车位、占用判断、目标构造、CARLA 数据读取、命令与身份核验、转向适配和独立保护仍由当前 Bridge 承担。GAASD 保留原对外协议和 C 踏板所有权。</p></section></div>
 </section>
 <noscript><p>当前浏览器禁用了 JavaScript，模块仍可展开；时序说明请参阅同目录的设计文档。</p></noscript>
-<footer>详细设计：<a href="APA_GAASD模块架构设计_20261117.md">APA_GAASD模块架构设计_20261117.md</a>。当前未生成组件、改动画布或验证 CARLA 物理闭环。<br>此 HTML 可离线打开，无外部脚本、字体或网络依赖。模块树由原 TSX 数据生成，共 36 个节点。</footer>
+<footer>详细设计：<a href="APA_GAASD模块架构设计_20261117.md">APA_GAASD模块架构设计_20261117.md</a>；<a href="APA_GAASD层级架构与模块功能清单_20261117.md">层级架构与模块功能清单</a>。当前未生成组件、改动画布或验证 CARLA 物理闭环。<br>此 HTML 可离线打开，无外部脚本、字体或网络依赖。模块树由 TSX 数据生成，共 54 个节点。</footer>
 </main>
 <script>
 'use strict';

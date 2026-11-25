@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APA 全场景泊车几何规划交互实验室</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b121a; --surface: #111c26; --drawing: #0a141d; --line: #2a3d4e;
+    --text: #edf4f8; --muted: #a9bcca; --cyan: #70d8f4;
+    --turn: #79e2b7; --amber: #f6c174; --danger: #ff9194; --purple: #c084fc;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--text); background: radial-gradient(ellipse at 25% 0, #162a38, var(--bg) 48%); min-height: 100vh; }
+  main { width: min(1360px, 100% - 44px); margin: 0 auto; padding: 24px 0 40px; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(22px, 2.8vw, 36px); font-weight: 750; line-height: 1.25; }
+  h2 { font-size: 15px; }
+  p { line-height: 1.6; }
+  .eyebrow { color: var(--cyan); font: 650 11px/1.5 ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; }
+  .intro { margin: 6px 0 16px; display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; }
+  .intro p { margin-top: 6px; font-size: 13px; color: var(--muted); }
+  .scope { border-left: 2px solid var(--amber); padding: 4px 0 4px 10px; color: var(--amber); font-size: 12px; }
+
+  /* 场景切换导航 Tabs */
+  .scenario-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+  .tab-btn { background: #162533; border: 1px solid #2d4355; color: var(--muted); border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s; }
+  .tab-btn:hover { background: #1f3549; color: var(--text); }
+  .tab-btn.active { background: var(--cyan); color: #07222d; border-color: var(--cyan); box-shadow: 0 0 12px rgba(112, 216, 244, 0.3); }
+
+  .workspace { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(290px, 1fr); gap: 18px; align-items: start; }
+  .sheet, .side, .guide { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+  .bar, .playback { padding: 12px 16px; display: flex; gap: 9px; align-items: center; }
+  .bar { flex-wrap: wrap; justify-content: space-between; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; font-size: 13px; color: var(--text); background: #1d2d3a; border: 1px solid #3a5366; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  button:hover:not(:disabled) { background: #2a4354; }
+  button.primary { color: #06202a; background: var(--cyan); border-color: var(--cyan); font-weight: 700; min-width: 6.5em; }
+  button.primary:hover:not(:disabled) { background: #a4e8fa; }
+  button:disabled { cursor: not-allowed; opacity: .48; }
+  #sceneGraph { display: block; width: 100%; aspect-ratio: 1.45; background: var(--drawing); border-block: 1px solid var(--line); }
+  .legend { display: flex; flex-wrap: wrap; color: var(--muted); gap: 8px 16px; padding: 10px 16px; font-size: 12px; border-bottom: 1px solid var(--line); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .key { width: 13px; height: 3px; border-radius: 2px; background: currentColor; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+  .playback input { flex: 1; min-width: 0; }
+  .playback label, .playback output { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .side { padding: 16px; }
+  .side section + section { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
+  .status { min-height: 60px; margin-top: 10px; background: #162b2e; border-left: 3px solid var(--turn); padding: 8px 10px; border-radius: 4px; }
+  .status[data-state="blocked"], .status[data-state="offset"], .status[data-state="pastGoal"] { background: #33232a; border-color: var(--danger); }
+  .status strong { font-size: 13.5px; }
+  .status p { margin-top: 4px; font-size: 12px; color: var(--muted); }
+  .metrics { margin: 6px 0 0; }
+  .metrics div { display: flex; gap: 6px; justify-content: space-between; align-items: baseline; padding: 5px 0; border-bottom: 1px solid #283744; }
+  .metrics div:last-child { border: 0; }
+  .metrics dt { font-size: 12px; color: var(--muted); }
+  .metrics dd, output { margin: 0; font-family: ui-monospace, "Noto Sans CJK SC", monospace; font-variant-numeric: tabular-nums; font-size: 12px; }
+  #valClearance[data-negative="true"] { color: var(--danger); }
+  .param { margin: 10px 0; }
+  .param label { display: flex; justify-content: space-between; gap: 6px; font-size: 12.5px; }
+  .param output { color: var(--cyan); white-space: nowrap; }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); display: block; margin: 6px 0 0; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .presets button { font-size: 12px; padding: 5px 8px; }
+  .toggles { display: flex; gap: 5px 12px; flex-wrap: wrap; margin-top: 10px; color: var(--muted); font-size: 12px; }
+  .toggles label { display: flex; gap: 5px; align-items: center; cursor: pointer; }
+  .toggles input { margin: 0; accent-color: var(--cyan); }
+  .guide { margin-top: 18px; padding: 16px; }
+  .explain { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
+  .explain article { border-top: 2px solid var(--line); padding-top: 8px; }
+  .explain h3 { font-size: 13.5px; margin-bottom: 5px; }
+  .explain h3 span { color: var(--cyan); margin-right: 5px; font: 600 12px ui-monospace, monospace; }
+  .explain p, .limits { color: var(--muted); font-size: 12.5px; }
+  .explain code { color: var(--cyan); white-space: normal; overflow-wrap: anywhere; }
+  .limits { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; }
+  @media (max-width: 880px) { .workspace { grid-template-columns: 1fr; } .explain { grid-template-columns: 1fr; } }
+  @media (max-width: 540px) {
+    main { width: calc(100% - 24px); padding-top: 18px; }
+    .scenario-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tab-btn { padding: 9px 4px; }
+    .bar, .playback, .legend { padding-inline: 10px; }
+    #sceneGraph { aspect-ratio: 1.25; }
+    .playback { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">APA / MULTI-SCENARIO GEOMETRY LAB</div>
+  <header class="intro">
+    <div>
+      <h1 id="scenarioTitle">垂直倒车入位 (VT)</h1>
+      <p id="scenarioSubtitle">单弧/双段直线相切拟合 · 解决垂直车位泊入与通道边界外甩约束</p>
+    </div>
+    <span class="scope">后轴几何教学 · 车辆尺寸参考 1112</span>
+  </header>
+
+  <!-- 场景选择 Tab 栏 -->
+  <nav class="scenario-tabs" aria-label="泊车场景选择">
+    <button class="tab-btn active" data-scenario="VT" aria-pressed="true">垂直倒车 (VT)</button>
+    <button class="tab-btn" data-scenario="HT" aria-pressed="false">平行侧方 (HT)</button>
+    <button class="tab-btn" data-scenario="DTH" aria-pressed="false">斜列倒车 (DTH)</button>
+    <button class="tab-btn" data-scenario="VH" aria-pressed="false">车头泊入 (VH)</button>
+  </nav>
+
+  <div class="workspace">
+    <section class="sheet" aria-label="泊车轨迹回放">
+      <div class="bar">
+        <h2 id="viewSubhead">后轴中心轨迹与车身几何姿态</h2>
+        <div class="actions">
+          <button id="btnReset" type="button">重置参数</button>
+          <button id="btnPlay" class="primary" type="button">播放演示</button>
+        </div>
+      </div>
+      <canvas id="sceneGraph" role="img" aria-label="通道、车位、邻车和后轴停车路径">
+        此演示需要支持 Canvas 的浏览器。
+      </canvas>
+      <div class="legend" id="legendBox">
+        <span><i class="dot"></i> 后轴中心</span>
+        <span style="color:var(--turn)"><i class="key"></i> 主转向圆弧</span>
+        <span style="color:var(--purple); display:none" id="legArc2"><i class="key"></i> 第二反向圆弧</span>
+        <span style="color:var(--cyan)"><i class="key"></i> 直线段</span>
+        <span style="color:var(--cyan)"><i class="key" style="opacity:.35;height:8px"></i> 车身扫掠</span>
+        <span style="color:var(--danger)"><i class="key"></i> 接触位置 / 未执行段</span>
+      </div>
+      <div class="playback">
+        <label for="timeline">回放进度</label>
+        <input id="timeline" type="range" min="0" max="1000" value="0" aria-label="回放进度">
+        <output id="progressText" for="timeline">0.00 m</output>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section>
+        <h2>几何与安全判定</h2>
+        <div id="status" class="status" role="status">
+          <strong id="statusLabel"></strong>
+          <p id="statusDetail"></p>
+        </div>
+        <dl class="metrics">
+          <div><dt id="metric1Label">入弯点 A（m）</dt><dd id="valMetric1"></dd></div>
+          <div><dt id="metric2Label">转向圆心 C / 切点 T</dt><dd id="valMetric2"></dd></div>
+          <div><dt>候选对向墙余量</dt><dd id="valClearance"></dd></div>
+          <div><dt>当前阶段 / 播放状态</dt><dd id="valStage"></dd></div>
+          <div><dt>航向 ψ / 等效前轮转角 δ</dt><dd id="valPose"></dd></div>
+        </dl>
+      </section>
+      <section>
+        <h2>工况预设与参数调试</h2>
+        <div class="presets" id="presetsContainer"></div>
+        <div id="dynamicParams"></div>
+        <div class="toggles">
+          <label><input id="chkAux" type="checkbox" checked>辅助圆和切线</label>
+          <label><input id="chkSweep" type="checkbox" checked>车身扫掠范围</label>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <section class="guide" aria-label="原理说明">
+    <h2 id="guideTitle">该场景核心几何数学机理</h2>
+    <div class="explain" id="guideExplain"></div>
+    <p class="limits" id="guideLimits"></p>
+  </section>
+</main>
+
+<script id="geometryModel">
+globalThis.apaModel = (() => {
+  'use strict';
+  // 1112 真实车辆物理尺寸标定
+  const car = {front: 3.65801, rear: 0.85551, width: 2.00681, wheelbase: 2.81919};
+  const quarter = Math.PI / 2;
+  const halfWidth = car.width / 2;
+  const eps = 1e-8;
+  const sampleStep = 0.025;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  function bodyPoint(pose, x, y) {
+    const c = Math.cos(pose.heading), s = Math.sin(pose.heading);
+    return {x: pose.x + x * c - y * s, y: pose.y + x * s + y * c};
+  }
+
+  function corners(pose) {
+    return [[car.front, halfWidth], [car.front, -halfWidth],
+      [-car.rear, -halfWidth], [-car.rear, halfWidth]].map(([x,y]) => bodyPoint(pose, x, y));
+  }
+
+  function sceneGeometry(plan) {
+    const {slot, goal, scenario} = plan;
+    if (scenario === 'HT') {
+      const halfGap = slot.neighborGap / 2;
+      return {
+        neighbors: [{...goal, x: -halfGap - car.front}, {...goal, x: halfGap + car.rear}],
+        backEdges: []
+      };
+    }
+    if (scenario === 'DTH') {
+      const c = Math.cos(plan.alpha), s = Math.sin(plan.alpha);
+      const hw = slot.width / 2, step = slot.width / s;
+      return {
+        neighbors: [-step, step].map(dx => ({...goal, x: goal.x + dx})),
+        backEdges: [-step, 0, step].map(dx => [
+          {x: dx - slot.length * c - hw * s, y: -slot.length * s + hw * c},
+          {x: dx - slot.length * c + hw * s, y: -slot.length * s - hw * c}
+        ])
+      };
+    }
+    const halfSpan = slot.neighborOffset + slot.width / 2 + 0.6;
+    return {
+      neighbors: [-slot.neighborOffset, slot.neighborOffset].map(x => ({...goal, x})),
+      backEdges: [[{x: -halfSpan, y: -slot.length}, {x: halfSpan, y: -slot.length}]]
+    };
+  }
+
+  function touches(a, b) {
+    // Rectangle/rectangle and rectangle/segment SAT; exact touching counts as contact.
+    for (const poly of [a, b]) {
+      const axisCount = Math.min(2, poly.length - 1);
+      for (let i = 0; i < axisCount; i++) {
+        const nx = poly[i+1].y - poly[i].y, ny = poly[i].x - poly[i+1].x;
+        const pa = a.map(p => nx * p.x + ny * p.y), pb = b.map(p => nx * p.x + ny * p.y);
+        if (Math.max(...pa) < Math.min(...pb) - eps ||
+            Math.max(...pb) < Math.min(...pa) - eps) return false;
+      }
+    }
+    return true;
+  }
+
+  function collision(plan, pose, body = corners(pose)) {
+    if (body.some(p => p.y >= plan.slot.wall)) return 'wall';
+    if (plan.scenario === 'HT' && body.some(p => p.y <= plan.slot.curb)) return 'curb';
+    if (touches(body, plan.obstacles[0])) return 'left';
+    if (touches(body, plan.obstacles[1])) return 'right';
+    if (plan.scene.backEdges.some(edge => touches(body, edge))) return 'back';
+    return null;
+  }
+
+  function assess(plan, poseAt) {
+    plan.scene = sceneGeometry(plan);
+    plan.obstacles = plan.scene.neighbors.map(corners);
+    plan.wallClearance = null;
+    plan.playable = 0;
+    plan.contact = null;
+    plan.samples = [];
+    if (plan.status !== 'clear') {
+      plan.total = 0;
+      return plan;
+    }
+
+    let wallClearance = Infinity;
+    let prev = 0;
+    const joints = [0, plan.lead, plan.lead + (plan.arc1 ?? plan.arc), plan.total];
+    for (let segment = 1; segment < joints.length; segment++) {
+      const from = joints[segment - 1], to = joints[segment];
+      const count = Math.max(1, Math.ceil((to - from) / sampleStep));
+      for (let i = segment === 1 ? 0 : 1; i <= count; i++) {
+        const distance = from + (to - from) * i / count;
+        const pose = poseAt(plan, distance);
+        const body = corners(pose);
+        plan.samples.push({distance, body});
+        wallClearance = Math.min(wallClearance, ...body.map(p => plan.slot.wall - p.y));
+        if (!plan.contact) {
+          const hit = collision(plan, pose, body);
+          if (hit) {
+            // Refine the first sampled transition for the stop pose and the red contact outline.
+            let lo = prev, hi = distance;
+            let obstacle = hit;
+            for (let step = 0; step < 16; step++) {
+              const mid = (lo + hi) / 2;
+              const atMid = collision(plan, poseAt(plan, mid));
+              if (atMid) { hi = mid; obstacle = atMid; } else lo = mid;
+            }
+            plan.playable = lo;
+            plan.contact = {distance: hi, obstacle};
+          }
+        }
+        prev = distance;
+      }
+    }
+    plan.wallClearance = wallClearance;
+    plan.status = plan.contact ? 'blocked' : 'clear';
+    if (!plan.contact) plan.playable = plan.total;
+    return plan;
+  }
+
+  // ---------------- SCENARIO 1: VT 垂直倒车 ----------------
+  function buildPlanVT({x, y, r, psi0 = 0}) {
+    const slot = {width: 2.4, length: 5.3, wall: 6.8, neighborOffset: 2.6};
+    const goalY = -(slot.length + car.front - car.rear) / 2;
+    const deltaTheta = quarter - psi0;
+    const arc = r * deltaTheta;
+    const cosPsi = Math.cos(psi0), sinPsi = Math.sin(psi0);
+    const xA = r * (1 - sinPsi);
+    const rawLead = Math.abs(cosPsi) > 1e-4 ? (x - xA) / cosPsi : (x - xA);
+    const lead = Math.max(0, rawLead);
+    const ax = x - lead * cosPsi, ay = y - lead * sinPsi;
+    const tangentY = ay - r * cosPsi;
+    const tail = Math.max(0, tangentY - goalY);
+    const total = lead + arc + tail;
+    const rightSteer = -Math.atan(car.wheelbase / r);
+    const plan = {
+      scenario: 'VT', x, y, r, psi0, ax, ay, tangentY, lead, arc, tail, total,
+      rightSteer, status: 'clear', slot, goal: {x: 0, y: goalY, heading: quarter}
+    };
+    if (rawLead < -1e-9 || deltaTheta <= 0) plan.status = 'offset';
+    else if (tangentY < goalY - 1e-9) plan.status = 'pastGoal';
+    return assess(plan, poseAtVT);
+  }
+
+  function poseAtVT(plan, distance) {
+    const s = clamp(distance, 0, plan.total);
+    if (s <= plan.lead) return {x: plan.x - s * Math.cos(plan.psi0), y: plan.y - s * Math.sin(plan.psi0), heading: plan.psi0};
+    if (s <= plan.lead + plan.arc) {
+      const angle = plan.psi0 + (s - plan.lead) / plan.r;
+      return {x: plan.r - plan.r * Math.sin(angle), y: plan.tangentY + plan.r * Math.cos(angle), heading: angle};
+    }
+    return {x: 0, y: plan.tangentY - (s - plan.lead - plan.arc), heading: quarter};
+  }
+
+  // ---------------- SCENARIO 2: HT 平行侧方泊车 (S弯双反切) ----------------
+  function buildPlanHT({x, y, r}) {
+    const slot = {width: 2.4, length: 6.8, neighborGap: 9.4, wall: 6.2, curb: -2.3};
+    const goalX = -(car.front - car.rear) / 2;
+    const goalY = slot.curb + halfWidth + 0.20;
+    const c2x = goalX, c2y = goalY + r;
+    const c1y = y - r;
+    const dy = c2y - c1y;
+    const plan = {
+      scenario: 'HT', x, y, r, slot, goal: {x: goalX, y: goalY, heading: 0},
+      rightSteer: -Math.atan(car.wheelbase / r), leftSteer: Math.atan(car.wheelbase / r),
+      status: 'clear'
+    };
+    if (Math.abs(dy) > 2 * r + eps) {
+      plan.status = 'offset';
+      plan.reason = '当前横移量与半径无法形成双外切圆。';
+      return assess(plan, poseAtHT);
+    }
+    const c1x = c2x + Math.sqrt(Math.max(0, 4 * r * r - dy * dy));
+    if (x < c1x - eps) {
+      plan.status = 'offset';
+      plan.reason = '起点太靠后，已越过本单次侧方模型的入弯点。';
+    }
+    const lead = Math.max(0, x - c1x);
+    const thetaInf = Math.acos(clamp(dy / (2 * r), -1, 1));
+    const arc1 = r * thetaInf;
+    const arc2 = r * thetaInf;
+    plan.lead = lead; plan.arc1 = arc1; plan.arc2 = arc2; plan.arc = arc1 + arc2;
+    plan.total = lead + arc1 + arc2;
+    plan.c1 = {x: c1x, y: c1y};
+    plan.c2 = {x: c2x, y: c2y};
+    plan.inflection = {x: (c1x + c2x) / 2, y: (c1y + c2y) / 2, heading: thetaInf};
+    plan.thetaInf = thetaInf;
+    return assess(plan, poseAtHT);
+  }
+
+  function poseAtHT(plan, distance) {
+    const s = clamp(distance, 0, plan.total);
+    if (s === 0) return {x: plan.x, y: plan.y, heading: 0};
+    if (s <= plan.lead) return {x: plan.x - s, y: plan.y, heading: 0};
+    if (s <= plan.lead + plan.arc1) {
+      const u = (s - plan.lead) / plan.r;
+      return {x: plan.c1.x - plan.r * Math.sin(u), y: plan.c1.y + plan.r * Math.cos(u), heading: u};
+    }
+    const v = (s - plan.lead - plan.arc1) / plan.r;
+    const curTheta = plan.thetaInf - v;
+    return {x: plan.c2.x + plan.r * Math.sin(curTheta), y: plan.c2.y - plan.r * Math.cos(curTheta), heading: curTheta};
+  }
+
+  // ---------------- SCENARIO 3: DTH 斜列倒车 (以 45°/60° 为代表) ----------------
+  function buildPlanDTH({x, y, r, alphaDeg = 45}) {
+    const alpha = alphaDeg * Math.PI / 180;
+    const slot = {width: 2.5, length: 5.5, wall: 7.0, alpha};
+    const goalDist = slot.length - 0.4 - car.rear;
+    const goalX = -goalDist * Math.cos(alpha);
+    const goalY = -goalDist * Math.sin(alpha);
+    const yc = y - r;
+    const xc = (r + yc * Math.cos(alpha)) / Math.sin(alpha);
+    const tangentX = xc - r * Math.sin(alpha);
+    const tangentY = yc + r * Math.cos(alpha);
+    const lead = Math.max(0, x - xc);
+    const arc = r * alpha;
+    const signedTail = tangentX * Math.cos(alpha) + tangentY * Math.sin(alpha) + goalDist;
+    const tail = Math.max(0, signedTail);
+    const plan = {
+      scenario: 'DTH', x, y, r, alpha, alphaDeg, xc, yc, tangentX, tangentY,
+      lead, arc, tail, total: lead + arc + tail,
+      slot, goal: {x: goalX, y: goalY, heading: alpha},
+      rightSteer: -Math.atan(car.wheelbase / r), status: 'clear'
+    };
+    if (x < xc - eps) plan.status = 'offset';
+    else if (signedTail < -eps) plan.status = 'pastGoal';
+    return assess(plan, poseAtDTH);
+  }
+
+  function poseAtDTH(plan, distance) {
+    const s = clamp(distance, 0, plan.total);
+    if (s <= plan.lead) return {x: plan.x - s, y: plan.y, heading: 0};
+    if (s <= plan.lead + plan.arc) {
+      const u = (s - plan.lead) / plan.r;
+      return {x: plan.xc - plan.r * Math.sin(u), y: plan.yc + plan.r * Math.cos(u), heading: u};
+    }
+    const d = s - plan.lead - plan.arc;
+    return {
+      x: plan.tangentX - d * Math.cos(plan.alpha),
+      y: plan.tangentY - d * Math.sin(plan.alpha),
+      heading: plan.alpha
+    };
+  }
+
+  // ---------------- SCENARIO 4: VH 垂直车头泊入 (前进入库) ----------------
+  function buildPlanVH({x, y, r}) {
+    const slot = {width: 2.6, length: 5.3, wall: 9.4, neighborOffset: 2.6};
+    const goalY = -slot.length + 0.4 + car.front;
+    const xc = -r;
+    const yc = y - r;
+    const tangentX = 0;
+    const tangentY = yc;
+    const lead = Math.max(0, -r - x);
+    const arc = r * quarter;
+    const tail = Math.max(0, tangentY - goalY);
+    const plan = {
+      scenario: 'VH', x, y, r, xc, yc, tangentX, tangentY,
+      lead, arc, tail, total: lead + arc + tail,
+      slot, goal: {x: 0, y: goalY, heading: -quarter},
+      rightSteer: -Math.atan(car.wheelbase / r), status: 'clear'
+    };
+    if (x > -r + eps) plan.status = 'offset';
+    else if (tangentY < goalY - eps) plan.status = 'pastGoal';
+    return assess(plan, poseAtVH);
+  }
+
+  function poseAtVH(plan, distance) {
+    const s = clamp(distance, 0, plan.total);
+    if (s <= plan.lead) return {x: plan.x + s, y: plan.y, heading: 0};
+    if (s <= plan.lead + plan.arc) {
+      const u = (s - plan.lead) / plan.r;
+      return {x: plan.xc + plan.r * Math.sin(u), y: plan.yc + plan.r * Math.cos(u), heading: -u};
+    }
+    const d = s - plan.lead - plan.arc;
+    return {x: 0, y: plan.tangentY - d, heading: -quarter};
+  }
+
+  return {
+    car, corners, bodyPoint, collision,
+    buildPlanVT, poseAtVT,
+    buildPlanHT, poseAtHT,
+    buildPlanDTH, poseAtDTH,
+    buildPlanVH, poseAtVH
+  };
+})();
+</script>
+
+<script>
+(() => {
+  'use strict';
+  const model = globalThis.apaModel;
+  const el = id => document.getElementById(id);
+  const canvas = el('sceneGraph'), ctx = canvas.getContext('2d');
+  const timeline = el('timeline'), play = el('btnPlay');
+  const pi = Math.PI;
+  const colors = {line: '#70d8f4', arc: '#79e2b7', arc2: '#c084fc', aux: '#f6c174', red: '#ff9194', text: '#a9bcca', cyan: '#70d8f4'};
+
+  let currentScenario = 'VT';
+  let plan = null;
+  let distance = 0, state = 'idle', scheduled = 0, frameTime = null;
+  let width, height, scale, ox, oy;
+  let labels = [];
+  const speed = 2.4;
+
+  const scenarios = {
+    VT: {
+      title: '垂直倒车入位 (VT - Vertical Tail-in)',
+      subtitle: '单弧相切与直线直倒 · 解决车位中心对齐与通道对向墙扫掠约束',
+      subhead: 'VT: 后轴中心轨迹与车身几何姿态',
+      view: [-7, 14, -6.3, 7.4],
+      presets: [
+        {name: '标准横平', val: [6.5, 3.8, 5.2, 0]},
+        {name: '车头外偏(+15°)', val: [6.0, 3.8, 5.2, 15]},
+        {name: '车头内偏(-15°)', val: [7.5, 3.8, 5.2, -15]},
+        {name: '反例：扫到对向墙', val: [6.5, 5.2, 4.5, 0]},
+        {name: '反例：起点过近', val: [4.2, 3.8, 5.2, 0]}
+      ],
+      params: [
+        {id: 'p_x', label: '起始后轴 x₀', min: 3.5, max: 9.5, step: 0.1, val: 6.5, unit: 'm'},
+        {id: 'p_y', label: '起始后轴 y₀', min: 2.8, max: 5.2, step: 0.1, val: 3.8, unit: 'm'},
+        {id: 'p_r', label: '后轴转弯半径 R', min: 4.5, max: 7.0, step: 0.1, val: 5.2, unit: 'm'},
+        {id: 'p_psi', label: '起始车头航向角 ψ₀', min: -30, max: 30, step: 1, val: 0, unit: '°'}
+      ],
+      guide: [
+        {step: '01', title: '锁定圆心横坐标 xc = R', desc: '垂直入库切点航向必须为 90°，由切线垂直法向量直接钉死圆心横坐标 x_c = R。'},
+        {step: '02', title: '入弯点 x_A 与直倒距离', desc: '入弯点横坐标 x_A = R(1 - sin ψ₀)。从起点倒车到 A 距离 d_lead = (x₀ - x_A) / cos ψ₀。'},
+        {step: '03', title: '相切回正与外角扫墙', desc: '到切点 T(0, y_c) 后沿车位中轴直倒。相切只保证航向接得上，还要检查外侧车头是否扫墙，以及车身是否擦邻车。'}
+      ]
+    },
+    HT: {
+      title: '平行侧方泊车 (HT - Horizontal / Parallel Tail-in)',
+      subtitle: '两段反向圆弧 · 外切点处航向连续，曲率变号',
+      subhead: 'HT: 双反向相切圆弧与反弯点姿态',
+      view: [-13.3, 15, -3.5, 6.9],
+      presets: [
+        {name: '标准侧方进库', val: [8.0, 2.8, 5.0]},
+        {name: '小半径侧方进库', val: [7.5, 2.4, 4.6]},
+        {name: '宽道大弧侧方', val: [9.0, 3.2, 5.5]},
+        {name: '起始过近(无法相切)', val: [5.5, 2.8, 5.0]}
+      ],
+      params: [
+        {id: 'p_x', label: '起始后轴 x₀', min: 5.0, max: 11.0, step: 0.1, val: 8.0, unit: 'm'},
+        {id: 'p_y', label: '起始车身横向距离 y₀', min: 2.0, max: 3.8, step: 0.1, val: 2.8, unit: 'm'},
+        {id: 'p_r', label: '转弯半径 R (R1 = R2)', min: 4.2, max: 6.0, step: 0.1, val: 5.0, unit: 'm'}
+      ],
+      guide: [
+        {step: '01', title: '双外切圆心建立', desc: '入弯第一段圆弧绕 C1 右打倒车，第二段绕 C2 左打反打回正，两圆心距离严格等于 2R。'},
+        {step: '02', title: '反弯点：航向连续，曲率突变', desc: '等半径时，两圆心连线的中点就是两弧接点。车辆一直倒车，理想前轮转角在这里换号；不表示实车方向盘能瞬时反打。'},
+        {step: '03', title: '标线长度不是实际净距', desc: '本例标线长 6.8 m，前后邻车保险杠间距为 9.4 m。是否能一把倒入取决于起点、半径、邻车和路沿，不能只凭车位标线长度判断。'}
+      ]
+    },
+    DTH: {
+      title: '斜列倒车入库 (DTH - Diagonal Tail-in)',
+      subtitle: '圆弧接斜直线 · 转过车位倾角后，沿车位轴线倒入',
+      subhead: 'DTH: 斜向投影与小转角相切解',
+      view: [-11.6, 14.8, -6.6, 7.7],
+      presets: [
+        {name: '标准 45° 斜列', val: [7.0, 3.5, 5.2, 45]},
+        {name: '大角度 60° 斜列', val: [7.2, 3.8, 5.2, 60]},
+        {name: '平缓 30° 斜列', val: [7.5, 3.2, 5.0, 30]},
+        {name: '初态不足(无法入弯)', val: [4.5, 3.5, 5.2, 45]}
+      ],
+      params: [
+        {id: 'p_x', label: '起始后轴 x₀', min: 4.0, max: 10.0, step: 0.1, val: 7.0, unit: 'm'},
+        {id: 'p_y', label: '通道横向间距 y₀', min: 2.5, max: 4.5, step: 0.1, val: 3.5, unit: 'm'},
+        {id: 'p_r', label: '后轴转弯半径 R', min: 4.5, max: 6.5, step: 0.1, val: 5.2, unit: 'm'},
+        {id: 'p_alpha', label: '车位倾角 α', min: 30, max: 75, step: 5, val: 45, unit: '°'}
+      ],
+      guide: [
+        {step: '01', title: '转弯转角仅需 α 度', desc: '车辆从通道水平航向只需旋转 α 度（如 45°），相比垂直车位的 90° 大幅减小了转向幅度。'},
+        {step: '02', title: '切点在轴线上，不一定在入口', desc: '切点 T 可位于库口外，也可已进入车位。把 T 到目标的位移投影到倒车方向，得到直倒段的有符号距离。'},
+        {step: '03', title: '转角小不等于一定无碰', desc: '斜列缩短了本例所需的航向变化。邻车、车尾和对向边界仍要逐段检查；若切点已越过目标，不能继续倒车。'}
+      ]
+    },
+    VH: {
+      title: '垂直车头泊入 (VH - Vertical Head-in / Forward)',
+      subtitle: '前进圆弧接直线 · 对比通道宽裕与车身扫到邻车的情况',
+      subhead: 'VH: 前进入库与车身扫掠',
+      view: [-13.1, 8, -6.3, 10.1],
+      presets: [
+        {name: '标准前进入库', val: [-8.0, 7.5, 5.2]},
+        {name: '小半径前进入库', val: [-7.0, 7.0, 4.5]},
+        {name: '宽通道大弧入库', val: [-9.0, 8.1, 6.0]},
+        {name: '反例：通道起步偏内', val: [-8.0, 5.2, 5.5]},
+        {name: '反例：错过入弯点', val: [-4.0, 7.5, 5.2]}
+      ],
+      params: [
+        {id: 'p_x', label: '前行起始点 x₀', min: -11.0, max: -3.0, step: 0.1, val: -8.0, unit: 'm'},
+        {id: 'p_y', label: '后轴距车位入口 y₀', min: 4.0, max: 8.8, step: 0.1, val: 7.5, unit: 'm'},
+        {id: 'p_r', label: '后轴转弯半径 R', min: 4.5, max: 6.5, step: 0.1, val: 5.2, unit: 'm'}
+      ],
+      guide: [
+        {step: '01', title: '车头朝行驶方向', desc: '全程前进。车先沿通道直行，再右转；在出弯切点 T 处，后轴对准车位中轴，车头朝向库底。'},
+        {step: '02', title: '转弯时，后轴走得更靠内', desc: '在这个低速自行车模型中，后轴中心半径为 R，前轴中心半径为 √(R² + 轴距²)。两条轨迹不同，判断擦碰还要看整个车身轮廓。'},
+        {step: '03', title: '用反例看清限制', desc: '将起点向库口移近，圆弧仍可接上中轴，但车头角会提前扫到邻车。能否一把进库取决于车身、车位和通道，不存在本演示通用的最小通道宽度。'}
+      ]
+    }
+  };
+
+  function project(x, y) { return [ox + x * scale, oy - y * scale]; }
+  function trace(points, color, stroke = 1, dash = [], fill = null, closed = false) {
+    if (points.length < 2) return;
+    ctx.beginPath();
+    points.forEach(({x,y}, i) => {
+      const [px, py] = project(x, y);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.setLineDash(dash);
+    if (closed) ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    ctx.strokeStyle = color;
+    ctx.lineWidth = stroke;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  function label(x, y, text, color, offsetX = 6, offsetY = -6) {
+    if (width < 540) {
+      const short = text.match(/^(?:[ACT][12]?(?=\()|对向墙|对向边界|路沿|反弯点|首次接触)/);
+      if (!short) return;
+      text = short[0];
+    }
+    const [px, py] = project(x, y);
+    ctx.fillStyle = color;
+    ctx.font = (width < 540 ? '10px' : '11px') + ' sans-serif';
+    const w = ctx.measureText(text).width;
+    for (const [dx, dy] of [[offsetX, offsetY], [6, -8], [6, 15], [-w - 6, -8], [-w - 6, 15], [2, -23]]) {
+      const x0 = Math.max(4, Math.min(width - w - 4, px + dx));
+      const y0 = Math.max(15, Math.min(height - 4, py + dy));
+      if (labels.some(b => x0 < b.x + b.w + 4 && x0 + w + 4 > b.x && Math.abs(y0 - b.y) < 15)) continue;
+      ctx.fillText(text, x0, y0);
+      labels.push({x: x0, y: y0, w});
+      return;
+    }
+  }
+  function point(x, y, color, size = 3.5) {
+    const [cx, cy] = project(x,y);
+    ctx.beginPath();
+    ctx.arc(cx, cy, size, 0, 2 * pi);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function car(pose, type, steer = 0) {
+    const [cx,cy] = project(pose.x, pose.y);
+    const f = model.car.front * scale, r = model.car.rear * scale;
+    const w = model.car.width * scale, l = model.car.wheelbase * scale;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-pose.heading);
+    const shadow = type === 'target', active = type === 'ego';
+    ctx.fillStyle = shadow ? '#17405255' : active ? '#2776a0' : '#344452';
+    ctx.strokeStyle = active ? '#aee9fd' : shadow ? '#6093ad' : '#7d8c99';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash(shadow ? [4, 3] : []);
+    ctx.beginPath();
+    ctx.roundRect(-r, -w / 2, f + r, w, Math.min(5, w / 5));
+    ctx.fill();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (!shadow) {
+      ctx.fillStyle = active ? '#112e41' : '#192a36';
+      ctx.fillRect(l - r * 0.42, -w * 0.36, r * 0.36, w * 0.72);
+      for (const ax of [0, l]) {
+        for (const ay of [-w * 0.41, w * 0.41]) {
+          ctx.save();
+          ctx.translate(ax, ay);
+          if (active && ax === l) ctx.rotate(-steer);
+          ctx.fillStyle = active && ax === l ? '#b2dbec' : '#192a36';
+          ctx.fillRect(-0.20 * scale, -w * 0.057, 0.4 * scale, w * 0.114);
+          ctx.restore();
+        }
+      }
+      ctx.fillStyle = active ? '#e8f8ff' : '#afbcc4';
+      ctx.beginPath();
+      ctx.moveTo(f - 0.25 * scale, 0);
+      ctx.lineTo(f - 0.72 * scale, -w * 0.19);
+      ctx.lineTo(f - 0.72 * scale, w * 0.19);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    if (active) point(pose.x, pose.y, colors.aux, 3.2);
+  }
+
+  function sample(from, to, fn, steps = 30) {
+    return Array.from({length: steps + 1}, (_, i) => fn(from + (to - from) * i / steps));
+  }
+
+  function recomputePlan() {
+    const sc = scenarios[currentScenario];
+    const vals = sc.params.map(p => Number(el(p.id).value));
+    if (currentScenario === 'VT') {
+      plan = model.buildPlanVT({x: vals[0], y: vals[1], r: vals[2], psi0: vals[3] * pi / 180});
+    } else if (currentScenario === 'HT') {
+      plan = model.buildPlanHT({x: vals[0], y: vals[1], r: vals[2]});
+    } else if (currentScenario === 'DTH') {
+      plan = model.buildPlanDTH({x: vals[0], y: vals[1], r: vals[2], alphaDeg: vals[3]});
+    } else if (currentScenario === 'VH') {
+      plan = model.buildPlanVH({x: vals[0], y: vals[1], r: vals[2]});
+    }
+  }
+
+  function getPoseAt(s) {
+    if (currentScenario === 'VT') return model.poseAtVT(plan, s);
+    if (currentScenario === 'HT') return model.poseAtHT(plan, s);
+    if (currentScenario === 'DTH') return model.poseAtDTH(plan, s);
+    if (currentScenario === 'VH') return model.poseAtVH(plan, s);
+    return {x: 0, y: 0, heading: 0};
+  }
+
+  function draw() {
+    if (!width || !height) return;
+    ctx.clearRect(0, 0, width, height);
+    labels = [];
+    const [minX, maxX, minY, maxY] = scenarios[currentScenario].view;
+
+    for (let x = Math.ceil(minX); x < maxX; x++) trace([{x,y:minY}, {x,y:maxY}], '#1c2d3d', .5);
+    for (let y = Math.ceil(minY); y < maxY; y++) trace([{x:minX,y}, {x:maxX,y}], '#1c2d3d', .5);
+
+    const wallY = plan.slot.wall;
+    trace([{x:minX,y:wallY}, {x:maxX,y:wallY}], colors.red, 1.2, [6,4]);
+    label(minX, wallY, '对向边界 Y=' + wallY.toFixed(1) + 'm', colors.red, 4, -5);
+
+    drawSlotAndObstacles();
+    drawSweep();
+    car(plan.goal, 'target');
+    drawGeometryAux();
+    drawPathTrajectory();
+    car(getPoseAt(distance), 'ego', drivingStage(distance).steer);
+    if (plan.contact) {
+      const contact = getPoseAt(plan.contact.distance);
+      trace(model.corners(contact), colors.red, 1.7, [4,3], '#ff91941c', true);
+      point(contact.x, contact.y, colors.red, 4);
+      label(contact.x, contact.y, '首次接触', colors.red, 8, -9);
+    }
+  }
+
+  function drawSweep() {
+    if (!el('chkSweep').checked || plan.samples.length === 0) return;
+    ctx.beginPath();
+    for (const sample of plan.samples) {
+      if (sample.distance > plan.playable) break;
+      sample.body.forEach(({x,y}, i) => {
+        const [px,py] = project(x,y);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+    }
+    ctx.fillStyle = '#61c7e229';
+    ctx.fill();
+  }
+
+  function drawSlotAndObstacles() {
+    const sl = plan.slot;
+    if (currentScenario === 'VT' || currentScenario === 'VH') {
+      const sw = sl.neighborOffset, hw = sl.width / 2, len = sl.length;
+
+      // 绘制并排 3 个标准垂直车位 (左邻位 x = -sw, 中间目标位 x = 0, 右邻位 x = +sw)
+      [-sw, 0, sw].forEach(cx => {
+        const pL = {x: cx - hw, y: 0}, pR = {x: cx + hw, y: 0};
+        const pbL = {x: cx - hw, y: -len}, pbR = {x: cx + hw, y: -len};
+        const isTarget = cx === 0;
+        // 车位内地面微光与线框
+        trace([pL, pbL, pbR, pR], isTarget ? '#4f8aa6' : '#283c4e', isTarget ? 1.5 : 1.0, [], isTarget ? '#19324899' : '#14222e55');
+        // 车位入口开口虚线
+        trace([pL, pR], isTarget ? '#4f8aa6' : '#283c4e', 1, [4, 4]);
+      });
+
+      label(-sw - hw, -len - 0.2, '车位后边界 / 限位基准', '#a9bcca', 0, 14);
+
+      // 通道与车位交界入口线 (y = 0)
+      trace([{x: -sw - hw - 0.8, y: 0}, {x: sw + hw + 0.8, y: 0}], '#2a3d4e', 1, [5, 4]);
+      label(0, 0, '入口基准线 y=0', colors.text, 6, 12);
+
+      // 目标车位中轴线 (x = 0)
+      trace([{x: 0, y: -len}, {x: 0, y: sl.wall}], '#47738d', 1, [4, 4]);
+      label(0, 5.8, '中轴 x=0', colors.text);
+
+    } else if (currentScenario === 'HT') {
+      const l = sl.length / 2, c = sl.curb;
+      const p1 = {x: -l, y: 0}, p2 = {x: l, y: 0}, p3 = {x: l, y: c}, p4 = {x: -l, y: c};
+      trace([p1, p4, p3, p2], '#4f8aa6', 1.25, [], '#19324899');
+      // 贯穿前后的路沿线
+      const [minX,maxX] = scenarios.HT.view;
+      trace([{x: minX, y: c}, {x: maxX, y: c}], colors.red, 1.5);
+      label(0, c - 0.2, '路沿 Curb', colors.red, -18, 12);
+      label(0, 0, '车位外开口', colors.text, -20, -5);
+    } else if (currentScenario === 'DTH') {
+      const a = plan.alpha;
+      const cosA = Math.cos(a), sinA = Math.sin(a);
+      const hw = sl.width / 2;
+      const len = sl.length;
+      const slotStep = sl.width / Math.sin(a); // 沿 X 轴的间距步长
+
+      // 绘制并排 3 个斜列车位 (左位 idx = -1, 目标位 idx = 0, 右位 idx = +1)
+      [-1, 0, 1].forEach(idx => {
+        const ox = idx * slotStep;
+        const p1 = {x: ox - sinA * hw, y: cosA * hw};
+        const p2 = {x: ox + sinA * hw, y: -cosA * hw};
+        const p3 = {x: p2.x - cosA * len, y: p2.y - sinA * len};
+        const p4 = {x: p1.x - cosA * len, y: p1.y - sinA * len};
+        const isTarget = idx === 0;
+        trace([p1, p4, p3, p2], isTarget ? '#4f8aa6' : '#283c4e', isTarget ? 1.5 : 1.0, [], isTarget ? '#19324899' : '#14222e55');
+        trace([p1, p2], isTarget ? '#4f8aa6' : '#283c4e', 1, [4, 4]);
+      });
+
+      // 斜向中轴线
+      trace([{x: 0, y: 0}, {x: -cosA * len, y: -sinA * len}], '#47738d', 1, [4, 4]);
+      label(-cosA * len * 0.4, -sinA * len * 0.4, `斜角 α=${plan.alphaDeg}°`, colors.cyan, 8, -6);
+
+    }
+    for (const edge of plan.scene.backEdges) trace(edge, '#956468', 1.4);
+    for (const pose of plan.scene.neighbors) car(pose, 'obstacle');
+  }
+
+  function drawGeometryAux() {
+    if (!el('chkAux').checked || plan.total === 0) return;
+    const r = plan.r;
+    if (currentScenario === 'VT') {
+      const cx = plan.r, cy = plan.tangentY;
+      trace(sample(0, 2 * pi, u => ({x: cx - r * Math.sin(u), y: cy + r * Math.cos(u)})), '#8a714b', 1, [4,5]);
+      point(cx, cy, colors.aux); label(cx, cy, 'C(R, yc)', colors.aux);
+      point(plan.ax, plan.ay, colors.aux); label(plan.ax, plan.ay, 'A(入弯)', colors.aux, 5, -8);
+      point(0, plan.tangentY, colors.aux); label(0, plan.tangentY, 'T(切点回正)', colors.aux, -12, -8);
+    } else if (currentScenario === 'HT') {
+      const {c1, c2, inflection} = plan;
+      trace(sample(0, 2*pi, u => ({x: c1.x + r*Math.cos(u), y: c1.y + r*Math.sin(u)})), '#8a714b', 1, [4,5]);
+      trace(sample(0, 2*pi, u => ({x: c2.x + r*Math.cos(u), y: c2.y + r*Math.sin(u)})), '#8a714b', 1, [4,5]);
+      trace([c1, c2], '#c5a66d', 1, [3,3]);
+      point(c1.x, c1.y, colors.aux); label(c1.x, c1.y, 'C1(右打)', colors.aux, 6, 12);
+      point(c2.x, c2.y, colors.aux); label(c2.x, c2.y, 'C2(反打)', colors.aux, 6, 12);
+      point(inflection.x, inflection.y, '#e879f9', 4.5);
+      label(inflection.x, inflection.y, '反弯点 (舵角反向)', '#e879f9', -20, -10);
+    } else if (currentScenario === 'DTH') {
+      const cx = plan.xc, cy = plan.yc;
+      trace(sample(0, 2 * pi, u => ({x: cx + r * Math.cos(u), y: cy + r * Math.sin(u)})), '#8a714b', 1, [4,5]);
+      point(cx, cy, colors.aux); label(cx, cy, 'C(转向中心)', colors.aux, 6, 12);
+      point(plan.tangentX, plan.tangentY, colors.aux); label(plan.tangentX, plan.tangentY, 'T(相切斜线)', colors.aux, 8, -6);
+      point(plan.xc, plan.y, colors.aux); label(plan.xc, plan.y, 'A(入弯点)', colors.aux, 6, -8);
+    } else if (currentScenario === 'VH') {
+      const cx = plan.xc, cy = plan.yc;
+      trace(sample(0, 2 * pi, u => ({x: cx + r * Math.cos(u), y: cy + r * Math.sin(u)})), '#8a714b', 1, [4,5]);
+      point(cx, cy, colors.aux); label(cx, cy, 'C(前行瞬心)', colors.aux, 6, 12);
+      point(0, plan.tangentY, colors.aux); label(0, plan.tangentY, 'T(头入相切)', colors.aux, 12, 14);
+      point(plan.xc, plan.y, colors.aux); label(plan.xc, plan.y, 'A(入弯点)', colors.aux, -20, -8);
+    }
+  }
+
+  function drawPathTrajectory() {
+    const total = plan.total;
+    if (total <= 0) return;
+    const segment = (from, to, color) => {
+      const end = Math.min(to, plan.playable);
+      if (end > from) trace(sample(from, end, getPoseAt), color, 2.5);
+    };
+    segment(0, plan.lead, colors.line);
+    const turnEnd = plan.lead + (plan.arc1 ?? plan.arc);
+    segment(plan.lead, turnEnd, colors.arc);
+    if (currentScenario === 'HT') {
+      segment(turnEnd, total, colors.arc2);
+    } else {
+      segment(turnEnd, total, colors.line);
+    }
+    if (plan.contact) trace(sample(plan.playable, total, getPoseAt, 90), colors.red, 1.5, [5,4]);
+  }
+
+  function renderControls() {
+    const sc = scenarios[currentScenario];
+    el('scenarioTitle').textContent = sc.title;
+    el('scenarioSubtitle').textContent = sc.subtitle;
+    el('viewSubhead').textContent = sc.subhead;
+
+    const preBox = el('presetsContainer');
+    preBox.innerHTML = '';
+    sc.presets.forEach(p => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = p.name;
+      b.onclick = () => {
+        p.val.forEach((v, idx) => el(sc.params[idx].id).value = v);
+        recompute();
+      };
+      preBox.appendChild(b);
+    });
+
+    const paramBox = el('dynamicParams');
+    paramBox.innerHTML = '';
+    sc.params.forEach(p => {
+      const div = document.createElement('div');
+      div.className = 'param';
+      div.innerHTML = `
+        <label for="${p.id}">${p.label}<output id="lbl_${p.id}"></output></label>
+        <input id="${p.id}" type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.val}">
+      `;
+      paramBox.appendChild(div);
+      div.querySelector('input').addEventListener('input', recompute);
+    });
+
+    const guideBox = el('guideExplain');
+    guideBox.innerHTML = '';
+    sc.guide.forEach(g => {
+      const art = document.createElement('article');
+      art.innerHTML = `<h3><span>${g.step}</span>${g.title}</h3><p>${g.desc}</p>`;
+      guideBox.appendChild(art);
+    });
+    el('guideLimits').textContent = '这是单次进库的几何示意，不运行 1112 原生规划器。按后轴路程不超过 2.5 cm 取样，用整车矩形检查画出的邻车、墙、路沿和后边界。浅蓝区域是可回放段的采样车身占用；圆弧之间不模拟转向执行器过渡或停车控制。';
+    el('legArc2').style.display = currentScenario === 'HT' ? 'inline-flex' : 'none';
+  }
+
+  const fmt = v => Number.isFinite(v) ? (Math.abs(v) < .005 ? 0 : v).toFixed(2) : '—';
+  const deg = rad => (rad * 180 / pi).toFixed(1) + '°';
+
+  function updateStatus() {
+    el('status').dataset.state = plan.status;
+    const sc = scenarios[currentScenario];
+    sc.params.forEach(p => {
+      const val = Number(el(p.id).value);
+      el('lbl_' + p.id).textContent = (p.step >= 1 ? val.toFixed(0) : val.toFixed(2)) + ' ' + p.unit;
+    });
+
+    if (currentScenario === 'VT') {
+      el('metric1Label').textContent = '入弯点 A（m）';
+      el('valMetric1').textContent = `(${fmt(plan.ax)}, ${fmt(plan.ay)})`;
+      el('metric2Label').textContent = '圆心 C / 切点 T';
+      el('valMetric2').textContent = `(${fmt(plan.r)}, ${fmt(plan.tangentY)}) / (0, ${fmt(plan.tangentY)})`;
+    } else if (currentScenario === 'HT') {
+      el('metric1Label').textContent = '初段直退到 C1 上方';
+      el('valMetric1').textContent = `${fmt(plan.lead)} m`;
+      el('metric2Label').textContent = '反弯点 Inflection (m)';
+      el('valMetric2').textContent = plan.inflection ? `(${fmt(plan.inflection.x)}, ${fmt(plan.inflection.y)})` : '无外切解';
+    } else if (currentScenario === 'DTH') {
+      el('metric1Label').textContent = '斜向切点 T (m)';
+      el('valMetric1').textContent = `(${fmt(plan.tangentX)}, ${fmt(plan.tangentY)})`;
+      el('metric2Label').textContent = '转向圆心 C / 转角';
+      el('valMetric2').textContent = `(${fmt(plan.xc)}, ${fmt(plan.yc)}) / ${plan.alphaDeg}°`;
+    } else if (currentScenario === 'VH') {
+      el('metric1Label').textContent = '入弯点 A / 切点 T';
+      el('valMetric1').textContent = `(${fmt(plan.xc)}, ${fmt(plan.y)}) / (0, ${fmt(plan.tangentY)})`;
+      el('metric2Label').textContent = '转向瞬心 C (m)';
+      el('valMetric2').textContent = `(${fmt(plan.xc)}, ${fmt(plan.yc)})`;
+    }
+
+    if (plan.total === 0) {
+      el('valMetric1').textContent = '—';
+      el('valMetric2').textContent = '—';
+    }
+    const names = {wall:'对向墙', curb:'路沿', back:'车位后边界',
+      left: currentScenario === 'HT' ? '后方邻车' : '左侧邻车',
+      right: currentScenario === 'HT' ? '前方邻车' : '右侧邻车'};
+    if (plan.status === 'blocked') {
+      el('statusLabel').textContent = '几何有解 · 车身接触障碍';
+      el('statusDetail').textContent = plan.playable === 0
+        ? `起点已接触${names[plan.contact.obstacle]}，无法回放。`
+        : `约 ${fmt(plan.contact.distance)} m 处接触${names[plan.contact.obstacle]}。红色虚线为不执行的候选段。`;
+    } else if (plan.status === 'clear') {
+      el('statusLabel').textContent = '几何有解 · 通过本场景检查';
+      el('statusDetail').textContent = currentScenario === 'HT'
+        ? `双弧外切，反弯点航向 ${deg(plan.inflection.heading)}，曲率变号。`
+        : '候选路径到达目标位姿，采样车身未与场景障碍接触。';
+    } else {
+      el('statusLabel').textContent = '无单次几何解 · 禁止回放';
+      const reason = currentScenario === 'VH' ? '起点已越过前进入弯点。' : '起点到入弯点需要向前移动，当前倒车模板无法接上。';
+      el('statusDetail').textContent = plan.status === 'pastGoal'
+        ? '圆弧切点已越过目标，不能沿当前方向接直线到位。' : plan.reason ?? reason;
+    }
+
+    const clr = plan.wallClearance;
+    el('valClearance').textContent = clr === null ? '—' : (clr > 0 ? '+' : '') + fmt(clr) + ' m';
+    el('valClearance').dataset.negative = clr !== null && clr <= 0;
+  }
+
+  function drivingStage(s) {
+    const forward = currentScenario === 'VH';
+    if (plan.total === 0 || (s >= plan.playable && plan.status === 'clear')) return {name:'', steer:0};
+    if (s < plan.lead) return {name:forward ? '直行' : '直倒', steer:0};
+    if (s < plan.lead + (plan.arc1 ?? plan.arc)) return {name:'右转圆弧', steer:plan.rightSteer};
+    if (currentScenario === 'HT') return {name:'左转反弯', steer:plan.leftSteer};
+    return {name:forward ? '直行入库' : '直倒入库', steer:0};
+  }
+
+  function renderPlayback() {
+    const pose = getPoseAt(distance);
+    const stage = drivingStage(distance);
+    const gear = currentScenario === 'VH' ? 'D挡' : 'R挡';
+    const flags = {playing:'播放中', paused:'已暂停', idle:'就绪'};
+    const description = state === 'complete' ? '到位' : state === 'contact' ? '接触前停止'
+      : `${gear} · ${stage.name} · ${flags[state]}`;
+    el('valStage').textContent = plan.playable > 0 ? description : '不可回放';
+    el('valPose').textContent = `${deg(pose.heading)} / ${plan.playable > 0 ? deg(stage.steer) : '—'}`;
+    timeline.value = plan.playable > 0 ? Math.round(1000 * distance / plan.playable) : 0;
+    timeline.disabled = plan.playable <= 0;
+    play.disabled = timeline.disabled;
+    play.textContent = state === 'playing' ? '暂停' : state === 'complete' || state === 'contact' ? '重播'
+      : state === 'paused' ? '继续播放' : '播放演示';
+    el('progressText').textContent = fmt(distance) + ' / ' + fmt(plan.playable) + ' m';
+    draw();
+  }
+
+  function endState() { return plan.contact ? 'contact' : 'complete'; }
+  function halt() { if (scheduled) cancelAnimationFrame(scheduled); scheduled = 0; frameTime = null; }
+  function tick(now) {
+    if (state !== 'playing') return;
+    if (frameTime !== null) distance = Math.min(plan.playable, distance + (now - frameTime) * speed / 1000);
+    frameTime = now;
+    if (distance >= plan.playable) { state = endState(); halt(); }
+    else scheduled = requestAnimationFrame(tick);
+    renderPlayback();
+  }
+
+  function recompute() {
+    halt();
+    distance = 0;
+    state = 'idle';
+    recomputePlan();
+    fitView();
+    updateStatus();
+    renderPlayback();
+  }
+
+  const tabs = document.querySelectorAll('.tab-btn');
+  function setActiveTab() {
+    tabs.forEach(tab => {
+      const active = tab.dataset.scenario === currentScenario;
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-pressed', String(active));
+    });
+  }
+  tabs.forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentScenario = btn.dataset.scenario;
+      setActiveTab();
+      renderControls();
+      recompute();
+    });
+  });
+
+  play.addEventListener('click', () => {
+    if (plan.playable <= 0) return;
+    if (state === 'playing') { halt(); state = 'paused'; }
+    else {
+      if (state === 'complete' || state === 'contact') distance = 0;
+      state = 'playing';
+      scheduled = requestAnimationFrame(tick);
+    }
+    renderPlayback();
+  });
+  el('btnReset').addEventListener('click', () => {
+    const sc = scenarios[currentScenario];
+    sc.presets[0].val.forEach((v, idx) => el(sc.params[idx].id).value = v);
+    recompute();
+  });
+  ['chkAux','chkSweep'].forEach(id => el(id).addEventListener('change', draw));
+  timeline.addEventListener('input', () => {
+    if (plan.playable <= 0) return;
+    halt();
+    distance = plan.playable * Number(timeline.value) / 1000;
+    state = distance >= plan.playable ? endState() : distance === 0 ? 'idle' : 'paused';
+    renderPlayback();
+  });
+
+  const urlParams = new URLSearchParams(window.location.search);
+  if (Object.hasOwn(scenarios, urlParams.get('scenario'))) {
+    currentScenario = urlParams.get('scenario');
+    setActiveTab();
+  }
+
+  function fitView() {
+    const [minX, maxX, minY, maxY] = scenarios[currentScenario].view;
+    scale = Math.min((width - 26) / (maxX - minX), (height - 30) / (maxY - minY));
+    ox = (width - (minX + maxX) * scale) / 2;
+    oy = (height + (minY + maxY) * scale) / 2;
+  }
+
+  function updateCanvasSize() {
+    width = canvas.clientWidth || 720;
+    height = canvas.clientHeight || 500;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * pixelRatio);
+    canvas.height = Math.round(height * pixelRatio);
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    fitView();
+  }
+
+  renderControls();
+  updateCanvasSize();
+  recompute();
+
+  const fraction = Number(urlParams.get('progress'));
+  if (plan.playable > 0 && Number.isFinite(fraction) && fraction > 0) {
+    distance = plan.playable * Math.min(fraction, 1);
+    state = distance >= plan.playable ? endState() : 'paused';
+    renderPlayback();
+  }
+
+  new ResizeObserver(() => {
+    updateCanvasSize();
+    draw();
+  }).observe(canvas);
+})();
+</script>
+</body>
+</html>

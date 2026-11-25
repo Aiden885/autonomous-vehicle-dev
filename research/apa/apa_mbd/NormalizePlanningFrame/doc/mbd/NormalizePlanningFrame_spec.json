@@ -1,0 +1,173 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "NormalizePlanningFrame",
+  "chinese_name": "规划坐标归一化转换元件",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "规划包",
+    "level_2": "解析组",
+    "level_3": "坐标系归一化"
+  },
+  "expected_hierarchy": {
+    "parent": "ResolvePlanningRequest",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "NormalizePlanningFrameTraits",
+    "header_path": "include/NormalizePlanningFrame.hpp",
+    "source_path": "src/NormalizePlanningFrame.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "feedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "规划起点世界位姿",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "目标车位世界位姿",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "environment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "待归一化场景",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "output": [
+      {
+        "name": "localStartX",
+        "type": "Real",
+        "unit": "m",
+        "description": "车位入口局部系起点 X (m)",
+        "default": 0.0
+      },
+      {
+        "name": "localStartY",
+        "type": "Real",
+        "unit": "m",
+        "description": "车位入口局部系起点 Y (m)",
+        "default": 0.0
+      },
+      {
+        "name": "localStartYaw",
+        "type": "Real",
+        "unit": "rad",
+        "description": "车位入口局部系起点航向 (rad)",
+        "default": 0.0
+      },
+      {
+        "name": "localTargetX",
+        "type": "Real",
+        "unit": "m",
+        "description": "车位局部系目标停止点 X (m)",
+        "default": 0.0
+      },
+      {
+        "name": "localTargetY",
+        "type": "Real",
+        "unit": "m",
+        "description": "车位局部系目标停止点 Y (m)",
+        "default": 0.0
+      },
+      {
+        "name": "localTargetYaw",
+        "type": "Real",
+        "unit": "rad",
+        "description": "车位局部系目标航向 (rad)",
+        "default": 0.0
+      },
+      {
+        "name": "isTransformValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "坐标变换成功标志",
+        "default": false
+      },
+      {
+        "name": "nativeRequest",
+        "type": "NativeParkingRequest",
+        "unit": "-",
+        "description": "目标坐标系场景与起点",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "translates_and_rotates_native_scene",
+      "description": "Rotate the start and a boundary segment 90 degrees into the target frame.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "NormalizePlanningFrame/src/NormalizePlanningFrame.cpp:8-53"
+      },
+      "input": {
+        "feedback": {
+          "vehicleX": 10,
+          "vehicleY": 22,
+          "vehicleYaw": 1.5707963267948966
+        },
+        "task": {
+          "targetX": 10,
+          "targetY": 20,
+          "targetYaw": 1.5707963267948966,
+          "parkingAction": 2,
+          "slotEntranceEdge": 1
+        },
+        "environment": {
+          "environmentValid": true,
+          "boundaryLineCount": 1,
+          "lineStartX": [
+            10
+          ],
+          "lineStartY": [
+            21
+          ],
+          "lineEndX": [
+            10
+          ],
+          "lineEndY": [
+            23
+          ]
+        }
+      },
+      "output": {
+        "isTransformValid": true,
+        "localStartX": 2,
+        "localStartY": 0,
+        "localStartYaw": 0,
+        "nativeRequest": {
+          "startX": 2,
+          "parkingAction": 2,
+          "entranceEdge": 1,
+          "lineCount": 1,
+          "lineStartX": [
+            1
+          ],
+          "lineStartY": [
+            0
+          ],
+          "lineEndX": [
+            3
+          ],
+          "worldFeedback": {
+            "vehicleX": 10,
+            "vehicleY": 22
+          }
+        }
+      }
+    }
+  ]
+}

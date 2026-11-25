@@ -1,0 +1,20 @@
+project(ApaNativeCandidateAdmission LANGUAGES C CXX)
+
+if(NOT TARGET apa::BuildPlanResult)
+  add_subdirectory("../../BuildPlanResult" "${CMAKE_CURRENT_BINARY_DIR}/buildResult")
+endif()
+if(NOT TARGET apa::EvaluateCandidates)
+  add_subdirectory("../../EvaluateCandidates" "${CMAKE_CURRENT_BINARY_DIR}/evaluate")
+endif()
+
+if(NOT TARGET apa_mbd_native1112_planning)
+  add_subdirectory("../planning" "${CMAKE_CURRENT_BINARY_DIR}/native")
+endif()
+find_package(Threads REQUIRED)
+add_library(apa_native_candidate_admission SHARED NativeCandidateAdmission.cpp)
+target_link_libraries(apa_native_candidate_admission PUBLIC apa::FuncModule
+  PRIVATE apa::BuildPlanResult apa::EvaluateCandidates apa_mbd_native1112_planning Threads::Threads)
+if(TARGET apa1112_typed_prediction)
+  target_link_libraries(apa_native_candidate_admission PRIVATE apa1112_typed_prediction)
+  target_compile_definitions(apa_native_candidate_admission PRIVATE APA_PLANNING_HAS_1112_PREDICTION)
+endif()

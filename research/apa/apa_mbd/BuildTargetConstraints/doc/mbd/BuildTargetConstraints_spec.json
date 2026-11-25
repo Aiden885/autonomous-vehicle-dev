@@ -1,0 +1,167 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "BuildTargetConstraints",
+  "chinese_name": "目标约束边界构建元件",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "规划包",
+    "level_2": "解析组",
+    "level_3": "目标约束"
+  },
+  "expected_hierarchy": {
+    "parent": "ResolvePlanningRequest",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "BuildTargetConstraintsTraits",
+    "header_path": "include/BuildTargetConstraints.hpp",
+    "source_path": "src/BuildTargetConstraints.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "nativeRequest",
+        "type": "NativeParkingRequest",
+        "unit": "-",
+        "description": "含车位和障碍的目标坐标系请求",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "任务与车位参数",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "resolvedLength",
+        "type": "Real",
+        "unit": "-",
+        "description": "已解析车位长",
+        "default": 0.0
+      },
+      {
+        "name": "resolvedWidth",
+        "type": "Real",
+        "unit": "-",
+        "description": "已解析车位宽",
+        "default": 0.0
+      }
+    ],
+    "output": [
+      {
+        "name": "nativeRequest",
+        "type": "NativeParkingRequest",
+        "unit": "-",
+        "description": "含车位和障碍的目标坐标系请求",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "minTurningRadius",
+        "type": "Real",
+        "unit": "m",
+        "description": "最小物理转弯半径约束 (m)",
+        "default": 4.8
+      },
+      {
+        "name": "goalPosTolerance",
+        "type": "Real",
+        "unit": "m",
+        "description": "终点位置容差约束 (m)",
+        "default": 0.15
+      },
+      {
+        "name": "goalYawTolerance",
+        "type": "Real",
+        "unit": "rad",
+        "description": "终点航向容差约束 (rad)",
+        "default": 0.05
+      },
+      {
+        "name": "targetSlotKind",
+        "type": "Integer",
+        "unit": "-",
+        "description": "确认的车位类型 (1:VT, 2:HT, 3:DTH, 4:VH)",
+        "default": 1
+      },
+      {
+        "name": "parkingAction",
+        "type": "Integer",
+        "unit": "-",
+        "description": "确认的动作 (1:泊入, 2:泊出)",
+        "default": 1
+      },
+      {
+        "name": "constraintsReady",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "约束构造就绪",
+        "default": false
+      }
+    ],
+    "param": [
+      {
+        "name": "defaultMinRadius",
+        "type": "Real",
+        "unit": "m",
+        "description": "标称最小转弯半径 (m)",
+        "default": 4.8
+      },
+      {
+        "name": "defaultPosTol",
+        "type": "Real",
+        "unit": "m",
+        "description": "标称位置容差 (m)",
+        "default": 0.15
+      },
+      {
+        "name": "defaultYawTol",
+        "type": "Real",
+        "unit": "rad",
+        "description": "标称航向容差 (rad)",
+        "default": 0.05
+      }
+    ],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "calibrates_radius_and_keeps_request",
+      "description": "Apply the default turning radius and preserve the supplied target-frame geometry.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "BuildTargetConstraints/src/BuildTargetConstraints.cpp:17-25"
+      },
+      "input": {
+        "task": {
+          "taskValid": true,
+          "targetSlotKind": 2,
+          "parkingAction": 2
+        },
+        "resolvedLength": 7,
+        "resolvedWidth": 4,
+        "nativeRequest": {
+          "startX": -0.5,
+          "minRadius": 2,
+          "corner1X": -2
+        }
+      },
+      "output": {
+        "constraintsReady": true,
+        "minTurningRadius": 4.8,
+        "goalPosTolerance": 0.15,
+        "goalYawTolerance": 0.05,
+        "parkingAction": 2,
+        "targetSlotKind": 2,
+        "nativeRequest": {
+          "startX": -0.5,
+          "minRadius": 4.8,
+          "corner1X": -2
+        }
+      }
+    }
+  ]
+}

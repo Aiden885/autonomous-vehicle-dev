@@ -1,0 +1,273 @@
+#include "ApaControl.hpp"
+
+extern "C" {
+#include "apaMocoActuator.h"
+#include "apaMocoExecution.h"
+#include "apaMocoParkingControl.h"
+}
+#include "apaVehicleDefaults.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <iostream>
+#include <limits>
+
+namespace {
+using Control = apa::ApaControl;
+
+void expect(bool condition, const char* message) {
+  if (!condition) {
+    std::cerr << message << '\n';
+    std::exit(EXIT_FAILURE);
+  }
+}
+
+Control::Input straightInput(int gear, double speed) {
+  Control::Input input{};
+  input.feedback.valid = true;
+  input.feedback.timestamp = 1.0;
+  input.feedback.speed = gear == 2 ? -speed : speed;
+  input.feedback.gear = gear;
+  input.feedback.standstill = speed == 0.0;
+  input.feedback.standstillDuration = speed == 0.0 ? 0.3 : 0.0;
+  input.decisionContext.allowTracking = true;
+  input.environment.environmentValid = true;
+  input.path.planOk = true;
+  input.path.pathType = 1;
+  input.path.pointCount = 26;
+  for (int i = 0; i < input.path.pointCount; ++i) {
+    input.path.pointX[i] = (gear == 2 ? -0.2 : 0.2) * i;
+    input.path.gear[i] = gear;
+    input.path.targetSpeed[i] = 0.65;
+  }
+  return input;
+}
+
+Control::NativeLongitudinalFeedback telemetry(double speed) {
+  return {APA_VEHICLE_PROFILE_ID, speed, 0.0, 0.0, 0.02, 0.9};
+}
+
+void expectHold(const Control::Output& output, int error) {
+  expect(output.errorCode == error && output.actuatorCmd.throttlePedal == 0.0 &&
+      output.actuatorCmd.brakePedal == 1.0 && !output.controlCmd.controlActive &&
+      output.actuatorCmd.targetSteerWheelAngle == 0.0,
+      "rejected native frame must publish a full hold");
+}
+
+/** @brief Compute the expected output with separate, direct calls to the vendor primitives. */
+void compareDirect(int gear, double speed) {
+  auto input = straightInput(gear, speed);
+  auto sample = telemetry(speed);
+  const int direction = gear == 2 ? -1 : 1;
+  sample.longitudinalAcceleration = direction * 0.04;
+  sample.gravityAlongVehicle = -direction * 0.12;
+  ApaMocoParkingControlParam_t calibrated{};
+  apaMocoParkingControlDefaultParam(&calibrated);
+  calibrated.Longi.CycleTime = static_cast<float>(sample.cycleTime);
+  calibrated.Longi.SpeedUpperLimit = 0.8f;
+  calibrated.Longi.SpeedLowerLimit = -0.8f;
+  calibrated.Longi.ForwardRefSpeed = 0.65f;
+  calibrated.Longi.AccelerationUpperLimit = 0.9f;
+  calibrated.Longi.AccelerationLowerLimit = -0.9f;
+  calibrated.Longi.StopDeceleration = 0.9f;
+
+  Control control{};
+  Control standardEntry{};
+  Control::Output output{};
+  ApaMocoLongiCtrlV2State_t longi{};
+  ApaMocoActuatorState_t actuator{};
+  for (int i = 0; i < 12; ++i) {
+    ApaMocoParkingControlInput_t motion{};
+    motion.VehicleSpeed = static_cast<float>(input.feedback.speed);
+    motion.VehicleAcceleration = static_cast<float>(sample.longitudinalAcceleration);
+    const auto braking = apaMocoParkingBrakingProfile(motion.VehicleSpeed, motion.VehicleAcceleration,
+        longi.LastAcceleration, &calibrated);
+    auto tuning = calibrated.Longi;
+    const float endCap = apaMocoParkingSpeedForDistance(&motion, &calibrated, longi.LastAcceleration,
+        5.0f + tuning.StandstillSpeedThreshold * apaMocoParkingSpeedResponseTime(&calibrated), direction);
+    tuning.SpeedUpperLimit = std::min(endCap, tuning.SpeedUpperLimit);
+    tuning.SpeedLowerLimit = std::max(-endCap, tuning.SpeedLowerLimit);
+    ApaMocoLongiCtrlV2Input_t request{};
+    request.CtrlPhase = APA_MOCO_TRACK;
+    request.ApaStpNow = request.ApaStpNum = 1;
+    request.ApaGoDir = direction;
+    request.Dist2Go = request.SegmentLength = request.GoalDistance = 5.0f;
+    request.BrakeDistance = braking.Distance;
+    request.ParkingCate = 1;
+    request.VehicleSpeed = motion.VehicleSpeed;
+    request.VehicleAcceleration = motion.VehicleAcceleration;
+    request.GearPos = request.TargetGearReq = gear;
+    ApaMocoLongiCtrlV2Output_t expected{};
+    apaMocoLongiCtrlV2(&request, &tuning, &longi, &expected);
+    ApaMocoActuatorInput_t pedals{};
+    pedals.VehicleSpeed = motion.VehicleSpeed;
+    pedals.VehicleMotionSpeed = static_cast<float>(sample.motionSpeed);
+    pedals.VehicleAcceleration = motion.VehicleAcceleration;
+    pedals.GravityAcceleration = static_cast<float>(sample.gravityAlongVehicle);
+    pedals.TargetSpeed = expected.TargetSpeed;
+    pedals.TargetAcceleration = expected.TargetAcceleration;
+    pedals.SpeedLimit = 0.8f;
+    pedals.CycleTime = calibrated.Longi.CycleTime;
+    pedals.FeedbackGear = pedals.TargetGear = gear;
+    pedals.Enable = expected.ControlEnabled != 0;
+    pedals.StopReq = expected.StopReq != 0;
+    ApaMocoActuatorOutput_t expectedActuator{};
+    apaMocoActuate(&pedals, &actuator, &expectedActuator);
+
+    control.runWithNativeLongitudinal(input, sample, output);
+    expect(output.errorCode == 0 && output.controlCmd.controlActive,
+        "native comparator fixture must admit motion");
+    expect(std::abs(output.controlCmd.targetSpeed - std::abs(expected.TargetSpeed)) < 1e-6 &&
+        std::abs(output.controlCmd.targetAcceleration - expected.TargetAcceleration) < 1e-6,
+        "MBD speed and acceleration must match the vendor longitudinal primitive");
+    expect(std::abs(output.actuatorCmd.throttlePedal - expectedActuator.Throttle) < 1e-6 &&
+        std::abs(output.actuatorCmd.brakePedal - expectedActuator.Brake) < 1e-6 &&
+        output.actuatorCmd.gearCommand == expectedActuator.Gear &&
+        output.actuatorCmd.handbrake == expectedActuator.HandBrake,
+        "MBD pedal commands must match the stateful vendor actuator primitive");
+    auto standardInput = input;
+    auto& feedback = standardInput.feedback.native;
+    feedback.present = true;
+    std::copy_n(sample.vehicleProfileId.data(), sample.vehicleProfileId.size(),
+        feedback.vehicleProfileId.data());
+    feedback.frameId = static_cast<std::uint64_t>(i + 1);
+    feedback.motionSpeed = sample.motionSpeed;
+    feedback.longitudinalAcceleration = sample.longitudinalAcceleration;
+    feedback.roadGravityX = sample.gravityAlongVehicle;
+    feedback.cycleTime = sample.cycleTime;
+    feedback.maxAbsAcceleration = sample.maxAbsAcceleration;
+    Control::Output standardOutput{};
+    standardEntry.run(standardInput, standardOutput);
+    expect(standardOutput.errorCode == 0 && standardOutput.committedProjectionValid &&
+        std::abs(standardOutput.actuatorCmd.throttlePedal - expectedActuator.Throttle) < 1e-6 &&
+        std::abs(standardOutput.actuatorCmd.brakePedal - expectedActuator.Brake) < 1e-6,
+        "default run must use vendor actuator with the validated native feedback");
+    if (i == 11) {
+      standardInput.feedback.timestamp += sample.cycleTime;
+      standardEntry.run(standardInput, standardOutput);
+      expectHold(standardOutput, 302);
+    }
+    control.runWithNativeLongitudinal(input, sample, output);
+    expect(std::abs(output.actuatorCmd.throttlePedal - expectedActuator.Throttle) < 1e-6,
+        "identical replay must not advance actuator state");
+    input.feedback.timestamp += sample.cycleTime;
+  }
+  input.feedback.native = {};
+  input.feedback.timestamp += sample.cycleTime;
+  standardEntry.run(input, output);
+  expectHold(output, 302);
+  standardEntry.resetState();
+  input.path.recoveryPrefixLength = 0.3;
+  standardEntry.run(input, output);
+  expectHold(output, 305);
+}
+
+void verifyRejections() {
+  Control control{};
+  auto input = straightInput(1, 0.35);
+  auto sample = telemetry(0.35);
+  Control::Output output{};
+  control.runWithNativeLongitudinal(input, sample, output);
+  expect(output.errorCode == 0 && output.actuatorCmd.throttlePedal > 0.0,
+      "clear accepted native frame must produce traction");
+  sample.gravityAlongVehicle = 0.1;
+  control.runWithNativeLongitudinal(input, sample, output);
+  expectHold(output, 5);
+  input.feedback.timestamp += sample.cycleTime;
+  control.run(input, output);
+  expectHold(output, 302);
+  input.feedback.timestamp += sample.cycleTime;
+  input.environment.obstaclePointCount = 1;
+  input.environment.pointX[0] = 2.0;
+  control.runWithNativeLongitudinal(input, sample, output);
+  expectHold(output, 301);
+  input.environment.obstaclePointCount = 0;
+  input.feedback.timestamp += sample.cycleTime;
+  auto invalid = sample;
+  invalid.maxAbsAcceleration = std::numeric_limits<double>::quiet_NaN();
+  control.runWithNativeLongitudinal(input, invalid, output);
+  expectHold(output, 302);
+
+  control.resetState();
+  input = straightInput(1, 1.2);
+  sample = telemetry(1.2);
+  control.runWithNativeLongitudinal(input, sample, output);
+  expectHold(output, 304);
+  input.feedback.timestamp += sample.cycleTime;
+  input.feedback.speed = sample.motionSpeed = 0.35;
+  control.runWithNativeLongitudinal(input, sample, output);
+  expectHold(output, 304);
+}
+
+void verifyModeAndGearSafety() {
+  Control control{};
+  auto input = straightInput(1, 0.35);
+  auto sample = telemetry(0.35);
+  Control::Output output{};
+  control.run(input, output);
+  expect(output.errorCode == 0 && output.actuatorCmd.throttlePedal > 0.0,
+      "ordinary typed inputs must retain their existing controller");
+  const double lastTick = input.feedback.timestamp;
+  input.feedback.timestamp -= sample.cycleTime;
+  control.runWithNativeLongitudinal(input, sample, output);
+  expectHold(output, 5);
+  input.feedback.timestamp = lastTick;
+  control.run(input, output);
+  expectHold(output, 5);
+  input.feedback.timestamp += 2.0 * sample.cycleTime;
+  control.runWithNativeLongitudinal(input, sample, output);
+  expectHold(output, 302);
+
+  control.resetState();
+  input = straightInput(1, 0.0);
+  input.feedback.gear = 3;
+  sample = telemetry(0.10);
+  control.runWithNativeLongitudinal(input, sample, output);
+  expect(output.actuatorCmd.throttlePedal == 0.0 && output.actuatorCmd.brakePedal == 1.0 &&
+      !output.actuatorCmd.handbrake && output.actuatorCmd.gearCommand != 1,
+      "3D motion must prevent a shift or handbrake despite zero longitudinal speed");
+  input.feedback.timestamp += sample.cycleTime;
+  sample.vehicleProfileId = "unverified";
+  control.runWithNativeLongitudinal(input, sample, output);
+  expectHold(output, 302);
+  expect(!output.actuatorCmd.handbrake, "unknown profile must not command the handbrake");
+  input.feedback.timestamp += sample.cycleTime;
+  sample = Control::NativeLongitudinalFeedback{.vehicleProfileId = APA_VEHICLE_PROFILE_ID};
+  control.runWithNativeLongitudinal(input, sample, output);
+  expectHold(output, 302);
+}
+
+void verifyLivePrediction() {
+  Control control{};
+  auto input = straightInput(1, 0.35);
+  auto sample = telemetry(0.35);
+  Control::Output output{};
+  input.environment.liveScene.present = true;
+  input.environment.liveScene.version = 12;
+  control.runWithNativeLongitudinal(input, sample, output);
+  expect(output.errorCode == 0 && output.actuatorCmd.throttlePedal > 0.0,
+      "live safety must admit the clear native actuator proposal");
+  const double throttle = control.getState().nativeLongitudinal.throttle;
+  input.feedback.timestamp += sample.cycleTime;
+  ++input.environment.liveScene.version;
+  input.environment.obstaclePointCount = 1;
+  input.environment.pointX[0] = 2.0;
+  control.runWithNativeLongitudinal(input, sample, output);
+  expectHold(output, 301);
+  expect(control.getState().nativeLongitudinal.throttle == throttle,
+      "live safety rejection must not commit native pedal history");
+}
+} // namespace
+
+int main(int argc, char* argv[]) {
+  if (argc == 2 && std::string_view(argv[1]) == "live") {
+    verifyLivePrediction();
+  } else {
+    compareDirect(1, 0.35);
+    compareDirect(2, 0.35);
+    compareDirect(1, 0.0);
+    verifyRejections();
+    verifyModeAndGearSafety();
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "CheckSnapshotStart",
+  "chinese_name": "快照起点安全性检查元件",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "规划包",
+    "level_2": "准备组",
+    "level_3": "起点安全检查"
+  },
+  "expected_hierarchy": {
+    "parent": "PreparePlanningScene",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "CheckSnapshotStartTraits",
+    "header_path": "include/CheckSnapshotStart.hpp",
+    "source_path": "src/CheckSnapshotStart.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "snapshotFeedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "规划起点快照",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "snapshotEnvironment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "环境快照",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "output": [
+      {
+        "name": "isStartSafe",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "起点是否满足规划求解安全条件",
+        "default": false
+      },
+      {
+        "name": "minDistanceToObstacle",
+        "type": "Real",
+        "unit": "m",
+        "description": "起点到最近障碍物的物理净距 (m)",
+        "default": 999.0
+      },
+      {
+        "name": "startErrorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "起点检查错误码 (0:正常, 1:直接干涉, 2:净距不足)",
+        "default": 0
+      }
+    ],
+    "param": [
+      {
+        "name": "vehicleHalfWidth",
+        "type": "Real",
+        "unit": "m",
+        "description": "车身半宽 (m)",
+        "default": 0.95
+      },
+      {
+        "name": "minStartClearance",
+        "type": "Real",
+        "unit": "m",
+        "description": "允许规划的最小起始净距 (m)",
+        "default": 0.15
+      }
+    ],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "clearance_deficit_not_contact",
+      "description": "A point 1 m from the start yields 0.05 m clearance under this leaf's half-width rule and is rejected.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "CheckSnapshotStart/src/CheckSnapshotStart.cpp:18-48"
+      },
+      "input": {
+        "snapshotFeedback": {
+          "vehicleX": 50,
+          "vehicleY": 2
+        },
+        "snapshotEnvironment": {
+          "environmentValid": true,
+          "obstaclePointCount": 1,
+          "pointX": [
+            51
+          ],
+          "pointY": [
+            2
+          ]
+        }
+      },
+      "output": {
+        "isStartSafe": false,
+        "startErrorCode": 2,
+        "minDistanceToObstacle": 0.05
+      }
+    }
+  ]
+}

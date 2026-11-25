@@ -1,9 +1,24 @@
 # APA 研究与 GAASD 架构
 
-这里保存 APA 当前代码基线、分析文档及架构预览，不是已经搭建完成的 GAASD 工程。
+这里保存 APA 当前代码基线（1112）、GAASD 架构与重构方案、首期 28 组件 MBD 源码实现（`apa_mbd/`）及阶段进展；当前尚未完成 GAASD 平台实际扫描导入与新版 `ApaSystem` 在 CARLA 上的闭环验证。
 
-## 先看这些文件
+## 最新路线、方案与首期进展（2026-11-25）
 
+- **路线与方案**：
+  - [GAASD 重构路线与交付规划指南](docs/APA_GAASD重构路线与交付规划指南.md)：Phase 1 / Phase 2 / Phase 3 阶段路线、顶层 5 模块与规划拆解及验收标准。
+  - [首期架构改造方案与交付审核清单](APA_GAASD首期架构改造方案与交付审核清单_20261120.md)：首期 28 组件矩阵、`FuncModule v3.8` 规范红线与审核清单。
+  - [1112 组件调用链补齐计划](docs/APA_1112组件调用链补齐计划.md)：1112 原生能力接入 MBD 主链的逐项进度清单。
+- **首期实现与当前状态**：
+  - [首期组件源码提交状态](docs/APA_首期扫描提交状态_20261124.md)：已接通能力、未完成功能与验证明细。
+  - [apa_mbd/](apa_mbd/)：首期 28 个 C++20 MBD 组件源码（7 个复合 Block + 21 个原子 Atomic）、`models/*.json`、`doc/mbd/*_spec.json` 及 1112 原生接入层（详见 [apa_mbd/native1112/README.md](apa_mbd/native1112/README.md)）。
+  - [泊车几何规划交互演示](docs/demos/apa_planning_visualizer.html)：离线可视化演示（VT / HT / DTH / VH 四场景几何原理，配套单测见 [tests/apa_planning_visualizer.test.cjs](tests/apa_planning_visualizer.test.cjs)）。
+- **2026-11-25 阶段快照**：
+  - 本地验证：默认 Release CTest **22/22**、28 组件 Spec 行为回放 **41/41**、启用 1112 原生与 Bridge 构建 **40/42**（保留 2 项既有搜索断言，不改原包）、`vendor/apa/apa` **331/331** 生产文件逐字节一致、规划子树 6 个复合模型静态检查 **0 报错**；首期版本已打包提交平台方做首轮 GAASD 试扫描。
+  - 保留待后续闭环项：① 在线控制逐帧应用冻结净距裕量（当前对非零恢复前缀保持 Fail-Closed 制动）；② 现有 CARLA Bridge → 新版 `ApaSystem` 的输入/输出端口映射联调（当前 `apa1112_bridge` 仅验证原版 `ApaModule` 通信链）；③ 视首轮扫描反馈决定 `ApaSystem` 顶层模型/行数收敛及是否将规划子树收口为仅展开至 `GenerateGeometry` 的 20 模块树。
+
+## 架构基线文档（11/17 与历史参考）
+
+- [层级架构与模块功能清单](APA_GAASD层级架构与模块功能清单_20261117.md)：逐层模块及功能，已按源码复核结果修订。
 - [GAASD 模块架构设计](APA_GAASD模块架构设计_20261117.md)：当前分层、组件候选、状态与异步边界。
 - [HTML 架构预览](APA_GAASD模块架构预览_20261117.html)：下载后用浏览器离线打开，无需插件。
 - [联调代码评估](APA_CARLA联调代码评估_20261113.md)：1112 基线的已有检查与验证边界。
@@ -21,7 +36,7 @@
 不保存安装包、原始 ZIP、Git 历史、缓存、CARLA PythonAPI 二进制包和编译输出。
 APA 场景依赖的四份 `parking_maps/*.json.gz` 是运行数据，单独保留。
 审阅环境临时创建的绝对路径软链接不入库；这份快照不等于可直接部署的发布包。
-原始压缩包及本次文件摘要见 `snapshot_manifest.json`。
+原始压缩包及首次存档文件摘要见 `snapshot_manifest.json`。该清单保留首次快照基线，后续文档修订不覆盖旧摘要；当前修订以对应文件和 Git 变更为准。
 
 ## 重新导出 HTML
 

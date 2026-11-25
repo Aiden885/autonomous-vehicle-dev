@@ -1,0 +1,58 @@
+{
+  "name": "ApaSystem",
+  "description": "Topology only; not an executable model. ApaSystem::run owns next-frame plan and control feedback, task and child resets, latched fault output, and cached replay. No execution sequence or output expressions are provided.",
+  "includes": [
+    "ValidateInput.hpp",
+    "ApaDecision.hpp",
+    "ApaPlanning.hpp",
+    "ApaPlanningWorker.hpp",
+    "ApaControl.hpp",
+    "PublishOutput.hpp",
+    "FuncModule.hpp",
+    "ApaTypes.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "VehicleFeedbackData feedback{};",
+      "ParkingTaskData task{};",
+      "EnvironmentObstacleData environment{};"
+    ],
+    "Output": [
+      "PublishReportData report{};",
+      "ActuatorCommand actuatorCmd{};",
+      "Boolean systemActive = false;"
+    ],
+    "Param": [
+      "Boolean usePlanningWorker = false;",
+      "Real planningWorkerTimeout = 5.0;"
+    ],
+    "State": [
+      "ParkingPathData lastPlannedPath{};",
+      "Boolean hasNewPlan = false;",
+      "Boolean trackingFinished = false;",
+      "Boolean emergencyTriggered = false;",
+      "Integer latchedInputError = 0;",
+      "Boolean hasFrame = false;",
+      "Real lastTimestamp = 0.0;",
+      "ParkingTaskData activeTask{};",
+      "VehicleFeedbackData lastFeedback{};",
+      "EnvironmentObstacleData lastScene{};",
+      "Output cachedOutput{};"
+    ],
+    "Sub": [
+      "ValidateInput validateInput;",
+      "ApaDecision apaDecision;",
+      "ApaPlanning apaPlanning;",
+      "ApaControl apaControl;",
+      "PublishOutput publishOutput;"
+    ]
+  },
+  "nodes": [
+    {"name": "validateInput", "type": "ValidateInput"},
+    {"name": "apaDecision", "type": "ApaDecision"},
+    {"name": "apaPlanning", "type": "ApaPlanning"},
+    {"name": "apaControl", "type": "ApaControl"},
+    {"name": "publishOutput", "type": "PublishOutput"}
+  ],
+  "parameter_bindings": {}
+}

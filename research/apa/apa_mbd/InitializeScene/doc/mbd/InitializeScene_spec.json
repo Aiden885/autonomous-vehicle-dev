@@ -1,0 +1,114 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "InitializeScene",
+  "chinese_name": "场景快照初始化元件",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "规划包",
+    "level_2": "准备组",
+    "level_3": "快照初始化"
+  },
+  "expected_hierarchy": {
+    "parent": "PreparePlanningScene",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "InitializeSceneTraits",
+    "header_path": "include/InitializeScene.hpp",
+    "source_path": "src/InitializeScene.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "feedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "当前底盘位姿",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "environment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "当前感知障碍物",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "output": [
+      {
+        "name": "snapshotFeedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "冻结的规划起点快照",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "snapshotEnvironment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "冻结的环境障碍物快照",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "snapshotReady",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "快照就绪标志",
+        "default": false
+      },
+      {
+        "name": "snapshotErrorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "位姿或场景快照错误码",
+        "default": 0
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "copies_validated_snapshot",
+      "description": "Copy the pose and bounded environment into the ready snapshot.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "InitializeScene/src/InitializeScene.cpp:18-27"
+      },
+      "input": {
+        "feedback": {
+          "valid": true,
+          "vehicleX": 83,
+          "vehicleY": -23
+        },
+        "environment": {
+          "environmentValid": true,
+          "obstaclePointCount": 1,
+          "pointX": [
+            90
+          ],
+          "pointY": [
+            -23
+          ]
+        }
+      },
+      "output": {
+        "snapshotReady": true,
+        "snapshotErrorCode": 0,
+        "snapshotFeedback": {
+          "vehicleX": 83,
+          "vehicleY": -23
+        },
+        "snapshotEnvironment": {
+          "obstaclePointCount": 1,
+          "pointX": [
+            90
+          ]
+        }
+      }
+    }
+  ]
+}

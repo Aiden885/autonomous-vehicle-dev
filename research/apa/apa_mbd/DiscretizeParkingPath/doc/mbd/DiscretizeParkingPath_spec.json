@@ -1,0 +1,139 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "DiscretizeParkingPath",
+  "chinese_name": "路径离散装配",
+  "version": "1.0",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "自动泊车库",
+    "level_1": "路径规划",
+    "level_2": "候选生成",
+    "level_3": "路径装配"
+  },
+  "expected_hierarchy": {
+    "parent": "GenerateGeometry",
+    "depth": 4
+  },
+  "interface": {
+    "traits_name": "DiscretizeParkingPathTraits",
+    "header_path": "include/DiscretizeParkingPath.hpp",
+    "source_path": "src/DiscretizeParkingPath.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "nativeResult",
+        "type": "NativeParkingResult",
+        "unit": "-",
+        "description": "1112 原生采样点列与诊断",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "路径所属泊车任务",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "output": [
+      {
+        "name": "discretePath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "装配后的本地坐标离散路径",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "discretizationSuccess",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "点列装配成功",
+        "default": false
+      },
+      {
+        "name": "invalidSlot",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "原生请求未通过校验",
+        "default": false
+      },
+      {
+        "name": "gateFault",
+        "type": "Integer",
+        "unit": "-",
+        "description": "原生候选接纳失败原因",
+        "default": 0
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "点列或上游规划错误",
+        "default": 0
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "preserves_reverse_intervals_and_terminal_gear",
+      "description": "Negative outgoing odometry selects Reverse, and the terminal sample remains in Reverse with zero target speed.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "DiscretizeParkingPath/src/DiscretizeParkingPath.cpp:6-9"
+      },
+      "input": {
+        "task": {
+          "targetSlotKind": 1
+        },
+        "nativeResult": {
+          "path": {
+            "count": 3,
+            "x": [
+              0,
+              -0.25,
+              -0.5
+            ],
+            "odo": [
+              -0.25,
+              -0.25,
+              0
+            ]
+          }
+        }
+      },
+      "output": {
+        "discretizationSuccess": true,
+        "discretePath": {
+          "planOk": true,
+          "pointCount": 3,
+          "pointX": [
+            0,
+            -0.25,
+            -0.5
+          ],
+          "signedIntervalDistance": [
+            -0.25,
+            -0.25,
+            0
+          ],
+          "gear": [
+            2,
+            2,
+            2
+          ],
+          "targetSpeed": [
+            0.5,
+            0.5,
+            0
+          ],
+          "segmentCount": 1,
+          "totalLength": 0.5
+        }
+      }
+    }
+  ]
+}
