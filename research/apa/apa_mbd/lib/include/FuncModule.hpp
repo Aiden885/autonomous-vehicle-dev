@@ -68,11 +68,11 @@ class FuncModule {
   virtual const Sub& getSub() const { return sub_; }
   virtual Sub& getSub() { return sub_; }
 
-  Param param_{};
+  Param param_{};  ///< 组件配置参数
 
  protected:
-  State state_{};
-  Sub sub_{};
+  State state_{};  ///< 组件跨帧状态
+  Sub sub_{};  ///< 按值持有的子组件集合
 };
 
 } // namespace apa

@@ -11,7 +11,7 @@ if(NOT TARGET apa::CheckSnapshotStart)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../CheckSnapshotStart" "${CMAKE_CURRENT_BINARY_DIR}/_deps/CheckSnapshotStart")
 endif()
 
-add_library(PreparePlanningScene SHARED src/PreparePlanningScene.cpp)
+add_library(PreparePlanningScene SHARED src/mbd/PreparePlanningScene.cpp)
 add_library(apa::PreparePlanningScene ALIAS PreparePlanningScene)
 target_link_libraries(PreparePlanningScene PUBLIC
   apa::FuncModule
@@ -19,7 +19,7 @@ target_link_libraries(PreparePlanningScene PUBLIC
   apa::CheckSnapshotStart)
 target_compile_features(PreparePlanningScene PUBLIC cxx_std_20)
 target_include_directories(PreparePlanningScene PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/mbd>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/apa>)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

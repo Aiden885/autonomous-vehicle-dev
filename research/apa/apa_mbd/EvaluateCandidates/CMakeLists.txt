@@ -14,7 +14,7 @@ if(NOT TARGET apa::CompareCandidateQuality)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../CompareCandidateQuality" "${CMAKE_CURRENT_BINARY_DIR}/_deps/CompareCandidateQuality")
 endif()
 
-add_library(EvaluateCandidates SHARED src/EvaluateCandidates.cpp)
+add_library(EvaluateCandidates SHARED src/mbd/EvaluateCandidates.cpp)
 add_library(apa::EvaluateCandidates ALIAS EvaluateCandidates)
 target_link_libraries(EvaluateCandidates PUBLIC
   apa::FuncModule
@@ -23,7 +23,7 @@ target_link_libraries(EvaluateCandidates PUBLIC
   apa::CompareCandidateQuality)
 target_compile_features(EvaluateCandidates PUBLIC cxx_std_20)
 target_include_directories(EvaluateCandidates PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/mbd>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/apa>)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

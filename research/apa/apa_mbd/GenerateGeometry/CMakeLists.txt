@@ -20,7 +20,7 @@ if(NOT TARGET apa::DiscretizeParkingPath)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../DiscretizeParkingPath" "${CMAKE_CURRENT_BINARY_DIR}/_deps/DiscretizeParkingPath")
 endif()
 
-add_library(GenerateGeometry SHARED src/GenerateGeometry.cpp)
+add_library(GenerateGeometry SHARED src/mbd/GenerateGeometry.cpp)
 add_library(apa::GenerateGeometry ALIAS GenerateGeometry)
 target_link_libraries(GenerateGeometry PUBLIC
   apa::FuncModule
@@ -31,7 +31,7 @@ target_link_libraries(GenerateGeometry PUBLIC
   apa::DiscretizeParkingPath)
 target_compile_features(GenerateGeometry PUBLIC cxx_std_20)
 target_include_directories(GenerateGeometry PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/mbd>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/apa>)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

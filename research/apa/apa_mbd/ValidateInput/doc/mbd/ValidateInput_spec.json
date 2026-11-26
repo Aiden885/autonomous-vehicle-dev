@@ -8,13 +8,12 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "接口包",
-    "level_2": "校验组",
-    "level_3": "输入契约"
+    "level_2": "校验组"
   },
   "interface": {
     "traits_name": "ValidateInputTraits",
-    "header_path": "include/ValidateInput.hpp",
-    "source_path": "src/ValidateInput.cpp",
+    "header_path": "include/mbd/ValidateInput.hpp",
+    "source_path": "src/mbd/ValidateInput.cpp",
     "path_base": "component_root",
     "input": [
       {
@@ -148,7 +147,7 @@
       "description": "Reject an implausible yaw rate and invalidate downstream copies.",
       "evidence": {
         "kind": "source_contract",
-        "source": "ValidateInput/src/ValidateInput.cpp:134-170"
+        "source": "ValidateInput/src/mbd/ValidateInput.cpp:18-112"
       },
       "input": {
         "feedback": {

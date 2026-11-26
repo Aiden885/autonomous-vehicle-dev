@@ -10,12 +10,12 @@ if(NOT TARGET apa_native_candidate_admission)
                    "${CMAKE_CURRENT_BINARY_DIR}/_deps/native1112-admission")
 endif()
 
-add_library(ParallelParking SHARED src/ParallelParking.cpp)
+add_library(ParallelParking SHARED src/mbd/ParallelParking.cpp)
 add_library(apa::ParallelParking ALIAS ParallelParking)
 target_link_libraries(ParallelParking PUBLIC apa::FuncModule PRIVATE apa_native_candidate_admission)
 target_compile_features(ParallelParking PUBLIC cxx_std_20)
 target_include_directories(ParallelParking PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/mbd>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/apa>)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

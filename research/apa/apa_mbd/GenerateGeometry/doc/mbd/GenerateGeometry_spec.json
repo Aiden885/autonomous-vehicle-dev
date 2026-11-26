@@ -8,8 +8,7 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "规划包",
-    "level_2": "候选生成组",
-    "level_3": "几何路线组合"
+    "level_2": "候选生成组"
   },
   "expected_hierarchy": {
     "parent": "GenerateCandidates",
@@ -17,8 +16,8 @@
   },
   "interface": {
     "traits_name": "GenerateGeometryTraits",
-    "header_path": "include/GenerateGeometry.hpp",
-    "source_path": "src/GenerateGeometry.cpp",
+    "header_path": "include/mbd/GenerateGeometry.hpp",
+    "source_path": "src/mbd/GenerateGeometry.cpp",
     "path_base": "component_root",
     "model_path": "models/GenerateGeometry.json",
     "input": [
@@ -109,40 +108,40 @@
         "instance_name": "vtPlanner",
         "class_name": "VerticalTailIn",
         "type": "LeafElement",
-        "header_path": "../VerticalTailIn/include/VerticalTailIn.hpp",
-        "source_path": "../VerticalTailIn/src/VerticalTailIn.cpp",
+        "header_path": "../VerticalTailIn/include/mbd/VerticalTailIn.hpp",
+        "source_path": "../VerticalTailIn/src/mbd/VerticalTailIn.cpp",
         "description": "垂直尾入"
       },
       {
         "instance_name": "htPlanner",
         "class_name": "ParallelParking",
         "type": "LeafElement",
-        "header_path": "../ParallelParking/include/ParallelParking.hpp",
-        "source_path": "../ParallelParking/src/ParallelParking.cpp",
+        "header_path": "../ParallelParking/include/mbd/ParallelParking.hpp",
+        "source_path": "../ParallelParking/src/mbd/ParallelParking.cpp",
         "description": "平行泊入"
       },
       {
         "instance_name": "dthPlanner",
         "class_name": "DiagonalParking",
         "type": "LeafElement",
-        "header_path": "../DiagonalParking/include/DiagonalParking.hpp",
-        "source_path": "../DiagonalParking/src/DiagonalParking.cpp",
+        "header_path": "../DiagonalParking/include/mbd/DiagonalParking.hpp",
+        "source_path": "../DiagonalParking/src/mbd/DiagonalParking.cpp",
         "description": "斜列泊入"
       },
       {
         "instance_name": "vhPlanner",
         "class_name": "VerticalHeadIn",
         "type": "LeafElement",
-        "header_path": "../VerticalHeadIn/include/VerticalHeadIn.hpp",
-        "source_path": "../VerticalHeadIn/src/VerticalHeadIn.cpp",
+        "header_path": "../VerticalHeadIn/include/mbd/VerticalHeadIn.hpp",
+        "source_path": "../VerticalHeadIn/src/mbd/VerticalHeadIn.cpp",
         "description": "垂直头入"
       },
       {
         "instance_name": "discretizer",
         "class_name": "DiscretizeParkingPath",
         "type": "LeafElement",
-        "header_path": "../DiscretizeParkingPath/include/DiscretizeParkingPath.hpp",
-        "source_path": "../DiscretizeParkingPath/src/DiscretizeParkingPath.cpp",
+        "header_path": "../DiscretizeParkingPath/include/mbd/DiscretizeParkingPath.hpp",
+        "source_path": "../DiscretizeParkingPath/src/mbd/DiscretizeParkingPath.cpp",
         "description": "路径离散装配"
       }
     ]
@@ -153,7 +152,7 @@
       "description": "Dispatch the parallel geometry leaf and assemble its native sample stream.",
       "evidence": {
         "kind": "source_contract",
-        "source": "GenerateGeometry/src/GenerateGeometry.cpp:6-42"
+        "source": "GenerateGeometry/src/mbd/GenerateGeometry.cpp:16-68"
       },
       "input": {
         "request": {
@@ -194,6 +193,26 @@
           "planOk": true,
           "pointCount": 11,
           "pathType": 2
+        }
+      }
+    },
+    {
+      "id": "invalid_slot_kind_sets_invalid_slot",
+      "description": "When enabled with an unknown slotKind, fallbackInvalidSlot marks invalidSlot and emits errorCode 11.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "GenerateGeometry/src/mbd/GenerateGeometry.cpp:52-68"
+      },
+      "input": {
+        "enabled": true,
+        "slotKind": 99
+      },
+      "output": {
+        "generationSuccess": false,
+        "invalidSlot": true,
+        "errorCode": 11,
+        "result": {
+          "invalidSlot": true
         }
       }
     }

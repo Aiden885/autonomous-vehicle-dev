@@ -8,8 +8,7 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "规划包",
-    "level_2": "筛选组",
-    "level_3": "结构检查"
+    "level_2": "筛选组"
   },
   "expected_hierarchy": {
     "parent": "EvaluateCandidates",
@@ -17,8 +16,8 @@
   },
   "interface": {
     "traits_name": "CheckPathStructureTraits",
-    "header_path": "include/CheckPathStructure.hpp",
-    "source_path": "src/CheckPathStructure.cpp",
+    "header_path": "include/mbd/CheckPathStructure.hpp",
+    "source_path": "src/mbd/CheckPathStructure.cpp",
     "path_base": "component_root",
     "input": [
       {
@@ -70,7 +69,7 @@
       "description": "Reject 101 points before fixed-capacity downstream access.",
       "evidence": {
         "kind": "source_contract",
-        "source": "CheckPathStructure/src/CheckPathStructure.cpp:17-35"
+        "source": "CheckPathStructure/src/mbd/CheckPathStructure.cpp:16-35"
       },
       "input": {
         "candidatePath": {

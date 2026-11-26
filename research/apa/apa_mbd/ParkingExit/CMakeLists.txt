@@ -10,12 +10,12 @@ if(NOT TARGET apa_native_candidate_admission)
                    "${CMAKE_CURRENT_BINARY_DIR}/_deps/native1112-admission")
 endif()
 
-add_library(ParkingExit SHARED src/ParkingExit.cpp)
+add_library(ParkingExit SHARED src/mbd/ParkingExit.cpp)
 add_library(apa::ParkingExit ALIAS ParkingExit)
 target_link_libraries(ParkingExit PUBLIC apa::FuncModule PRIVATE apa_native_candidate_admission)
 target_compile_features(ParkingExit PUBLIC cxx_std_20)
 target_include_directories(ParkingExit PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/mbd>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/apa>)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

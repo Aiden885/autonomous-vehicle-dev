@@ -2,7 +2,20 @@
 
 这里保存 APA 当前代码基线（1112）、GAASD 架构与重构方案、首期 28 组件 MBD 源码实现（`apa_mbd/`）及阶段进展；当前尚未完成 GAASD 平台实际扫描导入与新版 `ApaSystem` 在 CARLA 上的闭环验证。
 
-## 最新路线、方案与首期进展（2026-11-25）
+## 最新变更（2026-11-26）
+
+- [APA MBD 扫描适配与交付变更](docs/APA_MBD扫描适配与交付变更_20261126.md)：记录方案 A、规划分支与非法输入兜底修复、回归结果及 GAASD 验证边界。
+- `apa_mbd/` 已同步首期最终源码。内部端口有变化，需成套更新；1112 原版、独立 CARLA Bridge 和外部协议不变。
+- Git 不保存空目录。从仓库检出后，如需运行目录规范检查或重新制作交付包，请在 `research/apa/apa_mbd/` 下恢复空 `func/` 目录：
+
+  ```sh
+  for dir in */src/mbd; do
+    component=${dir%/src/mbd}
+    mkdir -p "$component/include/func" "$component/src/func"
+  done
+  ```
+
+## 首期路线与历史进展（2026-11-25）
 
 - **路线与方案**：
   - [GAASD 重构路线与交付规划指南](docs/APA_GAASD重构路线与交付规划指南.md)：Phase 1 / Phase 2 / Phase 3 阶段路线、顶层 5 模块与规划拆解及验收标准。
@@ -10,7 +23,7 @@
   - [1112 组件调用链补齐计划](docs/APA_1112组件调用链补齐计划.md)：1112 原生能力接入 MBD 主链的逐项进度清单。
 - **首期实现与当前状态**：
   - [首期组件源码提交状态](docs/APA_首期扫描提交状态_20261124.md)：已接通能力、未完成功能与验证明细。
-  - [apa_mbd/](apa_mbd/)：首期 28 个 C++20 MBD 组件源码（7 个复合 Block + 21 个原子 Atomic）、`models/*.json`、`doc/mbd/*_spec.json` 及 1112 原生接入层（详见 [apa_mbd/native1112/README.md](apa_mbd/native1112/README.md)）。
+  - [apa_mbd/](apa_mbd/)：首期 28 个 C++20 MBD 组件源码（7 个 `component` + 21 个 `element`）、`models/*.json`、`doc/mbd/*_spec.json` 及 1112 原生接入层（详见 [apa_mbd/native1112/README.md](apa_mbd/native1112/README.md)）。
   - [泊车几何规划交互演示](docs/demos/apa_planning_visualizer.html)：离线可视化演示（VT / HT / DTH / VH 四场景几何原理，配套单测见 [tests/apa_planning_visualizer.test.cjs](tests/apa_planning_visualizer.test.cjs)）。
 - **2026-11-25 阶段快照**：
   - 本地验证：默认 Release CTest **22/22**、28 组件 Spec 行为回放 **41/41**、启用 1112 原生与 Bridge 构建 **40/42**（保留 2 项既有搜索断言，不改原包）、`vendor/apa/apa` **331/331** 生产文件逐字节一致、规划子树 6 个复合模型静态检查 **0 报错**；首期版本已打包提交平台方做首轮 GAASD 试扫描。
@@ -28,7 +41,7 @@
 
 `联调代码审阅_20261113/apa_1112/` 保存 `apa_1112.zip` 的源码基线，
 `联调代码审阅_20261113/carla_bridge_1112/` 保存对应 Bridge 源码、配置和场景资源。
-两包是后续工作的第一参照；目前只做架构设计，没有修改算法或 Bridge。
+两包是后续工作的第一参照；MBD 改写保存在 `apa_mbd/`，不替换原包或现有 Bridge。
 
 已确定：APA 功能全部进入 GAASD，按平台具备异步能力设计；Bridge 职责和外部协议先保持不变。
 平台的具体异步接口及生成行为尚待验证。

@@ -8,8 +8,7 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "系统包",
-    "level_2": "系统编排组",
-    "level_3": "全局闭环"
+    "level_2": "系统编排组"
   },
   "expected_hierarchy": {
     "parent": null,
@@ -17,8 +16,8 @@
   },
   "interface": {
     "traits_name": "ApaSystemTraits",
-    "header_path": "include/ApaSystem.hpp",
-    "source_path": "src/ApaSystem.cpp",
+    "header_path": "include/mbd/ApaSystem.hpp",
+    "source_path": "src/mbd/ApaSystem.cpp",
     "path_base": "component_root",
     "model_path": "models/ApaSystem.json",
     "input": [
@@ -102,63 +101,63 @@
         "name": "trackingFinished",
         "type": "Boolean",
         "unit": "-",
-        "description": "",
+        "description": "控制器报告跟踪结束，用于下一帧决策",
         "default": false
       },
       {
         "name": "emergencyTriggered",
         "type": "Boolean",
         "unit": "-",
-        "description": "",
+        "description": "控制器报告紧急制动，用于下一帧决策",
         "default": false
       },
       {
         "name": "latchedInputError",
         "type": "Integer",
         "unit": "-",
-        "description": "",
+        "description": "顶层锁存的输入错误码 (0: 无错误)",
         "default": 0
       },
       {
         "name": "hasFrame",
         "type": "Boolean",
         "unit": "-",
-        "description": "",
+        "description": "是否已有处理过的物理反馈帧",
         "default": false
       },
       {
         "name": "lastTimestamp",
         "type": "Real",
-        "unit": "-",
-        "description": "",
+        "unit": "s",
+        "description": "上一已处理物理帧的时间戳 (s)",
         "default": 0.0
       },
       {
         "name": "activeTask",
         "type": "ParkingTaskData",
         "unit": "-",
-        "description": "",
+        "description": "当前激活任务及其冻结车位定义",
         "cpp_initializer": "{}"
       },
       {
         "name": "lastFeedback",
         "type": "VehicleFeedbackData",
         "unit": "-",
-        "description": "",
+        "description": "上一帧车辆反馈，用于重放核对",
         "cpp_initializer": "{}"
       },
       {
         "name": "lastScene",
         "type": "EnvironmentObstacleData",
         "unit": "-",
-        "description": "",
+        "description": "上一帧场景，用于版本和重放核对",
         "cpp_initializer": "{}"
       },
       {
         "name": "cachedOutput",
         "type": "ApaSystemTraits::Output",
         "unit": "-",
-        "description": "",
+        "description": "上次处理的输出，供同帧重放",
         "cpp_initializer": "{}"
       }
     ],
@@ -167,40 +166,40 @@
         "instance_name": "validateInput",
         "class_name": "ValidateInput",
         "type": "LeafElement",
-        "header_path": "../ValidateInput/include/ValidateInput.hpp",
-        "source_path": "../ValidateInput/src/ValidateInput.cpp",
+        "header_path": "../ValidateInput/include/mbd/ValidateInput.hpp",
+        "source_path": "../ValidateInput/src/mbd/ValidateInput.cpp",
         "description": "输入数据契约校验元件"
       },
       {
         "instance_name": "apaDecision",
         "class_name": "ApaDecision",
         "type": "LeafElement",
-        "header_path": "../ApaDecision/include/ApaDecision.hpp",
-        "source_path": "../ApaDecision/src/ApaDecision.cpp",
+        "header_path": "../ApaDecision/include/mbd/ApaDecision.hpp",
+        "source_path": "../ApaDecision/src/mbd/ApaDecision.cpp",
         "description": "任务与恢复决策元件"
       },
       {
         "instance_name": "apaPlanning",
         "class_name": "ApaPlanning",
         "type": "CompositeComponent",
-        "header_path": "../ApaPlanning/include/ApaPlanning.hpp",
-        "source_path": "../ApaPlanning/src/ApaPlanning.cpp",
+        "header_path": "../ApaPlanning/include/mbd/ApaPlanning.hpp",
+        "source_path": "../ApaPlanning/src/mbd/ApaPlanning.cpp",
         "description": "异步路径规划主干组件"
       },
       {
         "instance_name": "apaControl",
         "class_name": "ApaControl",
         "type": "LeafElement",
-        "header_path": "../ApaControl/include/ApaControl.hpp",
-        "source_path": "../ApaControl/src/ApaControl.cpp",
+        "header_path": "../ApaControl/include/mbd/ApaControl.hpp",
+        "source_path": "../ApaControl/src/mbd/ApaControl.cpp",
         "description": "安全运动控制与执行元件"
       },
       {
         "instance_name": "publishOutput",
         "class_name": "PublishOutput",
         "type": "LeafElement",
-        "header_path": "../PublishOutput/include/PublishOutput.hpp",
-        "source_path": "../PublishOutput/src/PublishOutput.cpp",
+        "header_path": "../PublishOutput/include/mbd/PublishOutput.hpp",
+        "source_path": "../PublishOutput/src/mbd/PublishOutput.cpp",
         "description": "输出发布与诊断协议元件"
       }
     ]
@@ -294,7 +293,7 @@
       "description": "An invalid first feedback frame latches an input fault and mirrors full brake in the report.",
       "evidence": {
         "kind": "source_contract",
-        "source": "ApaSystem/src/ApaSystem.cpp:134-171"
+        "source": "ApaSystem/src/mbd/ApaSystem.cpp:36-57"
       },
       "input": {
         "feedback": {

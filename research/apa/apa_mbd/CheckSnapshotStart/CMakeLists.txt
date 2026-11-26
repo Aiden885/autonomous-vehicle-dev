@@ -5,12 +5,12 @@ if(NOT TARGET apa::FuncModule)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../lib" "${CMAKE_CURRENT_BINARY_DIR}/_deps/lib")
 endif()
 
-add_library(CheckSnapshotStart SHARED src/CheckSnapshotStart.cpp)
+add_library(CheckSnapshotStart SHARED src/mbd/CheckSnapshotStart.cpp)
 add_library(apa::CheckSnapshotStart ALIAS CheckSnapshotStart)
 target_link_libraries(CheckSnapshotStart PUBLIC apa::FuncModule)
 target_compile_features(CheckSnapshotStart PUBLIC cxx_std_20)
 target_include_directories(CheckSnapshotStart PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/mbd>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/apa>)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

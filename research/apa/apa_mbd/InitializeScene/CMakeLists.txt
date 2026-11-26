@@ -5,12 +5,12 @@ if(NOT TARGET apa::FuncModule)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../lib" "${CMAKE_CURRENT_BINARY_DIR}/_deps/lib")
 endif()
 
-add_library(InitializeScene SHARED src/InitializeScene.cpp)
+add_library(InitializeScene SHARED src/mbd/InitializeScene.cpp)
 add_library(apa::InitializeScene ALIAS InitializeScene)
 target_link_libraries(InitializeScene PUBLIC apa::FuncModule)
 target_compile_features(InitializeScene PUBLIC cxx_std_20)
 target_include_directories(InitializeScene PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/mbd>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/apa>)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

@@ -12,7 +12,9 @@ bool expectProgress(PublishOutput& publisher, const PublishOutput::Input& input,
                     double percent, const char* message) {
   PublishOutput::Output output{};
   publisher.run(input, output);
-  const bool ok = output.publishValid && std::abs(output.report.progressPercent - percent) < 1.0e-8 &&
+  const bool ok = output.publishValid &&
+      output.systemActive == output.report.active &&
+      std::abs(output.report.progressPercent - percent) < 1.0e-8 &&
       output.report.actuator.throttlePedal == input.actuatorCmd.throttlePedal &&
       output.report.actuator.brakePedal == input.actuatorCmd.brakePedal &&
       output.report.actuator.actuatorValid == input.actuatorCmd.actuatorValid;

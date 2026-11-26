@@ -13,6 +13,7 @@ TOOL = ROOT / "tools" / "apa_scan.py"
 MODULE = "ApproximateCircleArea"
 MODEL = Path(MODULE, "models", MODULE + ".json")
 SPEC = Path(MODULE, "doc", "mbd", MODULE + "_spec.json")
+STYLE = ROOT / "tests" / "check_apa_code_style.py"
 
 
 class ScanTest(unittest.TestCase):
@@ -106,7 +107,7 @@ class ScanTest(unittest.TestCase):
         self.assertIn("state_updates: unknown target 'localOnly'", log)
 
     def test_topology_only_cannot_pass_apa_system_state_effects(self):
-        for directory in ("include", "models"):
+        for directory in ("include/mbd", "models"):
             for path in (ROOT / "ApaSystem" / directory).glob("*"):
                 if path.is_file():
                     dest = self.root / path.relative_to(ROOT)
@@ -154,6 +155,8 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(generated["interface"]["input"][0]["unit"], "m")
         self.assertEqual(generated["interface"]["sub_modules"][0]["instance_name"],
                          "boundaryValidation")
+        self.assertEqual(generated["interface"]["header_path"], "include/ApproximateCircleArea.hpp")
+        self.assertIn("level_3", generated["category"])
         self.assertEqual(leaf.read_bytes(), original)
         status, log = self.run_tool("check")
         self.assertEqual(status, 1, log)
@@ -161,7 +164,7 @@ class ScanTest(unittest.TestCase):
 
     def test_apa_hierarchy_does_not_accept_detached_generation_branch(self):
         # The authoritative Phase 1 tree is independent of the current implementation.
-        target = self.root / "ApaPlanning/include/ApaPlanning.hpp"
+        target = self.root / "ApaPlanning/include/mbd/ApaPlanning.hpp"
         target.parent.mkdir(parents=True)
         target.write_text("""struct ApaPlanningTraits {
   struct Input {};
@@ -177,12 +180,66 @@ class ScanTest(unittest.TestCase):
  * @tag_level0 Test
  * @tag_level1 Test
  * @tag_level2 Test
- * @tag_level3 Test
  */
 """, encoding="utf-8")
         status, log = self.run_tool("check", profile="apa")
         self.assertEqual(status, 1, log)
         self.assertIn("ApaPlanning Sub: missing 11/20 child GenerateCandidates", log)
+
+    def migrate_qing_fixture_to_apa_layout(self):
+        for path in self.root.glob("*/include/*.hpp"):
+            if path.stem != path.parent.parent.name:
+                continue
+            migrated = path.parent / "mbd" / path.name
+            migrated.parent.mkdir()
+            migrated.write_text("".join(line for line in path.read_text(encoding="utf-8").splitlines(
+                keepends=True) if "@tag_level3" not in line), encoding="utf-8")
+            path.unlink()
+
+    def test_apa_refresh_updates_paths_and_categories_without_touching_cases(self):
+        self.migrate_qing_fixture_to_apa_layout()
+        path = self.root / SPEC
+        old = json.loads(path.read_text(encoding="utf-8"))
+        status, log = self.run_tool("generate-specs", "--write", "--refresh", MODULE, profile="apa")
+        self.assertEqual(status, 0, log)
+        spec = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(set(spec["category"]), {"level_0", "level_1", "level_2"})
+        self.assertEqual(spec["interface"]["header_path"], "include/mbd/ApproximateCircleArea.hpp")
+        self.assertEqual(spec["interface"]["source_path"], "src/mbd/ApproximateCircleArea.cpp")
+        child = spec["interface"]["sub_modules"][0]
+        self.assertEqual(child["header_path"],
+                         "../CircleBoundaryValidation/include/mbd/CircleBoundaryValidation.hpp")
+        self.assertEqual(child["source_path"],
+                         "../CircleBoundaryValidation/src/mbd/CircleBoundaryValidation.cpp")
+        self.assertEqual(spec["test_cases"], old["test_cases"])
+
+    def test_apa_check_rejects_extra_category_and_legacy_interface_paths(self):
+        self.migrate_qing_fixture_to_apa_layout()
+        status, log = self.run_tool("check", profile="apa")
+        self.assertEqual(status, 1, log)
+        for message in (".category.level_3", ".interface.header_path",
+                        ".interface.source_path", ".interface.sub_modules.boundaryValidation.source_path"):
+            self.assertIn(message, log)
+        self.assertNotIn("missing @tag_level3", log)
+
+    def test_apa_checks_category_tags_but_does_not_discover_func_as_a_component(self):
+        self.migrate_qing_fixture_to_apa_layout()
+        header = self.root / MODULE / "include" / "mbd" / (MODULE + ".hpp")
+        header.write_text(header.read_text(encoding="utf-8").replace("@tag_level2", "@tag_level3"),
+                          encoding="utf-8")
+        func = header.parent.parent / "func"
+        func.mkdir()
+        (func / header.name).write_text("// Not a component contract", encoding="utf-8")
+        lib_inc = self.root / "lib" / "include"
+        lib_inc.mkdir(parents=True, exist_ok=True)
+        (lib_inc / "local_helper.h").write_text("// Auxiliary shared header", encoding="utf-8")
+        self.change_model(lambda model: model["includes"].append("local_helper.h"))
+        status, log = self.run_tool("check", profile="apa")
+        self.assertEqual(status, 1, log)
+        self.assertIn("missing @tag_level2", log)
+        self.assertIn("unexpected @tag_level3", log)
+        self.assertIn("components=4", log)
+        self.assertNotIn("unknown local header", log)
 
     def test_checks_native_nested_members_and_array_bounds(self):
         header = self.root / "lib/include/ApaNativePlanningTypes.hpp"
@@ -254,6 +311,204 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(status, 1, log)
         self.assertIn("default for 'returnValue' differs", log)
         self.assertIn("initializer for 'errorCode' differs", log)
+
+
+class CodeStyleTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.component = self.root / "ValidateInput"
+        for directory in ("include/mbd", "src/mbd", "include/func", "src/func"):
+            (self.component / directory).mkdir(parents=True)
+        self.header = self.component / "include/mbd/ValidateInput.hpp"
+        self.header.write_text("""/**
+ * @cn_name Validate Input
+ * @type element
+ * @tag_level0 Library
+ * @tag_level1 Package
+ * @tag_level2 Group
+ * @version 1.0
+ */
+struct Traits {
+    struct Input {
+        int value{}; ///< Value
+    };
+};
+""", encoding="utf-8")
+        self.source = self.component / "src/mbd/ValidateInput.cpp"
+        self.source.write_text("""#include "ValidateInput.hpp"
+namespace apa {
+/**
+ * @cn_name Validate Input
+ * @type element
+ * @tag_level0 Library
+ * @tag_level1 Package
+ * @tag_level2 Group
+ * @version 1.0
+ */
+void ValidateInput::run(const Input&, Output&) {
+    auto local = [] { return 1; };
+}
+}
+""", encoding="utf-8")
+
+    def run_checker(self, *args):
+        result = subprocess.run([sys.executable, "-B", str(STYLE), "--root", str(self.root), *args],
+                                text=True, capture_output=True, check=False)
+        return result.returncode, result.stdout + result.stderr
+
+    def test_rejects_any_files_inside_func_dirs(self):
+        (self.component / "src/func/helper.cc").write_text("namespace { void helper() {} }", encoding="utf-8")
+        (self.component / "include/func/helper.hpp").write_text("void helper();", encoding="utf-8")
+        status, log = self.run_checker("--component", "ValidateInput")
+        self.assertEqual(status, 1, log)
+        self.assertIn("ValidateInput/src/func/helper.cc: func directory must stay empty", log)
+        self.assertIn("ValidateInput/include/func/helper.hpp: func directory must stay empty", log)
+
+    def test_lib_headers_forbid_inline_and_function_bodies(self):
+        shared = self.root / "lib/include"
+        shared.mkdir(parents=True)
+        (shared / "FuncModule.hpp").write_text("inline void ignoredTemplateBase() {}", encoding="utf-8")
+        (shared / "PureSupport.hpp").write_text(
+            "struct Pair {\n    int first{}; ///< First\n    int second{}; ///< Second\n};\n"
+            "int computeSum(int a, int b);\n", encoding="utf-8")
+        status, log = self.run_checker("--component", "ValidateInput")
+        self.assertEqual(status, 0, log)
+        (shared / "BadInline.hpp").write_text(
+            "inline int helper(int x) { return x + 1; }\n", encoding="utf-8")
+        status, log = self.run_checker("--component", "ValidateInput")
+        self.assertEqual(status, 1, log)
+        self.assertIn("inline is disallowed in lib/include headers", log)
+        self.assertIn("unexpected function body helper in lib/include header", log)
+
+    def test_reports_missing_dir_and_misplaced_files(self):
+        (self.component / "src/func").rmdir()
+        self.source.rename(self.component / "src/ValidateInput.cpp")
+        status, log = self.run_checker("--component", "ValidateInput")
+        self.assertEqual(status, 1, log)
+        for path in ("ValidateInput/src/func", "ValidateInput/src/ValidateInput.cpp",
+                     "ValidateInput/src/mbd/ValidateInput.cpp"):
+            self.assertIn(path, log)
+
+    def test_component_run_line_limit_and_tag_sync(self):
+        comp_dir = self.root / "ApaPlanning"
+        for directory in ("include/mbd", "src/mbd", "include/func", "src/func"):
+            (comp_dir / directory).mkdir(parents=True)
+        (comp_dir / "include/mbd/ApaPlanning.hpp").write_text("""/**
+ * @cn_name Planning
+ * @type component
+ * @tag_level0 Lib
+ * @tag_level1 Pkg
+ * @tag_level2 Grp
+ * @version 1.0
+ */
+struct ApaPlanningTraits {};
+""", encoding="utf-8")
+        body = "\n".join(f"    int x{i} = {i};" for i in range(121))
+        (comp_dir / "src/mbd/ApaPlanning.cpp").write_text(f"""#include "ApaPlanning.hpp"
+namespace apa {{
+/**
+ * @cn_name Wrong Name
+ * @type element
+ * @tag_level0 Lib
+ * @tag_level1 Pkg
+ * @tag_level2 Grp
+ * @version 1.0
+ */
+void ApaPlanning::run(const Input&, Output&) {{
+{body}
+}}
+}}
+""", encoding="utf-8")
+        status, log = self.run_checker("--component", "ApaPlanning")
+        self.assertEqual(status, 1, log)
+        self.assertIn("@cn_name mismatch", log)
+        self.assertIn("expected @type component in source", log)
+        self.assertIn("effective lines (limit 120)", log)
+
+    def test_checks_tags_in_comments_not_literals(self):
+        self.source.write_text(
+            self.source.read_text().replace("    auto local",
+                '    auto literal = R"raw(/* @tag_level9 { } */)raw";\n    auto local')
+            .replace(" * @tag_level2 Group", " * @tag_level2 Group\n * @tag_level3 Obsolete"))
+        status, log = self.run_checker("--component", "ValidateInput")
+        self.assertEqual(status, 1, log)
+        self.assertIn("ValidateInput.cpp:9:", log)
+        self.assertIn("@tag_level3", log)
+        self.assertNotIn("@tag_level9", log)
+
+    def test_checks_nested_multiline_and_anonymous_struct_fields(self):
+        self.header.write_text("""/**
+ * @cn_name Validate Input
+ * @type element
+ * @tag_level0 Library
+ * @tag_level1 Package
+ * @tag_level2 Group
+ * @version 1.0
+ */
+class Module {
+    struct State {
+        struct { int good; ///< Documented
+        } nested;
+        int values[2] = {
+            1, 2
+        }; /////< not a Doxygen comment
+        int wrong; /* ///< not a line comment */
+        int empty; ///<
+        void member() { int notAField; }
+        using Alias = int;
+        enum class Mode { Off, On };
+    };
+};
+""", encoding="utf-8")
+        status, log = self.run_checker("--component", "ValidateInput")
+        self.assertEqual(status, 1, log)
+        for line in (12, 15, 16, 17):
+            self.assertIn(f"ValidateInput.hpp:{line}:", log)
+        self.assertEqual(log.count("expected trailing ///<"), 4, log)
+
+    def test_detects_free_and_member_definitions_but_not_prototypes(self):
+        with self.source.open("a") as stream:
+            stream.write("""namespace apa {
+namespace {
+    void prototype();
+    int helper(
+        int value) noexcept { return value; }
+    constexpr auto init = []() { return 1; };
+}
+auto ValidateInput::reset() -> void {}
+}
+""")
+        status, log = self.run_checker("--component", "ValidateInput")
+        self.assertEqual(status, 1, log)
+        self.assertIn("unexpected function definition helper", log)
+        self.assertIn("unexpected function definition ValidateInput::reset", log)
+        self.assertEqual(log.count("unexpected function definition"), 2, log)
+
+    def test_requires_own_run_definition(self):
+        self.source.write_text(
+            '#include "ValidateInput.hpp"\n'
+            '/** @cn_name Validate Input\n * @type element\n * @tag_level0 Library\n'
+            ' * @tag_level1 Package\n * @tag_level2 Group\n * @version 1.0\n */\n'
+            'void Other::run(const Input&, Output&) {}\n', encoding="utf-8")
+        status, log = self.run_checker("--component", "ValidateInput")
+        self.assertEqual(status, 1, log)
+        self.assertIn("expected exactly one ValidateInput::run definition", log)
+
+    def test_accepts_evidence_in_relocated_helper_source(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        self.addCleanup(sys.path.pop, 0)
+        from apa_scan import Project
+
+        helper = self.root / "lib/src/helper.cpp"
+        helper.parent.mkdir(parents=True, exist_ok=True)
+        helper.write_text("void helper() {}\n", encoding="utf-8")
+        project = Project(self.root, "apa")
+        project.errors.clear()  # This fixture exercises evidence, not discoverable Traits.
+        project.check_case_evidence({"evidence": {"kind": "source_contract",
+            "source": "lib/src/helper.cpp:1"}}, "helper case")
+        self.assertEqual(project.errors, [])
 
 
 if __name__ == "__main__":

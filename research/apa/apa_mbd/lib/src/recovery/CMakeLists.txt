@@ -1,0 +1,20 @@
+if(NOT TARGET apa::RecoverySupport)
+  add_library(ApaRecoverySupport SHARED ApaRecoverySupport.cpp)
+  add_library(apa::RecoverySupport ALIAS ApaRecoverySupport)
+  target_link_libraries(ApaRecoverySupport PUBLIC apa::FuncModule)
+  target_compile_features(ApaRecoverySupport PUBLIC cxx_std_20)
+  if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(ApaRecoverySupport PRIVATE -Wall -Wextra -Wpedantic)
+  endif()
+
+  if(TARGET apa1112_runtime_core AND TARGET apa_planner_worker)
+    if(NOT TARGET apa1112_recovery)
+      add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../native1112/recovery"
+                       "${CMAKE_CURRENT_BINARY_DIR}/_deps/recovery")
+    endif()
+    target_link_libraries(ApaRecoverySupport PRIVATE apa1112_recovery)
+    target_compile_definitions(ApaRecoverySupport PRIVATE APA_HAS_NATIVE_CLEARANCE_RECOVERY)
+  endif()
+
+  install(TARGETS ApaRecoverySupport LIBRARY DESTINATION lib)
+endif()

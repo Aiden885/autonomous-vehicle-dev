@@ -8,8 +8,7 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "规划包",
-    "level_2": "准备组",
-    "level_3": "快照初始化"
+    "level_2": "准备组"
   },
   "expected_hierarchy": {
     "parent": "PreparePlanningScene",
@@ -17,8 +16,8 @@
   },
   "interface": {
     "traits_name": "InitializeSceneTraits",
-    "header_path": "include/InitializeScene.hpp",
-    "source_path": "src/InitializeScene.cpp",
+    "header_path": "include/mbd/InitializeScene.hpp",
+    "source_path": "src/mbd/InitializeScene.cpp",
     "path_base": "component_root",
     "input": [
       {
@@ -76,7 +75,7 @@
       "description": "Copy the pose and bounded environment into the ready snapshot.",
       "evidence": {
         "kind": "source_contract",
-        "source": "InitializeScene/src/InitializeScene.cpp:18-27"
+        "source": "InitializeScene/src/mbd/InitializeScene.cpp:17-27"
       },
       "input": {
         "feedback": {

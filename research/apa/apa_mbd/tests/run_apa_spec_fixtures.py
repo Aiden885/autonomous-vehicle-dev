@@ -11,7 +11,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from apa_scan import Project, read_json, spec_path
+from apa_scan import Project, include_dirs, read_json, spec_path
 from apa_scan_fixtures import fixture_frames, fixture_values
 
 
@@ -27,6 +27,17 @@ def cpp_value(kind, value):
     return f"apa::{value}"
 
 
+def linked_components(project, modules):
+    # Instantiating a composite also references the vtables of its embedded Sub modules.
+    pending = list(modules)
+    linked = set()
+    for name in pending:
+        if name not in linked:
+            linked.add(name)
+            pending.extend(field.type for field in project.components[name].groups["Sub"].values())
+    return sorted(linked)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", type=Path, required=True, help="already built APA CMake directory")
@@ -38,6 +49,10 @@ def main():
     modules = args.components or list(project.components)
     if project.errors or set(modules) - project.components.keys():
         parser.error("; ".join(project.errors) or "unknown requested component")
+    try:
+        linked = linked_components(project, modules)
+    except KeyError as exc:
+        parser.error(f"missing component required by selected modules: {exc}")
     lines = ["#include <cmath>", "#include <cstdio>",
              *(f'#include "{name}.hpp"' for name in modules),
              "int main() {", "int passed = 0, failed = 0;"]
@@ -87,8 +102,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="apa-spec-fixtures-") as tmp:
         binary = Path(tmp) / "replay"
         command = [compiler, *flags, "-x", "c++", "-",
-                   *(f"-I{path}" for path in sorted(ROOT.glob("*/include"))),
-                   f"-L{lib}", f"-Wl,-rpath,{lib}", *(f"-l{name}" for name in modules), "-o", str(binary)]
+                   *(f"-I{path}" for path in include_dirs(ROOT, "apa")),
+                   f"-L{lib}", f"-Wl,-rpath,{lib}", *(f"-l{name}" for name in linked), "-o", str(binary)]
         subprocess.run(command, input="\n".join(lines), text=True, check=True)
         print(f"Replaying {total} cases from {len(modules)} specs against {build}", flush=True)
         diagnostics = None if args.native_trace else subprocess.DEVNULL

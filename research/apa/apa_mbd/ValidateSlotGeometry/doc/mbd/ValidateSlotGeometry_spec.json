@@ -8,8 +8,7 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "规划包",
-    "level_2": "解析组",
-    "level_3": "车位几何"
+    "level_2": "解析组"
   },
   "expected_hierarchy": {
     "parent": "ResolvePlanningRequest",
@@ -17,8 +16,8 @@
   },
   "interface": {
     "traits_name": "ValidateSlotGeometryTraits",
-    "header_path": "include/ValidateSlotGeometry.hpp",
-    "source_path": "src/ValidateSlotGeometry.cpp",
+    "header_path": "include/mbd/ValidateSlotGeometry.hpp",
+    "source_path": "src/mbd/ValidateSlotGeometry.cpp",
     "path_base": "component_root",
     "input": [
       {
@@ -84,7 +83,7 @@
       "description": "Take measured width and depth, not the requested scalar dimensions.",
       "evidence": {
         "kind": "source_contract",
-        "source": "ValidateSlotGeometry/src/ValidateSlotGeometry.cpp:18-36"
+        "source": "ValidateSlotGeometry/src/mbd/ValidateSlotGeometry.cpp:17-36"
       },
       "input": {
         "task": {
@@ -116,7 +115,7 @@
       "description": "The dimension gate rejects a narrow slot even with sufficient length; not a full quad validation.",
       "evidence": {
         "kind": "source_contract",
-        "source": "ValidateSlotGeometry/src/ValidateSlotGeometry.cpp:18-36"
+        "source": "ValidateSlotGeometry/src/mbd/ValidateSlotGeometry.cpp:17-36"
       },
       "input": {
         "task": {

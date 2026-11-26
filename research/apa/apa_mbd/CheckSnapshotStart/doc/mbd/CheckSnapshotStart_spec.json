@@ -8,8 +8,7 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "规划包",
-    "level_2": "准备组",
-    "level_3": "起点安全检查"
+    "level_2": "准备组"
   },
   "expected_hierarchy": {
     "parent": "PreparePlanningScene",
@@ -17,8 +16,8 @@
   },
   "interface": {
     "traits_name": "CheckSnapshotStartTraits",
-    "header_path": "include/CheckSnapshotStart.hpp",
-    "source_path": "src/CheckSnapshotStart.cpp",
+    "header_path": "include/mbd/CheckSnapshotStart.hpp",
+    "source_path": "src/mbd/CheckSnapshotStart.cpp",
     "path_base": "component_root",
     "input": [
       {
@@ -84,7 +83,7 @@
       "description": "A point 1 m from the start yields 0.05 m clearance under this leaf's half-width rule and is rejected.",
       "evidence": {
         "kind": "source_contract",
-        "source": "CheckSnapshotStart/src/CheckSnapshotStart.cpp:18-48"
+        "source": "CheckSnapshotStart/src/mbd/CheckSnapshotStart.cpp:17-48"
       },
       "input": {
         "snapshotFeedback": {

@@ -8,8 +8,7 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "规划包",
-    "level_2": "准备组",
-    "level_3": "场景准备流水线"
+    "level_2": "准备组"
   },
   "expected_hierarchy": {
     "parent": "ApaPlanning",
@@ -17,8 +16,8 @@
   },
   "interface": {
     "traits_name": "PreparePlanningSceneTraits",
-    "header_path": "include/PreparePlanningScene.hpp",
-    "source_path": "src/PreparePlanningScene.cpp",
+    "header_path": "include/mbd/PreparePlanningScene.hpp",
+    "source_path": "src/mbd/PreparePlanningScene.cpp",
     "path_base": "component_root",
     "model_path": "models/PreparePlanningScene.json",
     "input": [
@@ -74,16 +73,16 @@
         "instance_name": "initScene",
         "class_name": "InitializeScene",
         "type": "LeafElement",
-        "header_path": "../InitializeScene/include/InitializeScene.hpp",
-        "source_path": "../InitializeScene/src/InitializeScene.cpp",
+        "header_path": "../InitializeScene/include/mbd/InitializeScene.hpp",
+        "source_path": "../InitializeScene/src/mbd/InitializeScene.cpp",
         "description": "场景快照初始化元件"
       },
       {
         "instance_name": "checkStart",
         "class_name": "CheckSnapshotStart",
         "type": "LeafElement",
-        "header_path": "../CheckSnapshotStart/include/CheckSnapshotStart.hpp",
-        "source_path": "../CheckSnapshotStart/src/CheckSnapshotStart.cpp",
+        "header_path": "../CheckSnapshotStart/include/mbd/CheckSnapshotStart.hpp",
+        "source_path": "../CheckSnapshotStart/src/mbd/CheckSnapshotStart.cpp",
         "description": "快照起点安全性检查元件"
       }
     ]
@@ -94,7 +93,7 @@
       "description": "A valid snapshot with insufficient start clearance is not ready for planning.",
       "evidence": {
         "kind": "source_contract",
-        "source": "PreparePlanningScene/src/PreparePlanningScene.cpp:17-36"
+        "source": "PreparePlanningScene/src/mbd/PreparePlanningScene.cpp:16-36"
       },
       "input": {
         "feedback": {

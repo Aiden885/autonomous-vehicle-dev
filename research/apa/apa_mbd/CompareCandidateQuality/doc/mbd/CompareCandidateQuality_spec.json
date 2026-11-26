@@ -8,8 +8,7 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "规划包",
-    "level_2": "筛选组",
-    "level_3": "质量比选"
+    "level_2": "筛选组"
   },
   "expected_hierarchy": {
     "parent": "EvaluateCandidates",
@@ -17,8 +16,8 @@
   },
   "interface": {
     "traits_name": "CompareCandidateQualityTraits",
-    "header_path": "include/CompareCandidateQuality.hpp",
-    "source_path": "src/CompareCandidateQuality.cpp",
+    "header_path": "include/mbd/CompareCandidateQuality.hpp",
+    "source_path": "src/mbd/CompareCandidateQuality.cpp",
     "path_base": "component_root",
     "input": [
       {
@@ -105,7 +104,7 @@
       "description": "A 4 m, two-segment path at 0.25 m clearance costs 4 + 6 + 5.",
       "evidence": {
         "kind": "source_contract",
-        "source": "CompareCandidateQuality/src/CompareCandidateQuality.cpp:24-46"
+        "source": "CompareCandidateQuality/src/mbd/CompareCandidateQuality.cpp:16-46"
       },
       "input": {
         "candidatePath": {
@@ -133,7 +132,7 @@
       "description": "A low cost must not override an upstream collision error.",
       "evidence": {
         "kind": "source_contract",
-        "source": "CompareCandidateQuality/src/CompareCandidateQuality.cpp:24-46"
+        "source": "CompareCandidateQuality/src/mbd/CompareCandidateQuality.cpp:16-46"
       },
       "input": {
         "candidatePath": {

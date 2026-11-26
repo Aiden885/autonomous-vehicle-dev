@@ -8,8 +8,7 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "路径规划",
-    "level_2": "候选生成",
-    "level_3": "平行泊入"
+    "level_2": "候选生成"
   },
   "expected_hierarchy": {
     "parent": "GenerateGeometry",
@@ -17,8 +16,8 @@
   },
   "interface": {
     "traits_name": "ParallelParkingTraits",
-    "header_path": "include/ParallelParking.hpp",
-    "source_path": "src/ParallelParking.cpp",
+    "header_path": "include/mbd/ParallelParking.hpp",
+    "source_path": "src/mbd/ParallelParking.cpp",
     "path_base": "component_root",
     "input": [
       {
@@ -69,7 +68,7 @@
       "description": "Run this leaf directly with the slot-kind input from the candidate-stage regression.",
       "evidence": {
         "kind": "source_contract",
-        "source": "ParallelParking/src/ParallelParking.cpp:6-10"
+        "source": "ParallelParking/src/mbd/ParallelParking.cpp:16-22"
       },
       "input": {
         "request": {

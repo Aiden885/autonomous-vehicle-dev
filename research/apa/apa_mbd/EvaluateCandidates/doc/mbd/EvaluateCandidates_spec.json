@@ -8,8 +8,7 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "规划包",
-    "level_2": "筛选组",
-    "level_3": "安全门与筛选流水线"
+    "level_2": "筛选组"
   },
   "expected_hierarchy": {
     "parent": "ApaPlanning",
@@ -17,8 +16,8 @@
   },
   "interface": {
     "traits_name": "EvaluateCandidatesTraits",
-    "header_path": "include/EvaluateCandidates.hpp",
-    "source_path": "src/EvaluateCandidates.cpp",
+    "header_path": "include/mbd/EvaluateCandidates.hpp",
+    "source_path": "src/mbd/EvaluateCandidates.cpp",
     "path_base": "component_root",
     "model_path": "models/EvaluateCandidates.json",
     "input": [
@@ -67,24 +66,24 @@
         "instance_name": "structureCheck",
         "class_name": "CheckPathStructure",
         "type": "LeafElement",
-        "header_path": "../CheckPathStructure/include/CheckPathStructure.hpp",
-        "source_path": "../CheckPathStructure/src/CheckPathStructure.cpp",
+        "header_path": "../CheckPathStructure/include/mbd/CheckPathStructure.hpp",
+        "source_path": "../CheckPathStructure/src/mbd/CheckPathStructure.cpp",
         "description": "路径结构完整性检查元件"
       },
       {
         "instance_name": "sweepCheck",
         "class_name": "CheckCandidateSweep",
         "type": "LeafElement",
-        "header_path": "../CheckCandidateSweep/include/CheckCandidateSweep.hpp",
-        "source_path": "../CheckCandidateSweep/src/CheckCandidateSweep.cpp",
+        "header_path": "../CheckCandidateSweep/include/mbd/CheckCandidateSweep.hpp",
+        "source_path": "../CheckCandidateSweep/src/mbd/CheckCandidateSweep.cpp",
         "description": "候选多边形碰撞扫掠元件"
       },
       {
         "instance_name": "qualityCompare",
         "class_name": "CompareCandidateQuality",
         "type": "LeafElement",
-        "header_path": "../CompareCandidateQuality/include/CompareCandidateQuality.hpp",
-        "source_path": "../CompareCandidateQuality/src/CompareCandidateQuality.cpp",
+        "header_path": "../CompareCandidateQuality/include/mbd/CompareCandidateQuality.hpp",
+        "source_path": "../CompareCandidateQuality/src/mbd/CompareCandidateQuality.cpp",
         "description": "候选路径质量比选元件"
       }
     ]
@@ -95,7 +94,7 @@
       "description": "The collision gate wins even though structure and nominal cost are acceptable.",
       "evidence": {
         "kind": "source_contract",
-        "source": "EvaluateCandidates/src/EvaluateCandidates.cpp:17-39"
+        "source": "EvaluateCandidates/src/mbd/EvaluateCandidates.cpp:16-39"
       },
       "input": {
         "candidatePath": {

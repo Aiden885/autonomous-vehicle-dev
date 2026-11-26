@@ -8,8 +8,7 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "规划包",
-    "level_2": "结果组",
-    "level_3": "结果装配"
+    "level_2": "结果组"
   },
   "expected_hierarchy": {
     "parent": "ApaPlanning",
@@ -17,8 +16,8 @@
   },
   "interface": {
     "traits_name": "BuildPlanResultTraits",
-    "header_path": "include/BuildPlanResult.hpp",
-    "source_path": "src/BuildPlanResult.cpp",
+    "header_path": "include/mbd/BuildPlanResult.hpp",
+    "source_path": "src/mbd/BuildPlanResult.cpp",
     "path_base": "component_root",
     "input": [
       {
@@ -90,7 +89,7 @@
       "description": "Apply a 90-degree goal-frame transform and report the winning search source.",
       "evidence": {
         "kind": "source_contract",
-        "source": "BuildPlanResult/src/BuildPlanResult.cpp:19-61"
+        "source": "BuildPlanResult/src/mbd/BuildPlanResult.cpp:18-63"
       },
       "input": {
         "localPath": {
@@ -146,7 +145,7 @@
       "description": "The failure result carries native diagnostics but must not publish the input samples.",
       "evidence": {
         "kind": "source_contract",
-        "source": "BuildPlanResult/src/BuildPlanResult.cpp:19-29"
+        "source": "BuildPlanResult/src/mbd/BuildPlanResult.cpp:18-63"
       },
       "input": {
         "localPath": {

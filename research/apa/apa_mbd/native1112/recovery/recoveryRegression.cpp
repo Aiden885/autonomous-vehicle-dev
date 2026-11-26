@@ -1,4 +1,5 @@
 #include "ClearanceRecoveryPlan.hpp"
+#include "ApaRecoverySupport.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -103,6 +104,16 @@ void accept(Plan& plan, const Plan::Input& input, Plan::Output& output, bool joi
       path.targetSpeed[end - 1] > 0.15, "signed intervals and uncapped continuation", output.errorCode);
 }
 
+bool revalidate(const Plan& plan, const Plan::Input& frozen,
+    const apa::VehicleFeedbackData& latestFeedback,
+    const apa::EnvironmentObstacleData& latestEnvironment, const apa::ParkingPathData& path) {
+  const auto& p = plan.getParam();
+  return apa::recovery_support::revalidateRecovery(
+      {frozen.decisionContext, frozen.feedback, frozen.task, frozen.environment},
+      latestFeedback, latestEnvironment,
+      {p.prefixLength, p.recoverySpeed, p.maxRecoveryTimeout}, path);
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -124,23 +135,23 @@ int main(int argc, char** argv) {
   latest.feedback.native.frameId++;
   latest.feedback.timestamp += 0.02;
   latest.environment.liveScene.version++;
-  check(plan.revalidate(joined, latest.feedback, latest.environment, path),
+  check(revalidate(plan, joined, latest.feedback, latest.environment, path),
       "latest frame with unchanged frozen allowances", 0);
   auto changed = latest;
   for (auto& x : changed.environment.liveScene.obstacles[0].vertexX) x -= 0.005;
-  check(!plan.revalidate(joined, changed.feedback, changed.environment, path),
+  check(!revalidate(plan, joined, changed.feedback, changed.environment, path),
       "shifted geometry cannot acquire a new recovery allowance", 0);
   changed = latest;
   addBox(changed, originX + 6.0);
-  check(!plan.revalidate(joined, changed.feedback, changed.environment, path),
+  check(!revalidate(plan, joined, changed.feedback, changed.environment, path),
       "latest obstruction rejects the continuation", 0);
   changed = latest;
   changed.feedback.native.stopEventId++;
-  check(!plan.revalidate(joined, changed.feedback, changed.environment, path),
+  check(!revalidate(plan, joined, changed.feedback, changed.environment, path),
       "stop event changes invalidate the frozen plan", 0);
   changed = joined;
   changed.environment.liveScene.obstacleCount = 0;
-  check(!plan.revalidate(joined, changed.feedback, changed.environment, path),
+  check(!revalidate(plan, joined, changed.feedback, changed.environment, path),
       "geometry cannot be rewritten on the same frame", 0);
 
   auto virtualStart = input;

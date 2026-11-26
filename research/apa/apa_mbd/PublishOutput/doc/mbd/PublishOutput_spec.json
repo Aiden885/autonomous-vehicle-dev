@@ -8,13 +8,12 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "接口包",
-    "level_2": "输出组",
-    "level_3": "协议发布"
+    "level_2": "输出组"
   },
   "interface": {
     "traits_name": "PublishOutputTraits",
-    "header_path": "include/PublishOutput.hpp",
-    "source_path": "src/PublishOutput.cpp",
+    "header_path": "include/mbd/PublishOutput.hpp",
+    "source_path": "src/mbd/PublishOutput.cpp",
     "path_base": "component_root",
     "input": [
       {
@@ -109,6 +108,13 @@
         "unit": "-",
         "description": "发布报文有效标志",
         "default": false
+      },
+      {
+        "name": "systemActive",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "系统使能活跃标志",
+        "default": false
       }
     ],
     "param": [
@@ -148,7 +154,7 @@
       "description": "Input error takes precedence over control and decision errors and deactivates the report.",
       "evidence": {
         "kind": "source_contract",
-        "source": "PublishOutput/src/PublishOutput.cpp:56-86"
+        "source": "PublishOutput/src/mbd/PublishOutput.cpp:18-84"
       },
       "input": {
         "decisionContext": {
@@ -166,6 +172,7 @@
       },
       "output": {
         "publishValid": true,
+        "systemActive": false,
         "report": {
           "systemState": 2,
           "errorCode": 4,
@@ -225,6 +232,7 @@
       },
       "output": {
         "publishValid": true,
+        "systemActive": true,
         "report": {
           "active": true,
           "errorCode": 0,

@@ -8,8 +8,7 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "规划包",
-    "level_2": "解析组",
-    "level_3": "目标约束"
+    "level_2": "解析组"
   },
   "expected_hierarchy": {
     "parent": "ResolvePlanningRequest",
@@ -17,8 +16,8 @@
   },
   "interface": {
     "traits_name": "BuildTargetConstraintsTraits",
-    "header_path": "include/BuildTargetConstraints.hpp",
-    "source_path": "src/BuildTargetConstraints.cpp",
+    "header_path": "include/mbd/BuildTargetConstraints.hpp",
+    "source_path": "src/mbd/BuildTargetConstraints.cpp",
     "path_base": "component_root",
     "input": [
       {
@@ -133,7 +132,7 @@
       "description": "Apply the default turning radius and preserve the supplied target-frame geometry.",
       "evidence": {
         "kind": "source_contract",
-        "source": "BuildTargetConstraints/src/BuildTargetConstraints.cpp:17-25"
+        "source": "BuildTargetConstraints/src/mbd/BuildTargetConstraints.cpp:16-25"
       },
       "input": {
         "task": {

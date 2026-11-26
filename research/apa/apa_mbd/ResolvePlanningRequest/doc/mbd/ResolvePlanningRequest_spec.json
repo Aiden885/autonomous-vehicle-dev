@@ -8,8 +8,7 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "规划包",
-    "level_2": "解析组",
-    "level_3": "请求解析流水线"
+    "level_2": "解析组"
   },
   "expected_hierarchy": {
     "parent": "ApaPlanning",
@@ -17,8 +16,8 @@
   },
   "interface": {
     "traits_name": "ResolvePlanningRequestTraits",
-    "header_path": "include/ResolvePlanningRequest.hpp",
-    "source_path": "src/ResolvePlanningRequest.cpp",
+    "header_path": "include/mbd/ResolvePlanningRequest.hpp",
+    "source_path": "src/mbd/ResolvePlanningRequest.cpp",
     "path_base": "component_root",
     "model_path": "models/ResolvePlanningRequest.json",
     "input": [
@@ -116,24 +115,24 @@
         "instance_name": "valSlot",
         "class_name": "ValidateSlotGeometry",
         "type": "LeafElement",
-        "header_path": "../ValidateSlotGeometry/include/ValidateSlotGeometry.hpp",
-        "source_path": "../ValidateSlotGeometry/src/ValidateSlotGeometry.cpp",
+        "header_path": "../ValidateSlotGeometry/include/mbd/ValidateSlotGeometry.hpp",
+        "source_path": "../ValidateSlotGeometry/src/mbd/ValidateSlotGeometry.cpp",
         "description": "车位几何参数校验元件"
       },
       {
         "instance_name": "normFrame",
         "class_name": "NormalizePlanningFrame",
         "type": "LeafElement",
-        "header_path": "../NormalizePlanningFrame/include/NormalizePlanningFrame.hpp",
-        "source_path": "../NormalizePlanningFrame/src/NormalizePlanningFrame.cpp",
+        "header_path": "../NormalizePlanningFrame/include/mbd/NormalizePlanningFrame.hpp",
+        "source_path": "../NormalizePlanningFrame/src/mbd/NormalizePlanningFrame.cpp",
         "description": "规划坐标归一化转换元件"
       },
       {
         "instance_name": "buildConstraints",
         "class_name": "BuildTargetConstraints",
         "type": "LeafElement",
-        "header_path": "../BuildTargetConstraints/include/BuildTargetConstraints.hpp",
-        "source_path": "../BuildTargetConstraints/src/BuildTargetConstraints.cpp",
+        "header_path": "../BuildTargetConstraints/include/mbd/BuildTargetConstraints.hpp",
+        "source_path": "../BuildTargetConstraints/src/mbd/BuildTargetConstraints.cpp",
         "description": "目标约束边界构建元件"
       }
     ]
@@ -144,7 +143,7 @@
       "description": "Resolve the measured slot and forward the calibrated request in the goal frame.",
       "evidence": {
         "kind": "source_contract",
-        "source": "ResolvePlanningRequest/src/ResolvePlanningRequest.cpp:17-52"
+        "source": "ResolvePlanningRequest/src/mbd/ResolvePlanningRequest.cpp:16-52"
       },
       "input": {
         "feedback": {

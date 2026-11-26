@@ -8,8 +8,7 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "规划包",
-    "level_2": "候选生成组",
-    "level_3": "候选生成流水线"
+    "level_2": "候选生成组"
   },
   "expected_hierarchy": {
     "parent": "ApaPlanning",
@@ -17,8 +16,8 @@
   },
   "interface": {
     "traits_name": "GenerateCandidatesTraits",
-    "header_path": "include/GenerateCandidates.hpp",
-    "source_path": "src/GenerateCandidates.cpp",
+    "header_path": "include/mbd/GenerateCandidates.hpp",
+    "source_path": "src/mbd/GenerateCandidates.cpp",
     "path_base": "component_root",
     "model_path": "models/GenerateCandidates.json",
     "input": [
@@ -95,24 +94,24 @@
         "instance_name": "geometryGen",
         "class_name": "GenerateGeometry",
         "type": "CompositeComponent",
-        "header_path": "../GenerateGeometry/include/GenerateGeometry.hpp",
-        "source_path": "../GenerateGeometry/src/GenerateGeometry.cpp",
+        "header_path": "../GenerateGeometry/include/mbd/GenerateGeometry.hpp",
+        "source_path": "../GenerateGeometry/src/mbd/GenerateGeometry.cpp",
         "description": "几何路径生成组合组件"
       },
       {
         "instance_name": "routeSearch",
         "class_name": "SearchParkingRoute",
         "type": "LeafElement",
-        "header_path": "../SearchParkingRoute/include/SearchParkingRoute.hpp",
-        "source_path": "../SearchParkingRoute/src/SearchParkingRoute.cpp",
+        "header_path": "../SearchParkingRoute/include/mbd/SearchParkingRoute.hpp",
+        "source_path": "../SearchParkingRoute/src/mbd/SearchParkingRoute.cpp",
         "description": "搜索泊车路线"
       },
       {
         "instance_name": "parkingExit",
         "class_name": "ParkingExit",
         "type": "LeafElement",
-        "header_path": "../ParkingExit/include/ParkingExit.hpp",
-        "source_path": "../ParkingExit/src/ParkingExit.cpp",
+        "header_path": "../ParkingExit/include/mbd/ParkingExit.hpp",
+        "source_path": "../ParkingExit/src/mbd/ParkingExit.cpp",
         "description": "泊出规划"
       }
     ]
@@ -356,6 +355,29 @@
           "path": {
             "count": 0
           }
+        }
+      }
+    },
+    {
+      "id": "invalid_parking_action_sets_invalid_slot",
+      "description": "When enabled with an unknown parkingAction, GenerateCandidates delegates fallback handling to GenerateGeometry/DiscretizeParkingPath and reports invalidSlot with errorCode 11.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "GenerateCandidates/src/mbd/GenerateCandidates.cpp:16-56"
+      },
+      "input": {
+        "enabled": true,
+        "parkingAction": 99,
+        "slotKind": 1
+      },
+      "output": {
+        "errorCode": 11,
+        "result": {
+          "invalidSlot": true,
+          "searchAttempted": false
+        },
+        "candidatePath": {
+          "planOk": false
         }
       }
     }

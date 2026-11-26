@@ -8,8 +8,7 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "路径规划",
-    "level_2": "候选生成",
-    "level_3": "路径装配"
+    "level_2": "候选生成"
   },
   "expected_hierarchy": {
     "parent": "GenerateGeometry",
@@ -17,8 +16,8 @@
   },
   "interface": {
     "traits_name": "DiscretizeParkingPathTraits",
-    "header_path": "include/DiscretizeParkingPath.hpp",
-    "source_path": "src/DiscretizeParkingPath.cpp",
+    "header_path": "include/mbd/DiscretizeParkingPath.hpp",
+    "source_path": "src/mbd/DiscretizeParkingPath.cpp",
     "path_base": "component_root",
     "input": [
       {
@@ -34,9 +33,23 @@
         "unit": "-",
         "description": "路径所属泊车任务",
         "cpp_initializer": "{}"
+      },
+      {
+        "name": "fallbackInvalidSlot",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "未命中有效分支时标记非法车位或动作",
+        "default": false
       }
     ],
     "output": [
+      {
+        "name": "resolvedResult",
+        "type": "NativeParkingResult",
+        "unit": "-",
+        "description": "应用兜底非法标志后的原生结果",
+        "cpp_initializer": "{}"
+      },
       {
         "name": "discretePath",
         "type": "ParkingPathData",
@@ -83,7 +96,7 @@
       "description": "Negative outgoing odometry selects Reverse, and the terminal sample remains in Reverse with zero target speed.",
       "evidence": {
         "kind": "source_contract",
-        "source": "DiscretizeParkingPath/src/DiscretizeParkingPath.cpp:6-9"
+        "source": "DiscretizeParkingPath/src/mbd/DiscretizeParkingPath.cpp:17-28"
       },
       "input": {
         "task": {
@@ -132,6 +145,25 @@
           ],
           "segmentCount": 1,
           "totalLength": 0.5
+        }
+      }
+    },
+    {
+      "id": "fallback_invalid_slot_sets_error_11",
+      "description": "Setting fallbackInvalidSlot marks resolvedResult.invalidSlot and emits errorCode 11.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "DiscretizeParkingPath/src/mbd/DiscretizeParkingPath.cpp:17-28"
+      },
+      "input": {
+        "fallbackInvalidSlot": true
+      },
+      "output": {
+        "discretizationSuccess": false,
+        "invalidSlot": true,
+        "errorCode": 11,
+        "resolvedResult": {
+          "invalidSlot": true
         }
       }
     }

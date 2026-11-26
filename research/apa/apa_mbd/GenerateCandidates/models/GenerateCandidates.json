@@ -61,8 +61,8 @@
         "request": "input.request",
         "task": "input.task",
         "environment": "input.environment",
-        "enabled": "input.enabled && input.parkingAction == 1",
-        "slotKind": "input.slotKind"
+        "enabled": "input.enabled && input.parkingAction != 2",
+        "slotKind": "input.enabled && input.parkingAction == 1 ? input.slotKind : 0"
       }
     },
     {
@@ -78,9 +78,9 @@
     }
   ],
   "outputs": {
-    "result": "input.enabled && input.parkingAction == 2 ? parkingExitOut.result : (input.enabled && input.parkingAction == 1 ? ((!geometryGenOut.generationSuccess && !geometryGenOut.invalidSlot && geometryGenOut.gateFault != 64) ? routeSearchOut.result : geometryGenOut.result) : NativeParkingResult{.invalidSlot = input.enabled})",
-    "candidatePath": "input.enabled && input.parkingAction == 2 ? parkingExitOut.candidatePath : (input.enabled && input.parkingAction == 1 ? ((!geometryGenOut.generationSuccess && !geometryGenOut.invalidSlot && geometryGenOut.gateFault != 64) ? routeSearchOut.candidatePath : geometryGenOut.geometricPath) : ParkingPathData{})",
-    "errorCode": "!input.enabled ? 0 : (input.parkingAction == 2 ? parkingExitOut.errorCode : (input.parkingAction == 1 ? (!geometryGenOut.generationSuccess && !geometryGenOut.invalidSlot && geometryGenOut.gateFault != 64 ? routeSearchOut.errorCode : geometryGenOut.errorCode) : 11))"
+    "result": "input.enabled && input.parkingAction == 2 ? parkingExitOut.result : (input.enabled && input.parkingAction == 1 && !geometryGenOut.generationSuccess && !geometryGenOut.invalidSlot && geometryGenOut.gateFault != 64 ? routeSearchOut.result : geometryGenOut.result)",
+    "candidatePath": "input.enabled && input.parkingAction == 2 ? parkingExitOut.candidatePath : (input.enabled && input.parkingAction == 1 && !geometryGenOut.generationSuccess && !geometryGenOut.invalidSlot && geometryGenOut.gateFault != 64 ? routeSearchOut.candidatePath : geometryGenOut.geometricPath)",
+    "errorCode": "input.enabled ? (input.parkingAction == 2 ? parkingExitOut.errorCode : (input.parkingAction == 1 && !geometryGenOut.generationSuccess && !geometryGenOut.invalidSlot && geometryGenOut.gateFault != 64 ? routeSearchOut.errorCode : geometryGenOut.errorCode)) : 0"
   },
   "parameter_bindings": {}
 }

@@ -13,6 +13,7 @@ from apa_scan_fixtures import fixture_frames, fixture_values
 
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[1]
+CATEGORY_LEVELS = {"apa": range(3), "qing": range(4)}
 # Exact direct children from the 20261120 checklist, sections II.1 and II.2.
 APA_CHILDREN = {
     "ApaSystem": ("ValidateInput", "ApaDecision", "ApaPlanning", "ApaControl", "PublishOutput"),
@@ -47,6 +48,20 @@ def model_path(root, name):
     return root / name / "models" / f"{name}.json"
 
 
+def component_paths(name, profile):
+    mbd = "mbd/" if profile == "apa" else ""
+    return {"header_path": f"include/{mbd}{name}.hpp",
+            "source_path": f"src/{mbd}{name}.cpp"}
+
+
+def include_dirs(root, profile):
+    if profile == "qing":
+        directories = sorted(root.glob("*/include"))
+    else:
+        directories = (*sorted(root.glob("*/include/mbd")), root / "lib" / "include")
+    return [path for path in directories if path.is_dir()]
+
+
 def architecture(component):
     return "CompositeComponent" if component.is_block else "Element"
 
@@ -62,7 +77,13 @@ class Project:
         self.errors = []
         self.model_count = 0
         self.spec_count = 0
-        self.includes = {path.name for path in root.glob("*/include/*.hpp")}
+        self.levels = CATEGORY_LEVELS[profile]
+        self.includes = {
+            path.relative_to(directory).as_posix()
+            for directory in include_dirs(root, profile)
+            for path in directory.rglob("*")
+            if path.suffix in {".h", ".hpp"} and path.is_file()
+        }
         for name in ("lib/include/ApaTypes.hpp", "lib/include/ApaNativePlanningTypes.hpp",
                      "lib/include/ApaPlanningDiagnostics.hpp"):
             path = root / name
@@ -71,8 +92,9 @@ class Project:
                     read_payloads(path, self.types, self.symbols)
                 except (OSError, ValueError) as exc:
                     self.error(name, str(exc))
-        for path in sorted(root.glob("*/include/*.hpp")):
-            if path.stem != path.parent.parent.name:
+        header_pattern = component_paths("*", profile)["header_path"]
+        for path in sorted(root.glob(f"*/{header_pattern}")):
+            if path.relative_to(root).parts[0] != path.stem or path.stem == "lib":
                 continue
             try:
                 component = read_component(path)
@@ -106,13 +128,22 @@ class Project:
         for name in sorted(set(actual) - set(expected)):
             self.error(where, f"unknown {noun} {name!r}")
 
+    def check_tags(self):
+        required = {f"tag_level{i}" for i in self.levels}
+        for name, component in self.components.items():
+            where = f"{name}/" + component_paths(name, self.profile)["header_path"]
+            for tag in sorted(required):
+                if not component.tags.get(tag):
+                    self.error(where, f"missing @{tag}")
+            if self.profile == "apa":
+                for tag in sorted(set(component.tags) - required):
+                    if re.fullmatch(r"tag_level\d+", tag):
+                        self.error(where, f"unexpected @{tag}; APA uses levels 0 through 2")
+
     def hierarchy(self):
         if self.layout:
             self.compare_keys(self.components, self.layout, "11/20 hierarchy", "component")
         for name, component in self.components.items():
-            for i in range(4):
-                if not component.tags.get(f"tag_level{i}"):
-                    self.error(f"{name}/include/{name}.hpp", f"missing @tag_level{i}")
             actual = Counter(port.type for port in component.groups["Sub"].values())
             if bool(actual) != component.is_block:
                 self.error(f"{name} Sub", "@type and presence of child instances disagree")
@@ -285,9 +316,9 @@ class Project:
     def make_spec(self, component):
         name = component.name
         tags = component.tags
-        categories = {f"level_{i}": tags.get(f"tag_level{i}") for i in range(4)}
-        interface = {"traits_name": f"{name}Traits", "header_path": f"include/{name}.hpp",
-                     "source_path": f"src/{name}.cpp", "path_base": "component_root"}
+        categories = {f"level_{i}": tags.get(f"tag_level{i}") for i in self.levels}
+        interface = {"traits_name": f"{name}Traits", **component_paths(name, self.profile),
+                     "path_base": "component_root"}
         if component.is_block:
             interface["model_path"] = f"models/{name}.json"
         for group in GROUPS[:-1]:
@@ -298,8 +329,7 @@ class Project:
             interface["sub_modules"].append({
                 "instance_name": field.name, "class_name": child.name,
                 "type": "CompositeComponent" if child.is_block else "LeafElement",
-                "header_path": f"../{child.name}/include/{child.name}.hpp",
-                "source_path": f"../{child.name}/src/{child.name}.cpp",
+                **self.child_paths(child.name),
                 "description": child.tags["cn_name"],
             })
         spec = {"project_name": "APA_MBD" if self.profile == "apa" else "QingMbdExample_1112",
@@ -309,6 +339,9 @@ class Project:
             spec["expected_hierarchy"] = self.layout[name]
         spec.update(interface=interface, test_cases=[])
         return spec
+
+    def child_paths(self, name):
+        return {key: f"../{name}/{path}" for key, path in component_paths(name, self.profile).items()}
 
     def check_spec(self, component, path):
         self.spec_count += 1
@@ -324,17 +357,21 @@ class Project:
         if raw.get("architecture_type") not in tuple(allowed):
             self.error(where, f"architecture_type must be one of {', '.join(sorted(allowed))}")
         category = self.mapping(raw.get("category"), f"{where}.category")
-        for i in range(4):
-            value = category.get(f"level_{i}")
+        required = {f"level_{i}" for i in self.levels}
+        for key in sorted(required):
+            value = category.get(key)
             if not isinstance(value, str) or not value.strip():
-                self.error(f"{where}.category.level_{i}", "missing category label")
+                self.error(f"{where}.category.{key}", "missing category label")
+        if self.profile == "apa":
+            for key in sorted(set(category) - required):
+                if re.fullmatch(r"level_\d+", key):
+                    self.error(f"{where}.category.{key}", "unexpected category level")
         if "expected_hierarchy" in raw and component.name in self.layout:
             if raw["expected_hierarchy"] != self.layout[component.name]:
                 self.error(f"{where}.expected_hierarchy", "differs from 11/20 hierarchy")
         interface = self.mapping(raw.get("interface"), f"{where}.interface")
         name = component.name
-        expected_paths = {"traits_name": f"{name}Traits", "header_path": f"include/{name}.hpp",
-                          "source_path": f"src/{name}.cpp"}
+        expected_paths = {"traits_name": f"{name}Traits", **component_paths(name, self.profile)}
         if component.is_block:
             expected_paths["model_path"] = f"models/{name}.json"
         for key, value in expected_paths.items():
@@ -371,7 +408,8 @@ class Project:
         if evidence.get("kind") not in ("existing_regression", "source_contract"):
             self.error(f"{where}.evidence", "expected existing_regression or source_contract")
         source = evidence.get("source")
-        match = re.fullmatch(r"([^:]+\.(?:cpp|hpp)):(\d+)(?:-(\d+))?", source) if isinstance(source, str) else None
+        match = (re.fullmatch(r"([^:]+\.(?:c|cc|cpp|h|hpp)):(\d+)(?:-(\d+))?", source)
+                 if isinstance(source, str) else None)
         if match is None:
             self.error(f"{where}.evidence", "expected relative source path and line(s)")
         else:
@@ -405,6 +443,10 @@ class Project:
                 kind = f"{component.name}Traits::{kind}"
             if kind != declared.type:
                 self.error(location, f"{name!r} expected {declared.type}, got {kind}")
+            if group == "Sub" and self.profile == "apa":
+                for path_key, path in self.child_paths(declared.type).items():
+                    if field.get(path_key) != path:
+                        self.error(f"{location}.{name}.{path_key}", f"expected {path!r}")
             if group in {"Input", "Output", "Param"}:
                 description = field.get("description")
                 if not isinstance(description, str) or not description.strip():
@@ -420,6 +462,7 @@ class Project:
                     self.error(location, f"initializer for {name!r} differs from the header")
 
     def check(self):
+        self.check_tags()
         self.hierarchy()
         for name, component in self.components.items():
             model = model_path(self.root, name)
@@ -443,6 +486,8 @@ class Project:
 
     def generate(self, write, refresh):
         created = refreshed = 0
+        if self.profile == "apa":
+            self.check_tags()
         for name in sorted(refresh - self.components.keys()):
             self.error("generate-specs", f"unknown --refresh component {name!r}")
         if self.errors:

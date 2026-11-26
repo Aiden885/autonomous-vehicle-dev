@@ -5,12 +5,12 @@ if(NOT TARGET apa::FuncModule)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../lib" "${CMAKE_CURRENT_BINARY_DIR}/_deps/lib")
 endif()
 
-add_library(ApaDecision SHARED src/ApaDecision.cpp)
+add_library(ApaDecision SHARED src/mbd/ApaDecision.cpp)
 add_library(apa::ApaDecision ALIAS ApaDecision)
 target_link_libraries(ApaDecision PUBLIC apa::FuncModule)
 target_compile_features(ApaDecision PUBLIC cxx_std_20)
 target_include_directories(ApaDecision PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/mbd>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/apa>)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

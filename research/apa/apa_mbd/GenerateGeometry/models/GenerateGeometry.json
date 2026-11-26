@@ -102,13 +102,14 @@
       "node": "discretizer",
       "type": "DiscretizeParkingPath",
       "inputs": {
-        "nativeResult": "input.slotKind == 1 ? vtPlannerOut.result : input.slotKind == 2 ? htPlannerOut.result : input.slotKind == 3 ? dthPlannerOut.result : input.slotKind == 4 ? vhPlannerOut.result : NativeParkingResult{.invalidSlot = input.enabled}",
-        "task": "input.task"
+        "nativeResult": "input.enabled && input.slotKind == 1 ? vtPlannerOut.result : input.enabled && input.slotKind == 2 ? htPlannerOut.result : input.enabled && input.slotKind == 3 ? dthPlannerOut.result : vhPlannerOut.result",
+        "task": "input.task",
+        "fallbackInvalidSlot": "input.enabled && !(input.slotKind == 1 || input.slotKind == 2 || input.slotKind == 3 || input.slotKind == 4)"
       }
     }
   ],
   "outputs": {
-    "result": "input.slotKind == 1 ? vtPlannerOut.result : input.slotKind == 2 ? htPlannerOut.result : input.slotKind == 3 ? dthPlannerOut.result : input.slotKind == 4 ? vhPlannerOut.result : NativeParkingResult{.invalidSlot = input.enabled}",
+    "result": "discretizerOut.resolvedResult",
     "geometricPath": "discretizerOut.discretePath",
     "generationSuccess": "discretizerOut.discretizationSuccess",
     "invalidSlot": "discretizerOut.invalidSlot",

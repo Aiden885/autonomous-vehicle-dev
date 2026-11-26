@@ -9,30 +9,19 @@ namespace apa {
 /** @brief Bounded copy of 1112 feedback already carried by the Bridge protocol. */
 struct NativeExecutionFeedbackData {
   Boolean present = false;               ///< Explicitly select the 1112 feedback contract.
-  std::array<char, 65> vehicleProfileId{};
-  std::uint64_t frameId = 0;
+  std::array<char, 65> vehicleProfileId{};  ///< 原版车辆标定配置标识（以 NUL 结尾）
+  std::uint64_t frameId = 0;  ///< 同帧 CARLA 物理反馈编号
   Real motionSpeed = 0.0;                 ///< 3D speed magnitude (m/s).
   Real longitudinalAcceleration = 0.0;    ///< Acceleration on the forward vehicle axis (m/s²).
   Real roadGravityX = 0.0;                 ///< World-frame road gravity (m/s²).
-  Real roadGravityY = 0.0;
+  Real roadGravityY = 0.0;  ///< 世界坐标系 Y 方向的道路重力分量 (m/s^2)
   Real cycleTime = 0.0;                   ///< Measured physics interval (s).
   Real steeringCommand = 0.0;             ///< Last actually applied front wheel command (rad).
   Real maxAbsAcceleration = 0.0;         ///< Positive limit from the verified control calibration (m/s²).
   std::uint64_t recoveryId = 0;           ///< Recovery transaction acknowledged by the Bridge.
   std::uint64_t stopEventId = 0;          ///< Observed stop event, distinct from the recovery token.
-  Boolean stopConfirmed = false;
+  Boolean stopConfirmed = false;  ///< 本次恢复是否已收到对应的停稳确认
   Real stopStandstillDuration = 0.0;      ///< Hold duration of that specific stop event (s).
-
-  Boolean operator==(const NativeExecutionFeedbackData& other) const {
-    return present == other.present && (!present ||
-        (vehicleProfileId == other.vehicleProfileId && frameId == other.frameId &&
-         motionSpeed == other.motionSpeed && longitudinalAcceleration == other.longitudinalAcceleration &&
-         roadGravityX == other.roadGravityX && roadGravityY == other.roadGravityY &&
-         cycleTime == other.cycleTime && steeringCommand == other.steeringCommand &&
-         maxAbsAcceleration == other.maxAbsAcceleration && recoveryId == other.recoveryId &&
-         stopEventId == other.stopEventId && stopConfirmed == other.stopConfirmed &&
-         stopStandstillDuration == other.stopStandstillDuration));
-  }
 };
 
 /** @brief 车辆高频底盘状态反馈数据 */
@@ -48,7 +37,7 @@ struct VehicleFeedbackData {
   Real standstillDuration = 0.0;          ///< 持续静止时间 (s)
   Real timestamp = 0.0;                   ///< 反馈时间戳 (s)
   Boolean valid = false;                  ///< 底盘信号合法性标志
-  NativeExecutionFeedbackData native{};
+  NativeExecutionFeedbackData native{};  ///< 随该物理帧携带的原版执行反馈
 };
 
 /** @brief 目标车位与任务几何数据 */
@@ -85,10 +74,10 @@ struct EnvironmentObstacleData {
   std::array<Real, 128> pointY{};         ///< 障碍点 Y (m)
   Boolean environmentValid = false;       ///< 环境数据合法标志
   Integer virtualLineCount = 0;           ///< Native virtual boundaries, kept separate from hard boundaries.
-  std::array<Real, 64> virtualLineStartX{};
-  std::array<Real, 64> virtualLineStartY{};
-  std::array<Real, 64> virtualLineEndX{};
-  std::array<Real, 64> virtualLineEndY{};
+  std::array<Real, 64> virtualLineStartX{};  ///< 虚拟边界起点 X (m)
+  std::array<Real, 64> virtualLineStartY{};  ///< 虚拟边界起点 Y (m)
+  std::array<Real, 64> virtualLineEndX{};  ///< 虚拟边界终点 X (m)
+  std::array<Real, 64> virtualLineEndY{};  ///< 虚拟边界终点 Y (m)
 
   /** @brief Same-frame world XY obstacle footprints for native online safety. */
   struct LiveObstacle {
@@ -98,16 +87,6 @@ struct EnvironmentObstacleData {
     Real velocityX = 0.0;                 ///< World X velocity (m/s)
     Real velocityY = 0.0;                 ///< World Y velocity (m/s)
     std::array<char, 97> sourceId{};       ///< Original obstacle identity; zero terminated.
-    /** @brief Compares active vertices and velocity for replay validation. */
-    Boolean operator==(const LiveObstacle& other) const {
-      Boolean same = vertexCount == other.vertexCount && vertexCount >= 0 &&
-          vertexCount <= static_cast<Integer>(vertexX.size()) &&
-          velocityX == other.velocityX && velocityY == other.velocityY && sourceId == other.sourceId;
-      for (Integer i = 0; same && i < vertexCount; ++i) {
-        same = vertexX[i] == other.vertexX[i] && vertexY[i] == other.vertexY[i];
-      }
-      return same;
-    }
   };
 
   struct LiveScene {
@@ -115,20 +94,7 @@ struct EnvironmentObstacleData {
     std::uint64_t version = 0;             ///< Strictly increasing on fresh feedback frames within a control session
     Integer obstacleCount = 0;            ///< Number of occupied entries in obstacles (0..64)
     std::array<LiveObstacle, 64> obstacles{}; ///< Excludes ego
-
-    /** @brief Compares the live payload, ignoring inactive entries and absent scenes. */
-    Boolean operator==(const LiveScene& other) const {
-      Boolean same = present == other.present;
-      if (same && present) {
-        same = version == other.version && obstacleCount == other.obstacleCount &&
-            obstacleCount >= 0 && obstacleCount <= static_cast<Integer>(obstacles.size());
-        for (Integer i = 0; same && i < obstacleCount; ++i) {
-          same = obstacles[i] == other.obstacles[i];
-        }
-      }
-      return same;
-    }
-  } liveScene{};
+  } liveScene{};  ///< 该物理帧用于动态安全检查的世界坐标场景
 };
 
 /** @brief 规划轨迹与点列数据 */
@@ -197,8 +163,19 @@ struct PublishReportData {
   ActuatorCommand actuator{};             ///< 最终执行器输出指令
   Boolean active = false;                 ///< APA活跃使能标志
   Integer recoveryState = 0;              ///< Existing recovery phase represented in the typed output.
-  std::uint64_t recoveryId = 0;
-  std::uint64_t pathVersion = 0;
+  std::uint64_t recoveryId = 0;  ///< 当前恢复流程的编号 (0: 未建立)
+  std::uint64_t pathVersion = 0;  ///< 当前任务已接纳路径的版本号
 };
+
+/** @brief Compares two bounded 1112 execution feedback snapshots. */
+Boolean operator==(const NativeExecutionFeedbackData& a, const NativeExecutionFeedbackData& b);
+
+/** @brief Compares active vertices and velocity for replay validation. */
+Boolean operator==(const EnvironmentObstacleData::LiveObstacle& a,
+    const EnvironmentObstacleData::LiveObstacle& b);
+
+/** @brief Compares the live payload, ignoring inactive entries and absent scenes. */
+Boolean operator==(const EnvironmentObstacleData::LiveScene& a,
+    const EnvironmentObstacleData::LiveScene& b);
 
 } // namespace apa

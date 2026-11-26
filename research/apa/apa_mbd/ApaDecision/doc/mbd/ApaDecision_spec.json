@@ -8,13 +8,12 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "决策包",
-    "level_2": "状态机组",
-    "level_3": "任务与恢复"
+    "level_2": "状态机组"
   },
   "interface": {
     "traits_name": "ApaDecisionTraits",
-    "header_path": "include/ApaDecision.hpp",
-    "source_path": "src/ApaDecision.cpp",
+    "header_path": "include/mbd/ApaDecision.hpp",
+    "source_path": "src/mbd/ApaDecision.cpp",
     "path_base": "component_root",
     "input": [
       {
@@ -188,7 +187,7 @@
         "name": "clockInitialized",
         "type": "Boolean",
         "unit": "-",
-        "description": "是否已有时间戳基准",
+        "description": "是否已有供时序校验的物理帧",
         "default": false
       },
       {
@@ -202,49 +201,49 @@
         "name": "latchedError",
         "type": "Integer",
         "unit": "-",
-        "description": "锁存失败原因",
+        "description": "当前任务锁存的决策错误码 (0: 无错误)",
         "default": 0
       },
       {
         "name": "recoveryId",
         "type": "std::uint64_t",
         "unit": "-",
-        "description": "",
+        "description": "当前恢复流程的编号 (0: 未建立)",
         "default": 0
       },
       {
         "name": "pathVersion",
         "type": "std::uint64_t",
         "unit": "-",
-        "description": "",
+        "description": "当前任务已接纳路径的版本号",
         "default": 0
       },
       {
         "name": "recoveryRequestFrame",
         "type": "std::uint64_t",
         "unit": "-",
-        "description": "",
+        "description": "发出恢复停稳请求时的物理帧号",
         "default": 0
       },
       {
         "name": "nextRecoveryAttempt",
         "type": "Real",
-        "unit": "-",
-        "description": "",
+        "unit": "s",
+        "description": "允许下一次重试的仿真时间 (s)",
         "default": 0.0
       },
       {
         "name": "failedRecoveryAttempts",
         "type": "Integer",
         "unit": "-",
-        "description": "",
+        "description": "本次恢复中已失败的规划次数",
         "default": 0
       },
       {
         "name": "cachedOutput",
         "type": "ApaDecisionTraits::Output",
         "unit": "-",
-        "description": "上一有效周期的决策结果",
+        "description": "上次处理的输出，供同帧重放",
         "cpp_initializer": "{}"
       }
     ],
@@ -260,7 +259,7 @@
       "description": "A stopped vehicle with a new valid task requests planning before tracking.",
       "evidence": {
         "kind": "source_contract",
-        "source": "ApaDecision/src/ApaDecision.cpp:21-54"
+        "source": "ApaDecision/src/mbd/ApaDecision.cpp:44-63"
       },
       "input": {
         "feedback": {

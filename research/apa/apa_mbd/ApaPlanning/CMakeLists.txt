@@ -25,7 +25,7 @@ if(NOT TARGET apa::GenerateCandidates)
                    "${CMAKE_CURRENT_BINARY_DIR}/_deps/GenerateCandidates")
 endif()
 
-add_library(ApaPlanning SHARED src/ApaPlanning.cpp)
+add_library(ApaPlanning SHARED src/mbd/ApaPlanning.cpp)
 add_library(apa::ApaPlanning ALIAS ApaPlanning)
 target_link_libraries(ApaPlanning PUBLIC
   apa::FuncModule
@@ -37,7 +37,7 @@ target_link_libraries(ApaPlanning PUBLIC
   apa::GenerateCandidates)
 target_compile_features(ApaPlanning PUBLIC cxx_std_20)
 target_include_directories(ApaPlanning PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/mbd>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/apa>)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

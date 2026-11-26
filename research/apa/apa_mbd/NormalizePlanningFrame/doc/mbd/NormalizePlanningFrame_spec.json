@@ -8,8 +8,7 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "规划包",
-    "level_2": "解析组",
-    "level_3": "坐标系归一化"
+    "level_2": "解析组"
   },
   "expected_hierarchy": {
     "parent": "ResolvePlanningRequest",
@@ -17,8 +16,8 @@
   },
   "interface": {
     "traits_name": "NormalizePlanningFrameTraits",
-    "header_path": "include/NormalizePlanningFrame.hpp",
-    "source_path": "src/NormalizePlanningFrame.cpp",
+    "header_path": "include/mbd/NormalizePlanningFrame.hpp",
+    "source_path": "src/mbd/NormalizePlanningFrame.cpp",
     "path_base": "component_root",
     "input": [
       {
@@ -111,7 +110,7 @@
       "description": "Rotate the start and a boundary segment 90 degrees into the target frame.",
       "evidence": {
         "kind": "source_contract",
-        "source": "NormalizePlanningFrame/src/NormalizePlanningFrame.cpp:8-53"
+        "source": "NormalizePlanningFrame/src/mbd/NormalizePlanningFrame.cpp:57-93"
       },
       "input": {
         "feedback": {

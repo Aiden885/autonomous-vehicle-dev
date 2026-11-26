@@ -70,5 +70,26 @@ int main() {
   routeSearch.run({input.request, input.task, input.environment, output.result, true}, noPrelude);
   if (!noPrelude.result.invalidSlot || noPrelude.result.searchAttempted ||
       noPrelude.candidatePath.planOk) std::abort();
+  // Invalid parkingAction and invalid slotKind must propagate invalidSlot and error 11 when enabled,
+  // and remain inert when disabled.
+  input.enabled = true;
+  input.parkingAction = 99;
+  input.slotKind = 1;
+  generator.run(input, output);
+  if (!output.result.invalidSlot || output.result.searchAttempted ||
+      output.candidatePath.planOk || output.errorCode != 11) std::abort();
+
+  input.parkingAction = 1;
+  input.slotKind = 99;
+  generator.run(input, output);
+  if (!output.result.invalidSlot || output.result.searchAttempted ||
+      output.candidatePath.planOk || output.errorCode != 11) std::abort();
+
+  input.enabled = false;
+  input.parkingAction = 99;
+  input.slotKind = 99;
+  generator.run(input, output);
+  if (output.result.invalidSlot || output.candidatePath.planOk || output.errorCode != 0) std::abort();
+
   std::cout << "Candidate stages reject invalid input and preserve VT/HT/DTH/VH native samples\n";
 }

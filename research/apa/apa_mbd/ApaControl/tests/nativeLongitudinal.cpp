@@ -1,4 +1,5 @@
 #include "ApaControl.hpp"
+#include "ApaControlSupport.hpp"
 
 extern "C" {
 #include "apaMocoActuator.h"
@@ -44,7 +45,7 @@ Control::Input straightInput(int gear, double speed) {
   return input;
 }
 
-Control::NativeLongitudinalFeedback telemetry(double speed) {
+apa::control::NativeLongitudinalFeedback telemetry(double speed) {
   return {APA_VEHICLE_PROFILE_ID, speed, 0.0, 0.0, 0.02, 0.9};
 }
 
@@ -115,7 +116,7 @@ void compareDirect(int gear, double speed) {
     ApaMocoActuatorOutput_t expectedActuator{};
     apaMocoActuate(&pedals, &actuator, &expectedActuator);
 
-    control.runWithNativeLongitudinal(input, sample, output);
+    apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
     expect(output.errorCode == 0 && output.controlCmd.controlActive,
         "native comparator fixture must admit motion");
     expect(std::abs(output.controlCmd.targetSpeed - std::abs(expected.TargetSpeed)) < 1e-6 &&
@@ -148,7 +149,7 @@ void compareDirect(int gear, double speed) {
       standardEntry.run(standardInput, standardOutput);
       expectHold(standardOutput, 302);
     }
-    control.runWithNativeLongitudinal(input, sample, output);
+    apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
     expect(std::abs(output.actuatorCmd.throttlePedal - expectedActuator.Throttle) < 1e-6,
         "identical replay must not advance actuator state");
     input.feedback.timestamp += sample.cycleTime;
@@ -168,11 +169,11 @@ void verifyRejections() {
   auto input = straightInput(1, 0.35);
   auto sample = telemetry(0.35);
   Control::Output output{};
-  control.runWithNativeLongitudinal(input, sample, output);
+  apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
   expect(output.errorCode == 0 && output.actuatorCmd.throttlePedal > 0.0,
       "clear accepted native frame must produce traction");
   sample.gravityAlongVehicle = 0.1;
-  control.runWithNativeLongitudinal(input, sample, output);
+  apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
   expectHold(output, 5);
   input.feedback.timestamp += sample.cycleTime;
   control.run(input, output);
@@ -180,23 +181,23 @@ void verifyRejections() {
   input.feedback.timestamp += sample.cycleTime;
   input.environment.obstaclePointCount = 1;
   input.environment.pointX[0] = 2.0;
-  control.runWithNativeLongitudinal(input, sample, output);
+  apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
   expectHold(output, 301);
   input.environment.obstaclePointCount = 0;
   input.feedback.timestamp += sample.cycleTime;
   auto invalid = sample;
   invalid.maxAbsAcceleration = std::numeric_limits<double>::quiet_NaN();
-  control.runWithNativeLongitudinal(input, invalid, output);
+  apa::control::runControlWithNativeLongitudinal(control, input, invalid, output);
   expectHold(output, 302);
 
   control.resetState();
   input = straightInput(1, 1.2);
   sample = telemetry(1.2);
-  control.runWithNativeLongitudinal(input, sample, output);
+  apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
   expectHold(output, 304);
   input.feedback.timestamp += sample.cycleTime;
   input.feedback.speed = sample.motionSpeed = 0.35;
-  control.runWithNativeLongitudinal(input, sample, output);
+  apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
   expectHold(output, 304);
 }
 
@@ -210,31 +211,31 @@ void verifyModeAndGearSafety() {
       "ordinary typed inputs must retain their existing controller");
   const double lastTick = input.feedback.timestamp;
   input.feedback.timestamp -= sample.cycleTime;
-  control.runWithNativeLongitudinal(input, sample, output);
+  apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
   expectHold(output, 5);
   input.feedback.timestamp = lastTick;
   control.run(input, output);
   expectHold(output, 5);
   input.feedback.timestamp += 2.0 * sample.cycleTime;
-  control.runWithNativeLongitudinal(input, sample, output);
+  apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
   expectHold(output, 302);
 
   control.resetState();
   input = straightInput(1, 0.0);
   input.feedback.gear = 3;
   sample = telemetry(0.10);
-  control.runWithNativeLongitudinal(input, sample, output);
+  apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
   expect(output.actuatorCmd.throttlePedal == 0.0 && output.actuatorCmd.brakePedal == 1.0 &&
       !output.actuatorCmd.handbrake && output.actuatorCmd.gearCommand != 1,
       "3D motion must prevent a shift or handbrake despite zero longitudinal speed");
   input.feedback.timestamp += sample.cycleTime;
   sample.vehicleProfileId = "unverified";
-  control.runWithNativeLongitudinal(input, sample, output);
+  apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
   expectHold(output, 302);
   expect(!output.actuatorCmd.handbrake, "unknown profile must not command the handbrake");
   input.feedback.timestamp += sample.cycleTime;
-  sample = Control::NativeLongitudinalFeedback{.vehicleProfileId = APA_VEHICLE_PROFILE_ID};
-  control.runWithNativeLongitudinal(input, sample, output);
+  sample = apa::control::NativeLongitudinalFeedback{.vehicleProfileId = APA_VEHICLE_PROFILE_ID};
+  apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
   expectHold(output, 302);
 }
 
@@ -245,7 +246,7 @@ void verifyLivePrediction() {
   Control::Output output{};
   input.environment.liveScene.present = true;
   input.environment.liveScene.version = 12;
-  control.runWithNativeLongitudinal(input, sample, output);
+  apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
   expect(output.errorCode == 0 && output.actuatorCmd.throttlePedal > 0.0,
       "live safety must admit the clear native actuator proposal");
   const double throttle = control.getState().nativeLongitudinal.throttle;
@@ -253,7 +254,7 @@ void verifyLivePrediction() {
   ++input.environment.liveScene.version;
   input.environment.obstaclePointCount = 1;
   input.environment.pointX[0] = 2.0;
-  control.runWithNativeLongitudinal(input, sample, output);
+  apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
   expectHold(output, 301);
   expect(control.getState().nativeLongitudinal.throttle == throttle,
       "live safety rejection must not commit native pedal history");

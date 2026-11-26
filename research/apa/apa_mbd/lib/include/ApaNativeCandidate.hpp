@@ -11,18 +11,16 @@ class EvaluateCandidates;
 namespace planning {
 
 struct CandidateAdmission {
-  ParkingPathData path{};
-  Integer errorCode = 0;
+  ParkingPathData path{};  ///< 规划结果路径点列
+  Integer errorCode = 0;  ///< MBD 接纳检查错误码 (0: 无错误)
 };
 
-inline const Integer kLiveSceneUnavailable = 64;
-inline const Integer kNativeGeometry = 1;
-inline const Integer kNativeSearch = 2;
+extern const Integer kLiveSceneUnavailable;
+extern const Integer kNativeGeometry;
+extern const Integer kNativeSearch;
 
-inline Integer candidateError(const NativeParkingResult& result, Boolean valid) {
-  return valid ? 0 : result.invalidSlot ? 11 : result.gateFault != 0 ? result.gateFault :
-      result.collision ? 61 : 42;
-}
+/** @brief Maps a native candidate admission outcome to a typed error code. */
+Integer candidateError(const NativeParkingResult& result, Boolean valid);
 
 enum class NativeParkingStage { Geometry, Search, ParkOut };
 

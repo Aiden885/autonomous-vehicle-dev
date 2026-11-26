@@ -8,13 +8,12 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "控制包",
-    "level_2": "跟踪控制组",
-    "level_3": "安全运动执行"
+    "level_2": "跟踪控制组"
   },
   "interface": {
     "traits_name": "ApaControlTraits",
-    "header_path": "include/ApaControl.hpp",
-    "source_path": "src/ApaControl.cpp",
+    "header_path": "include/mbd/ApaControl.hpp",
+    "source_path": "src/mbd/ApaControl.cpp",
     "path_base": "component_root",
     "input": [
       {
@@ -223,14 +222,14 @@
         "name": "clockInitialized",
         "type": "Boolean",
         "unit": "-",
-        "description": "是否已有时间戳基准",
+        "description": "是否已有供时序校验的物理帧",
         "default": false
       },
       {
         "name": "replayInvalid",
         "type": "Boolean",
         "unit": "-",
-        "description": "同一时间戳携带了不一致数据",
+        "description": "当前重放输入是否已被判定不一致",
         "default": false
       },
       {
@@ -258,21 +257,21 @@
         "name": "cachedInput",
         "type": "ApaControlTraits::Input",
         "unit": "-",
-        "description": "上一有效周期的比对输入",
+        "description": "上一已处理帧的输入快照",
         "cpp_initializer": "{}"
       },
       {
         "name": "cachedOutput",
         "type": "ApaControlTraits::Output",
         "unit": "-",
-        "description": "上一有效周期的控制结果",
+        "description": "上次处理的输出，供同帧重放",
         "cpp_initializer": "{}"
       },
       {
         "name": "nativeLongitudinal",
         "type": "ApaControlTraits::State::NativeLongitudinal",
         "unit": "-",
-        "description": "",
+        "description": "原版纵向控制和踏板执行器的跨帧状态",
         "cpp_initializer": "{}"
       }
     ],
@@ -288,7 +287,7 @@
       "description": "Unverified stop must not command Park or the handbrake in hold.",
       "evidence": {
         "kind": "source_contract",
-        "source": "ApaControl/src/ApaControl.cpp:14-22"
+        "source": "lib/src/control/ApaControlSupport.cpp:16-27"
       },
       "input": {
         "feedback": {

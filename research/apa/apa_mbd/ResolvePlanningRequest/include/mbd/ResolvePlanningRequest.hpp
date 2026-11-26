@@ -1,0 +1,62 @@
+#pragma once
+
+#include "FuncModule.hpp"
+#include "ApaTypes.hpp"
+#include "ValidateSlotGeometry.hpp"
+#include "NormalizePlanningFrame.hpp"
+#include "BuildTargetConstraints.hpp"
+
+namespace apa {
+
+/** @brief ResolvePlanningRequestTraits 规划请求解析复合组件特征集合 */
+struct ResolvePlanningRequestTraits {
+  struct Input {
+    VehicleFeedbackData feedback{};       ///< 世界坐标系车辆反馈
+    ParkingTaskData task{};               ///< 目标车位数据
+    EnvironmentObstacleData environment{}; ///< 待归一化场景
+  };
+
+  struct Output {
+    Real localStartX = 0.0;               ///< 局部起点 X (m)
+    Real localStartY = 0.0;               ///< 局部起点 Y (m)
+    Real localStartYaw = 0.0;             ///< 局部起点航向 (rad)
+    Real minTurningRadius = 4.8;          ///< 最小转弯半径 (m)
+    Integer targetSlotKind = 1;           ///< 车位类型 (1:VT, 2:HT, 3:DTH, 4:VH)
+    Integer parkingAction = 1;            ///< 泊车动作 (1:泊入, 2:泊出)
+    Boolean isResolved = false;           ///< 请求解析成功标志
+    Integer errorCode = 0;                ///< 解析错误码
+    NativeParkingRequest nativeRequest{}; ///< 目标坐标系规划请求，包含原始反馈
+  };
+
+  struct Param {};
+  struct State {};
+
+  struct Sub {
+    ValidateSlotGeometry valSlot;  ///< 车位几何有效性检查子组件
+    NormalizePlanningFrame normFrame;  ///< 世界坐标到目标车位坐标的转换子组件
+    BuildTargetConstraints buildConstraints;  ///< 规划目标约束构建子组件
+  };
+};
+
+/**
+ * @brief 规划请求与车位几何解析复合组件
+ */
+class ResolvePlanningRequest : public FuncModule<ResolvePlanningRequestTraits> {
+ public:
+  using FuncModule::FuncModule;
+
+  /**
+   * @brief 调度车位校验、坐标归一化与目标约束构造流水线
+   * @cn_name 规划请求解析组件
+   * @type component
+   * @tag_level0 自动泊车库
+   * @tag_level1 规划包
+   * @tag_level2 解析组
+   * @version 1.0
+   * @date 2026-11-20
+   * @author aide
+   */
+  void run(const Input& input, Output& output) override;
+};
+
+} // namespace apa

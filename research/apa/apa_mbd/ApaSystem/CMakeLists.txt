@@ -19,8 +19,12 @@ endif()
 if(NOT TARGET apa::PublishOutput)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../PublishOutput" "${CMAKE_CURRENT_BINARY_DIR}/_deps/PublishOutput")
 endif()
+if(NOT TARGET apa::SystemSupport)
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../lib/src/system"
+                   "${CMAKE_CURRENT_BINARY_DIR}/_deps/apa_system_support")
+endif()
 
-add_library(ApaSystem SHARED src/ApaSystem.cpp src/ApaPlanningWorker.cpp)
+add_library(ApaSystem SHARED src/mbd/ApaSystem.cpp)
 add_library(apa::ApaSystem ALIAS ApaSystem)
 target_link_libraries(ApaSystem PUBLIC
   apa::FuncModule
@@ -29,20 +33,17 @@ target_link_libraries(ApaSystem PUBLIC
   apa::ApaPlanning
   apa::ApaControl
   apa::PublishOutput
-  PRIVATE apa_native_candidate_admission ${CMAKE_DL_LIBS})
+  PRIVATE apa::SystemSupport)
 target_compile_features(ApaSystem PUBLIC cxx_std_20)
 target_include_directories(ApaSystem PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/mbd>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/apa>)
+if(NOT CMAKE_LIBRARY_OUTPUT_DIRECTORY)
+  set_target_properties(ApaSystem PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
+endif()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(ApaSystem PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-add_executable(apa_mbd_planning_worker src/planningWorkerMain.cpp)
-target_link_libraries(apa_mbd_planning_worker PRIVATE apa::ApaPlanning)
-if(NOT CMAKE_RUNTIME_OUTPUT_DIRECTORY)
-  set_target_properties(apa_mbd_planning_worker PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
-endif()
 add_dependencies(ApaSystem apa_mbd_planning_worker)
-install(TARGETS apa_mbd_planning_worker RUNTIME DESTINATION bin)

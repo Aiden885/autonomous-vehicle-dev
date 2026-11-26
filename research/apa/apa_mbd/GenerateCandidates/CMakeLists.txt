@@ -14,7 +14,7 @@ if(NOT TARGET apa::ParkingExit)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../ParkingExit" "${CMAKE_CURRENT_BINARY_DIR}/_deps/ParkingExit")
 endif()
 
-add_library(GenerateCandidates SHARED src/GenerateCandidates.cpp)
+add_library(GenerateCandidates SHARED src/mbd/GenerateCandidates.cpp)
 add_library(apa::GenerateCandidates ALIAS GenerateCandidates)
 target_link_libraries(GenerateCandidates PUBLIC
   apa::FuncModule
@@ -23,7 +23,7 @@ target_link_libraries(GenerateCandidates PUBLIC
   apa::ParkingExit)
 target_compile_features(GenerateCandidates PUBLIC cxx_std_20)
 target_include_directories(GenerateCandidates PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/mbd>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/apa>)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

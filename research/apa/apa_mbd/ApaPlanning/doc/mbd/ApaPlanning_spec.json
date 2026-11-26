@@ -8,8 +8,7 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "规划包",
-    "level_2": "规划总控组",
-    "level_3": "全局规划流水线"
+    "level_2": "规划总控组"
   },
   "expected_hierarchy": {
     "parent": "ApaSystem",
@@ -17,8 +16,8 @@
   },
   "interface": {
     "traits_name": "ApaPlanningTraits",
-    "header_path": "include/ApaPlanning.hpp",
-    "source_path": "src/ApaPlanning.cpp",
+    "header_path": "include/mbd/ApaPlanning.hpp",
+    "source_path": "src/mbd/ApaPlanning.cpp",
     "path_base": "component_root",
     "model_path": "models/ApaPlanning.json",
     "input": [
@@ -88,48 +87,48 @@
         "instance_name": "prepareScene",
         "class_name": "PreparePlanningScene",
         "type": "CompositeComponent",
-        "header_path": "../PreparePlanningScene/include/PreparePlanningScene.hpp",
-        "source_path": "../PreparePlanningScene/src/PreparePlanningScene.cpp",
+        "header_path": "../PreparePlanningScene/include/mbd/PreparePlanningScene.hpp",
+        "source_path": "../PreparePlanningScene/src/mbd/PreparePlanningScene.cpp",
         "description": "规划场景准备组件"
       },
       {
         "instance_name": "resolveRequest",
         "class_name": "ResolvePlanningRequest",
         "type": "CompositeComponent",
-        "header_path": "../ResolvePlanningRequest/include/ResolvePlanningRequest.hpp",
-        "source_path": "../ResolvePlanningRequest/src/ResolvePlanningRequest.cpp",
+        "header_path": "../ResolvePlanningRequest/include/mbd/ResolvePlanningRequest.hpp",
+        "source_path": "../ResolvePlanningRequest/src/mbd/ResolvePlanningRequest.cpp",
         "description": "规划请求解析组件"
       },
       {
         "instance_name": "generateCandidates",
         "class_name": "GenerateCandidates",
         "type": "CompositeComponent",
-        "header_path": "../GenerateCandidates/include/GenerateCandidates.hpp",
-        "source_path": "../GenerateCandidates/src/GenerateCandidates.cpp",
+        "header_path": "../GenerateCandidates/include/mbd/GenerateCandidates.hpp",
+        "source_path": "../GenerateCandidates/src/mbd/GenerateCandidates.cpp",
         "description": "泊车候选生成调度组件"
       },
       {
         "instance_name": "evaluateCandidates",
         "class_name": "EvaluateCandidates",
         "type": "CompositeComponent",
-        "header_path": "../EvaluateCandidates/include/EvaluateCandidates.hpp",
-        "source_path": "../EvaluateCandidates/src/EvaluateCandidates.cpp",
+        "header_path": "../EvaluateCandidates/include/mbd/EvaluateCandidates.hpp",
+        "source_path": "../EvaluateCandidates/src/mbd/EvaluateCandidates.cpp",
         "description": "候选路径综合筛选组件"
       },
       {
         "instance_name": "recoveryPlan",
         "class_name": "ClearanceRecoveryPlan",
         "type": "LeafElement",
-        "header_path": "../ClearanceRecoveryPlan/include/ClearanceRecoveryPlan.hpp",
-        "source_path": "../ClearanceRecoveryPlan/src/ClearanceRecoveryPlan.cpp",
+        "header_path": "../ClearanceRecoveryPlan/include/mbd/ClearanceRecoveryPlan.hpp",
+        "source_path": "../ClearanceRecoveryPlan/src/mbd/ClearanceRecoveryPlan.cpp",
         "description": "净距恢复前缀规划元件"
       },
       {
         "instance_name": "buildResult",
         "class_name": "BuildPlanResult",
         "type": "LeafElement",
-        "header_path": "../BuildPlanResult/include/BuildPlanResult.hpp",
-        "source_path": "../BuildPlanResult/src/BuildPlanResult.cpp",
+        "header_path": "../BuildPlanResult/include/mbd/BuildPlanResult.hpp",
+        "source_path": "../BuildPlanResult/src/mbd/BuildPlanResult.cpp",
         "description": "组织规划结果元件"
       }
     ]

@@ -8,8 +8,7 @@
   "category": {
     "level_0": "自动泊车库",
     "level_1": "路径规划",
-    "level_2": "候选生成",
-    "level_3": "泊出候选"
+    "level_2": "候选生成"
   },
   "expected_hierarchy": {
     "parent": "GenerateCandidates",
@@ -17,8 +16,8 @@
   },
   "interface": {
     "traits_name": "ParkingExitTraits",
-    "header_path": "include/ParkingExit.hpp",
-    "source_path": "src/ParkingExit.cpp",
+    "header_path": "include/mbd/ParkingExit.hpp",
+    "source_path": "src/mbd/ParkingExit.cpp",
     "path_base": "component_root",
     "input": [
       {
@@ -83,7 +82,7 @@
       "description": "Use the park-out target-frame request from the planner regression; the native path has two gear runs.",
       "evidence": {
         "kind": "source_contract",
-        "source": "ParkingExit/src/ParkingExit.cpp:6-12"
+        "source": "ParkingExit/src/mbd/ParkingExit.cpp:17-25"
       },
       "input": {
         "request": {
