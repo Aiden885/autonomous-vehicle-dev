@@ -7,8 +7,8 @@ namespace apa {
  * @cn_name 垂直头入
  * @type element
  * @tag_level0 自动泊车库
- * @tag_level1 路径规划
- * @tag_level2 候选生成
+ * @tag_level1 规划包
+ * @tag_level2 候选生成组
  * @version 1.0
  * @date 2026-11-24
  * @author aide

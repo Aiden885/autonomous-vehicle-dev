@@ -325,9 +325,9 @@ class CodeStyleTest(unittest.TestCase):
         self.header.write_text("""/**
  * @cn_name Validate Input
  * @type element
- * @tag_level0 Library
- * @tag_level1 Package
- * @tag_level2 Group
+ * @tag_level0 测试库
+ * @tag_level1 测试包
+ * @tag_level2 测试组
  * @version 1.0
  */
 struct Traits {
@@ -342,9 +342,9 @@ namespace apa {
 /**
  * @cn_name Validate Input
  * @type element
- * @tag_level0 Library
- * @tag_level1 Package
- * @tag_level2 Group
+ * @tag_level0 测试库
+ * @tag_level1 测试包
+ * @tag_level2 测试组
  * @version 1.0
  */
 void ValidateInput::run(const Input&, Output&) {
@@ -398,9 +398,9 @@ void ValidateInput::run(const Input&, Output&) {
         (comp_dir / "include/mbd/ApaPlanning.hpp").write_text("""/**
  * @cn_name Planning
  * @type component
- * @tag_level0 Lib
- * @tag_level1 Pkg
- * @tag_level2 Grp
+ * @tag_level0 测试库
+ * @tag_level1 测试包
+ * @tag_level2 测试组
  * @version 1.0
  */
 struct ApaPlanningTraits {};
@@ -411,9 +411,9 @@ namespace apa {{
 /**
  * @cn_name Wrong Name
  * @type element
- * @tag_level0 Lib
- * @tag_level1 Pkg
- * @tag_level2 Grp
+ * @tag_level0 测试库
+ * @tag_level1 测试包
+ * @tag_level2 测试组
  * @version 1.0
  */
 void ApaPlanning::run(const Input&, Output&) {{
@@ -431,7 +431,7 @@ void ApaPlanning::run(const Input&, Output&) {{
         self.source.write_text(
             self.source.read_text().replace("    auto local",
                 '    auto literal = R"raw(/* @tag_level9 { } */)raw";\n    auto local')
-            .replace(" * @tag_level2 Group", " * @tag_level2 Group\n * @tag_level3 Obsolete"))
+            .replace(" * @tag_level2 测试组", " * @tag_level2 测试组\n * @tag_level3 Obsolete"))
         status, log = self.run_checker("--component", "ValidateInput")
         self.assertEqual(status, 1, log)
         self.assertIn("ValidateInput.cpp:9:", log)
@@ -442,9 +442,9 @@ void ApaPlanning::run(const Input&, Output&) {{
         self.header.write_text("""/**
  * @cn_name Validate Input
  * @type element
- * @tag_level0 Library
- * @tag_level1 Package
- * @tag_level2 Group
+ * @tag_level0 测试库
+ * @tag_level1 测试包
+ * @tag_level2 测试组
  * @version 1.0
  */
 class Module {
@@ -489,12 +489,43 @@ auto ValidateInput::reset() -> void {}
     def test_requires_own_run_definition(self):
         self.source.write_text(
             '#include "ValidateInput.hpp"\n'
-            '/** @cn_name Validate Input\n * @type element\n * @tag_level0 Library\n'
-            ' * @tag_level1 Package\n * @tag_level2 Group\n * @version 1.0\n */\n'
+            '/** @cn_name Validate Input\n * @type element\n * @tag_level0 测试库\n'
+            ' * @tag_level1 测试包\n * @tag_level2 测试组\n * @version 1.0\n */\n'
             'void Other::run(const Input&, Output&) {}\n', encoding="utf-8")
         status, log = self.run_checker("--component", "ValidateInput")
         self.assertEqual(status, 1, log)
         self.assertIn("expected exactly one ValidateInput::run definition", log)
+
+    def test_enforces_tag_suffixes_and_clean_component_class(self):
+        self.header.write_text("""/**
+ * @cn_name Validate Input
+ * @type element
+ * @tag_level0 自动泊车库
+ * @tag_level1 路径规划
+ * @tag_level2 候选生成
+ * @version 1.0
+ */
+class ValidateInput : public FuncModule<ValidateInputTraits> {
+ public:
+  using FuncModule::FuncModule;
+  void run(const Input& input, Output& output) override;
+  void resetState() override;
+ private:
+  int extra_ = 0; ///< Disallowed private member
+};
+""", encoding="utf-8")
+        self.source.write_text(
+            self.source.read_text()
+            .replace("@tag_level0 测试库", "@tag_level0 自动泊车库")
+            .replace("@tag_level1 测试包", "@tag_level1 路径规划")
+            .replace("@tag_level2 测试组", "@tag_level2 候选生成"),
+            encoding="utf-8")
+        status, log = self.run_checker("--component", "ValidateInput")
+        self.assertEqual(status, 1, log)
+        self.assertIn("@tag_level1 ('路径规划') must end with '包'", log)
+        self.assertIn("@tag_level2 ('候选生成') must end with '组'", log)
+        self.assertIn("disallowed private section in class ValidateInput", log)
+        self.assertEqual(log.count("unexpected member in class ValidateInput"), 2, log)
 
     def test_accepts_evidence_in_relocated_helper_source(self):
         sys.path.insert(0, str(ROOT / "tools"))

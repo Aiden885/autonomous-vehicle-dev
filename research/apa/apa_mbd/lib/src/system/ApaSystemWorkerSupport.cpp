@@ -1,14 +1,93 @@
 #include "ApaSystemWorkerSupport.hpp"
 #include "ApaNativeCandidate.hpp"
+#include "ApaPlanningWorker.hpp"
 #include "ApaRecoverySupport.hpp"
-#include "ApaSystem.hpp"
 #include "ApaSystemSupport.hpp"
 
-namespace apa {
-namespace system_detail {
+#include <mutex>
+#include <unordered_map>
 
-void advancePlanningWorker(planning::Worker& planner, Real timeoutSec,
+namespace apa::system_detail {
+namespace {
+
+struct WorkerSession {
+  planning::Worker planner{};
+  Boolean active = false;
+  Boolean hadFrame = false;
+  Real lastTimestamp = 0.0;
+  Integer activeTaskId = 0;
+  Boolean paramInitialized = false;
+  ApaSystemTraits::Param lastParam{};
+};
+
+std::mutex& registryMutex() {
+  static std::mutex mutex;
+  return mutex;
+}
+
+std::unordered_map<const ApaSystem*, WorkerSession>& registry() {
+  static std::unordered_map<const ApaSystem*, WorkerSession> sessions;
+  return sessions;
+}
+
+} // namespace
+
+void syncPlanningSession(const ApaSystem* owner, const ApaSystemTraits::Param& param,
+    ApaSystemTraits::State& state, ApaSystemTraits::Sub& sub) {
+  std::lock_guard<std::mutex> lock(registryMutex());
+  auto& session = registry()[owner];
+  if (!state.hasFrame && state.latchedInputError == 0 && state.activeTask.taskId == 0) {
+    session.planner.cancel();
+    if (session.active) {
+      sub.validateInput.resetState();
+      sub.apaDecision.resetState();
+      sub.apaPlanning.resetState();
+      sub.apaControl.resetState();
+      sub.publishOutput.resetState();
+      session.active = false;
+    }
+    session.hadFrame = false;
+    session.lastTimestamp = 0.0;
+    session.activeTaskId = 0;
+  } else if (state.hasFrame != session.hadFrame || state.lastTimestamp != session.lastTimestamp ||
+             state.activeTask.taskId != session.activeTaskId) {
+    session.planner.cancel();
+    session.hadFrame = state.hasFrame;
+    session.lastTimestamp = state.lastTimestamp;
+    session.activeTaskId = state.activeTask.taskId;
+  }
+  if (session.paramInitialized &&
+      (param.usePlanningWorker != session.lastParam.usePlanningWorker ||
+       param.planningWorkerTimeout != session.lastParam.planningWorkerTimeout)) {
+    session.planner.cancel();
+    state.hasNewPlan = false;
+    state.lastPlannedPath = {};
+  }
+  session.lastParam = param;
+  session.paramInitialized = true;
+}
+
+void recordPlanningSession(const ApaSystem* owner, const ApaSystemTraits::State& state) {
+  std::lock_guard<std::mutex> lock(registryMutex());
+  auto& session = registry()[owner];
+  session.active = true;
+  session.hadFrame = state.hasFrame;
+  session.lastTimestamp = state.lastTimestamp;
+  session.activeTaskId = state.activeTask.taskId;
+}
+
+void cancelPlanningWorker(const ApaSystem* owner) {
+  std::lock_guard<std::mutex> lock(registryMutex());
+  auto it = registry().find(owner);
+  if (it != registry().end()) {
+    it->second.planner.cancel();
+  }
+}
+
+void advancePlanningWorker(const ApaSystem* owner, Real timeoutSec,
     const ApaPlanning::Input& input, ParkingPathData& lastPlannedPath, Boolean& hasNewPlan) {
+  std::lock_guard<std::mutex> lock(registryMutex());
+  auto& planner = registry()[owner].planner;
   ApaPlanning::Output result{};
   Boolean finished = false;
   if (planner.running()) {
@@ -33,13 +112,21 @@ void advancePlanningWorker(planning::Worker& planner, Real timeoutSec,
   }
 }
 
-void verifyWorkerPlan(const planning::Worker& planner, const VehicleFeedbackData& feedback,
+void verifyWorkerPlan(const ApaSystem* owner, const VehicleFeedbackData& feedback,
     const ParkingTaskData& task, const EnvironmentObstacleData& environment,
     const ClearanceRecoveryPlan::Param& recoveryParam, EvaluateCandidates& evaluator,
     ParkingPathData& lastPlannedPath, Boolean& hasNewPlan) {
-  if (hasNewPlan && lastPlannedPath.planOk &&
-      planner.snapshot().decisionContext.requestRecovery) {
-    const auto& frozen = planner.snapshot();
+  ApaPlanning::Input frozen{};
+  Boolean hasRecoverySnapshot = false;
+  {
+    std::lock_guard<std::mutex> lock(registryMutex());
+    auto it = registry().find(owner);
+    if (it != registry().end() && it->second.planner.snapshot().decisionContext.requestRecovery) {
+      frozen = it->second.planner.snapshot();
+      hasRecoverySnapshot = true;
+    }
+  }
+  if (hasNewPlan && lastPlannedPath.planOk && hasRecoverySnapshot) {
     const recovery_support::RecoverySnapshot original{
         frozen.decisionContext, frozen.feedback, frozen.task, frozen.environment};
     const recovery_support::RecoveryParams params{
@@ -62,33 +149,4 @@ void verifyWorkerPlan(const planning::Worker& planner, const VehicleFeedbackData
   }
 }
 
-} // namespace system_detail
-
-void ApaSystem::resetState() {
-  planner_.cancel();
-  FuncModule::resetState();
-  sub_.validateInput.resetState();
-  sub_.apaDecision.resetState();
-  sub_.apaPlanning.resetState();
-  sub_.apaControl.resetState();
-  sub_.publishOutput.resetState();
-}
-
-void ApaSystem::setState(const State& state) {
-  planner_.cancel();
-  FuncModule::setState(state);
-}
-
-void ApaSystem::setParam(const Param& param) {
-  if (param.usePlanningWorker != param_.usePlanningWorker ||
-      param.planningWorkerTimeout != param_.planningWorkerTimeout) {
-    planner_.cancel();
-    state_.hasNewPlan = false;
-    state_.lastPlannedPath = {};
-  }
-  FuncModule::setParam(param);
-}
-
-void ApaSystem::resetParam() { setParam(Param{}); }
-
-} // namespace apa
+} // namespace apa::system_detail

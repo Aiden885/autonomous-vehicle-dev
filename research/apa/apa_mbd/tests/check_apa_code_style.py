@@ -34,6 +34,7 @@ ACCESS = {"public", "protected", "private"}
 NON_FIELDS = {"using", "typedef", "static_assert", "friend", "template"}
 NON_NAMES = {"alignas", "decltype", "noexcept", "requires", "sizeof", "static_assert"}
 SYNC_TAGS = ("cn_name", "type", "tag_level0", "tag_level1", "tag_level2", "version")
+TAG_SUFFIXES = {"tag_level0": "库", "tag_level1": "包", "tag_level2": "组"}
 MAX_COMPONENT_RUN_LINES = 120
 
 
@@ -121,6 +122,46 @@ def declarations(tokens, pairs, start, end, scope="namespace"):
         else:
             words.append(word)
         start = after
+
+
+def check_component_class_body(path, root, class_name):
+    where = str(path.relative_to(root))
+    text = path.read_text(encoding="utf-8")
+    tokens = [( "literal" if t.lastgroup == "literal" else t[0], t.start())
+              for t in TOKEN.finditer(text) if t.lastgroup not in {"comment", "directive"}]
+    try:
+        pairs = pair_delimiters(tokens)
+    except ValueError:
+        return
+    for idx, (word, _) in enumerate(tokens):
+        if word != "class" or idx + 1 >= len(tokens) or tokens[idx + 1][0] != class_name:
+            continue
+        brace = next((j for j in range(idx + 2, len(tokens)) if tokens[j][0] in {"{", ";"}), None)
+        if brace is None or tokens[brace][0] != "{":
+            continue
+        pos, end = brace + 1, pairs[brace]
+        stmt = []
+        while pos < end:
+            tok, offset = tokens[pos]
+            after = pairs[pos] + 1 if tok in PAIRS else pos + 1
+            if tok == ":" and len(stmt) == 1 and stmt[0][0] in ACCESS:
+                if stmt[0][0] != "public":
+                    line_no = text.count("\n", 0, stmt[0][1]) + 1
+                    yield f"{where}:{line_no}: disallowed {stmt[0][0]} section in class {class_name}"
+                stmt.clear()
+            elif tok in {";", "{"}:
+                words = [w for w, _ in stmt]
+                line_no = text.count("\n", 0, stmt[0][1] if stmt else offset) + 1
+                is_using = words == ["using", "FuncModule", "::", "FuncModule"] and tok == ";"
+                is_run = (tok == ";" and len(words) == 4 and words[:2] == ["void", "run"]
+                          and words[2] == "(" and words[3] == "override")
+                if not (is_using or is_run):
+                    yield (f"{where}:{line_no}: unexpected member in class {class_name}; "
+                           f"only using FuncModule::FuncModule and run() declaration allowed")
+                stmt.clear()
+            else:
+                stmt.append((tok, offset))
+            pos = after
 
 
 def read_doc_tags(text):
@@ -219,6 +260,11 @@ def check_component(root, name):
             actual_type = tags.get("type")
             if actual_type and actual_type != expected_type:
                 yield f"{name}/{rel}: expected @type {expected_type} in {label}, found {actual_type!r}"
+            for tag, suffix in TAG_SUFFIXES.items():
+                value = tags.get(tag)
+                if value and not value.endswith(suffix):
+                    yield f"{name}/{rel}: @{tag} ({value!r}) must end with {suffix!r}"
+        yield from check_component_class_body(header, root, name)
 
     for directory in ("include", "src"):
         for path in sorted((component / directory).rglob("*")):

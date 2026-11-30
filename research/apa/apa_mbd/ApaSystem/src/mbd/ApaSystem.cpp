@@ -16,6 +16,7 @@ namespace apa {
  * @author aide
  */
 void ApaSystem::run(const Input& input, Output& output) {
+  system_detail::syncPlanningSession(this, param_, state_, sub_);
   ValidateInputTraits::Input valIn;
   valIn.feedback = input.feedback;
   valIn.task = input.task;
@@ -30,7 +31,7 @@ void ApaSystem::run(const Input& input, Output& output) {
       (newTaskId && input.feedback.native.present);
   const Boolean newTask = valOut.valid && newTaskId && nativeStreamContinues;
   if (newTask) {
-    planner_.cancel();
+    system_detail::cancelPlanningWorker(this);
     state_ = State{};
     state_.activeTask = input.task;
   }
@@ -40,7 +41,7 @@ void ApaSystem::run(const Input& input, Output& output) {
         input.feedback, state_.lastFeedback, input.environment, state_.lastScene,
         state_.hasFrame, repeated, nativeStreamContinues);
     if (state_.latchedInputError != 0) {
-      planner_.cancel();
+      system_detail::cancelPlanningWorker(this);
       state_.lastPlannedPath = {};
       state_.hasNewPlan = false;
       state_.trackingFinished = false;
@@ -59,7 +60,7 @@ void ApaSystem::run(const Input& input, Output& output) {
   } else {
     const Boolean useWorker = param_.usePlanningWorker || valOut.validatedFeedback.native.present;
     if (useWorker) {
-      system_detail::verifyWorkerPlan(planner_, valOut.validatedFeedback, valOut.validatedTask,
+      system_detail::verifyWorkerPlan(this, valOut.validatedFeedback, valOut.validatedTask,
           valOut.validatedEnvironment, sub_.apaPlanning.getSub().recoveryPlan.getParam(),
           sub_.apaPlanning.getSub().evaluateCandidates, state_.lastPlannedPath, state_.hasNewPlan);
     }
@@ -82,7 +83,7 @@ void ApaSystem::run(const Input& input, Output& output) {
       planIn.environment = valOut.validatedEnvironment;
       planIn.decisionContext = decOut.context;
       if (useWorker) {
-        system_detail::advancePlanningWorker(planner_, param_.planningWorkerTimeout, planIn,
+        system_detail::advancePlanningWorker(this, param_.planningWorkerTimeout, planIn,
             state_.lastPlannedPath, state_.hasNewPlan);
       } else {
         ApaPlanningTraits::Output planOut;
@@ -91,7 +92,7 @@ void ApaSystem::run(const Input& input, Output& output) {
         state_.hasNewPlan = true;
       }
     } else {
-      planner_.cancel();
+      system_detail::cancelPlanningWorker(this);
       state_.lastPlannedPath = {};
     }
 
@@ -130,6 +131,7 @@ void ApaSystem::run(const Input& input, Output& output) {
     state_.lastScene = input.environment;
     state_.cachedOutput = output;
   }
+  system_detail::recordPlanningSession(this, state_);
 }
 
 } // namespace apa

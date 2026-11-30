@@ -2,6 +2,12 @@
 
 这里保存 APA 当前代码基线（1112）、GAASD 架构与重构方案、首期 28 组件 MBD 源码实现（`apa_mbd/`）及阶段进展；当前尚未完成 GAASD 平台实际扫描导入与新版 `ApaSystem` 在 CARLA 上的闭环验证。
 
+## 最新变更（2026-11-30）
+
+- `ApaSystem/include/mbd/ApaSystem.hpp` 仅保留 `run()` 声明，将后台 `planning::Worker` 生命周期与状态/参数同步辅助逻辑移出头文件至 `lib/src/system/ApaSystemWorkerSupport.cpp`。
+- 全部 28 个组件 `run()` 注释的 `@tag_level0/1/2` 统一对齐“XXX库 / XXX包 / XXX组”规范（修复 7 个规划/退泊组件），并在 `tests/check_apa_code_style.py` 与 `tests/test_apa_scan.py` 中补充自动校验。
+- 补充规范依据 [APA 代码规范问题](docs/APA代码规范问题.pdf)，并同步更新 [首期架构改造方案与交付审核清单](APA_GAASD首期架构改造方案与交付审核清单_20261120.md) 与 [首期组件源码提交状态](docs/APA_首期扫描提交状态_20261124.md)。
+
 ## 最新变更（2026-11-26）
 
 - [APA MBD 扫描适配与交付变更](docs/APA_MBD扫描适配与交付变更_20261126.md)：记录方案 A、规划分支与非法输入兜底修复、回归结果及 GAASD 验证边界。

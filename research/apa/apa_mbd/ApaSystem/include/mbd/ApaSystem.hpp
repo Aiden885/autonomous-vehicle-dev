@@ -5,7 +5,6 @@
 #include "ValidateInput.hpp"
 #include "ApaDecision.hpp"
 #include "ApaPlanning.hpp"
-#include "ApaPlanningWorker.hpp"
 #include "ApaControl.hpp"
 #include "PublishOutput.hpp"
 
@@ -76,13 +75,6 @@ class ApaSystem : public FuncModule<ApaSystemTraits> {
    * @author aide
    */
   void run(const Input& input, Output& output) override;
-  void resetState() override;
-  void setState(const State& state) override;
-  void setParam(const Param& param) override;
-  void resetParam() override;
-
- private:
-  planning::Worker planner_;  ///< 后台规划进程调度器
 };
 
 } // namespace apa
