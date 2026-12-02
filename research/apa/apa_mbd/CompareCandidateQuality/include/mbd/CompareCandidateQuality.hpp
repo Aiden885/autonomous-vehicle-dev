@@ -7,12 +7,15 @@ namespace apa {
 
 /** @brief CompareCandidateQualityTraits 候选路径质量比选特征定义 */
 struct CompareCandidateQualityTraits {
+  /** @brief 外部输入端口集合 */
   struct Input {
     ParkingPathData candidatePath{};      ///< 待评估候选路径
     Real minObstacleDistance = 999.0;     ///< 该候选最小静态障碍物净距 (m)
     Integer prerequisiteError = 0;        ///< 结构或扫掠检查错误
+    Boolean enabled = true;               ///< 质量比选使能开关
   };
 
+  /** @brief 外部输出端口集合 */
   struct Output {
     Real evaluatedCost = 0.0;             ///< 综合质量代价分数 (越低越优)
     Boolean accepted = false;             ///< 是否通过质量门限
@@ -20,13 +23,17 @@ struct CompareCandidateQualityTraits {
     Integer errorCode = 0; ///< 质量门或上游安全门错误码
   };
 
+  /** @brief 多目标代价权重参数集合 */
   struct Param {
     Real lengthWeight = 1.0;              ///< 路径长度代价权重
     Real segmentWeight = 3.0;             ///< 换向折返代价权重
     Real clearanceWeight = 2.0;           ///< 障碍物净距惩罚权重
   };
 
+  /** @brief 原子元件无跨帧状态 */
   struct State {};
+
+  /** @brief 原子元件无子模块 */
   struct Sub {};
 };
 

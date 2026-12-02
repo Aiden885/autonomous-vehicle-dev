@@ -14,6 +14,10 @@ namespace apa {
  * @author aide
  */
 void BuildTargetConstraints::run(const Input& input, Output& output) {
+  output = {};
+  if (!input.enabled) {
+    return;
+  }
   output.nativeRequest = input.nativeRequest;
   output.nativeRequest.minRadius = param_.defaultMinRadius;
   output.minTurningRadius = param_.defaultMinRadius;

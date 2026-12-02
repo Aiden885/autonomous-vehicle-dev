@@ -14,7 +14,7 @@ struct Point {
   Real y;  ///< 平面点 Y (m)
 };
 
-// Conservative rear-axle rectangle from the 1112 vehicle profile.
+// 源于 1112 车辆标定参数的保守后轴参考外廓矩形。
 struct Footprint {
   Real front = 3.65801;  ///< 后轴中心到车身前缘的距离 (m)
   Real rear = 0.85551;  ///< 后轴中心到车身后缘的距离 (m)
@@ -22,28 +22,28 @@ struct Footprint {
   Real margin = 0.15;  ///< 车身扫掠的附加安全裕量 (m)
 };
 
-/** @brief Checks finite coordinates within [-1e6, 1e6]. */
+/** @brief 校验坐标是否为区间 [-1e6, 1e6] 内的有限实数 */
 Boolean validCoordinate(Real value);
 
-/** @brief Validates boundary line and point counts and coordinates. */
+/** @brief 校验环境边界线与障碍物点计数及坐标合法性 */
 Boolean validScene(const EnvironmentObstacleData& env);
 
-/** @brief Validates pose coordinates and bounded yaw. */
+/** @brief 校验位姿坐标及有限范围航向角合法性 */
 Boolean validPose(const Pose& p);
 
-/** @brief Transforms world (x, y) into the local frame of pose p. */
+/** @brief 将世界坐标点 (x, y) 转换至位姿 p 的局部坐标系 */
 Point localPoint(const Pose& p, Real cosYaw, Real sinYaw, Real x, Real y);
 
-/** @brief Clips a 1D segment interval [lo, hi] against [lower, upper]. */
+/** @brief 按区间 [lower, upper] 裁剪一维线段参数区间 [lo, hi] */
 Boolean clipAxis(Real origin, Real delta, Real lower, Real upper, Real& lo, Real& hi);
 
-/** @brief Computes minimum point clearance or zero on boundary line collision. */
+/** @brief 计算单点最小安全净距，发生边界线碰撞时返回 0 */
 Real poseClearance(const EnvironmentObstacleData& env, const Pose& p, const Footprint& f);
 
-/** @brief Extracts pose i from a ParkingPathData trajectory. */
+/** @brief 从 ParkingPathData 轨迹中提取第 i 个采样点的位姿 */
 Pose pathPose(const ParkingPathData& path, Integer i);
 
-/** @brief Computes conservative minimum static sweep clearance along a path. */
+/** @brief 沿路径保守计算最小静态扫掠安全净距 */
 Real pathClearance(const EnvironmentObstacleData& scene, const ParkingPathData& path,
     Integer first, const Footprint& f);
 

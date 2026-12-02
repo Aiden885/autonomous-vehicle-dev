@@ -1,5 +1,4 @@
 #include "ParkingExit.hpp"
-#include "ApaNativePathAssembly.hpp"
 
 namespace apa {
 

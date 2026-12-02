@@ -7,21 +7,28 @@ namespace apa {
 
 /** @brief CheckPathStructureTraits 路径结构完整性检查特征定义 */
 struct CheckPathStructureTraits {
+  /** @brief 外部输入端口集合 */
   struct Input {
     ParkingPathData candidatePath{};      ///< 待审核候选轨迹
+    Boolean enabled = true;               ///< 结构检查使能开关
   };
 
+  /** @brief 外部输出端口集合 */
   struct Output {
     Boolean structureValid = false;       ///< 结构合法性标志
     Integer structureErrorCode = 0;       ///< 错误码 (0:正常, 51:折返段超限, 52:点数不足)
   };
 
+  /** @brief 轨迹结构门限参数集合 */
   struct Param {
     Integer maxAllowedSegments = 6;       ///< 最大允许折返段数
     Integer minRequiredPoints = 2;        ///< 最小轨迹点数
   };
 
+  /** @brief 原子元件无跨帧状态 */
   struct State {};
+
+  /** @brief 原子元件无子模块 */
   struct Sub {};
 };
 

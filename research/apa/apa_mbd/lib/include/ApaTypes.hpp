@@ -6,22 +6,22 @@
 
 namespace apa {
 
-/** @brief Bounded copy of 1112 feedback already carried by the Bridge protocol. */
+/** @brief Bridge 协议已承载的 1112 执行反馈有界拷贝 */
 struct NativeExecutionFeedbackData {
-  Boolean present = false;               ///< Explicitly select the 1112 feedback contract.
+  Boolean present = false;               ///< 显式启用 1112 原版执行反馈契约
   std::array<char, 65> vehicleProfileId{};  ///< 原版车辆标定配置标识（以 NUL 结尾）
   std::uint64_t frameId = 0;  ///< 同帧 CARLA 物理反馈编号
-  Real motionSpeed = 0.0;                 ///< 3D speed magnitude (m/s).
-  Real longitudinalAcceleration = 0.0;    ///< Acceleration on the forward vehicle axis (m/s²).
-  Real roadGravityX = 0.0;                 ///< World-frame road gravity (m/s²).
+  Real motionSpeed = 0.0;                 ///< 三维合速度幅值 (m/s)
+  Real longitudinalAcceleration = 0.0;    ///< 车体前向轴纵向加速度 (m/s^2)
+  Real roadGravityX = 0.0;                 ///< 世界坐标系 X 方向道路重力分量 (m/s^2)
   Real roadGravityY = 0.0;  ///< 世界坐标系 Y 方向的道路重力分量 (m/s^2)
-  Real cycleTime = 0.0;                   ///< Measured physics interval (s).
-  Real steeringCommand = 0.0;             ///< Last actually applied front wheel command (rad).
-  Real maxAbsAcceleration = 0.0;         ///< Positive limit from the verified control calibration (m/s²).
-  std::uint64_t recoveryId = 0;           ///< Recovery transaction acknowledged by the Bridge.
-  std::uint64_t stopEventId = 0;          ///< Observed stop event, distinct from the recovery token.
+  Real cycleTime = 0.0;                   ///< 实测物理步长周期 (s)
+  Real steeringCommand = 0.0;             ///< 上一周期实际施加的前轮转角指令 (rad)
+  Real maxAbsAcceleration = 0.0;         ///< 来自已验证控制标定表的纵向加速度正向限幅 (m/s^2)
+  std::uint64_t recoveryId = 0;           ///< Bridge 已确认的恢复事务编号
+  std::uint64_t stopEventId = 0;          ///< 观测到的停稳事件编号（独立于恢复事务编号）
   Boolean stopConfirmed = false;  ///< 本次恢复是否已收到对应的停稳确认
-  Real stopStandstillDuration = 0.0;      ///< Hold duration of that specific stop event (s).
+  Real stopStandstillDuration = 0.0;      ///< 该次停稳事件的持续保持时长 (s)
 };
 
 /** @brief 车辆高频底盘状态反馈数据 */
@@ -73,27 +73,28 @@ struct EnvironmentObstacleData {
   std::array<Real, 128> pointX{};         ///< 障碍点 X (m)
   std::array<Real, 128> pointY{};         ///< 障碍点 Y (m)
   Boolean environmentValid = false;       ///< 环境数据合法标志
-  Integer virtualLineCount = 0;           ///< Native virtual boundaries, kept separate from hard boundaries.
+  Integer virtualLineCount = 0;           ///< 原生虚拟边界数量，与硬边界独立存储
   std::array<Real, 64> virtualLineStartX{};  ///< 虚拟边界起点 X (m)
   std::array<Real, 64> virtualLineStartY{};  ///< 虚拟边界起点 Y (m)
   std::array<Real, 64> virtualLineEndX{};  ///< 虚拟边界终点 X (m)
   std::array<Real, 64> virtualLineEndY{};  ///< 虚拟边界终点 Y (m)
 
-  /** @brief Same-frame world XY obstacle footprints for native online safety. */
+  /** @brief 用于原生在线安全检查的同帧世界坐标 XY 障碍物轮廓 */
   struct LiveObstacle {
-    Integer vertexCount = 0;              ///< Strictly convex polygon, vertices in boundary order (3..8)
-    std::array<Real, 8> vertexX{};         ///< World X (m)
-    std::array<Real, 8> vertexY{};         ///< World Y (m)
-    Real velocityX = 0.0;                 ///< World X velocity (m/s)
-    Real velocityY = 0.0;                 ///< World Y velocity (m/s)
-    std::array<char, 97> sourceId{};       ///< Original obstacle identity; zero terminated.
+    Integer vertexCount = 0;              ///< 按边界序排列的严格凸多边形顶点数 (3..8)
+    std::array<Real, 8> vertexX{};         ///< 顶点世界坐标 X (m)
+    std::array<Real, 8> vertexY{};         ///< 顶点世界坐标 Y (m)
+    Real velocityX = 0.0;                 ///< 世界坐标系 X 向速度 (m/s)
+    Real velocityY = 0.0;                 ///< 世界坐标系 Y 向速度 (m/s)
+    std::array<char, 97> sourceId{};       ///< 原始障碍物身份标识（以 NUL 结尾）
   };
 
+  /** @brief 同帧动态障碍物实时场景快照 */
   struct LiveScene {
-    Boolean present = false;              ///< False selects offline safety; true with zero obstacles is live
-    std::uint64_t version = 0;             ///< Strictly increasing on fresh feedback frames within a control session
-    Integer obstacleCount = 0;            ///< Number of occupied entries in obstacles (0..64)
-    std::array<LiveObstacle, 64> obstacles{}; ///< Excludes ego
+    Boolean present = false;              ///< false 选择离线安全检查，true 表示启用实时场景（可含 0 个障碍物）
+    std::uint64_t version = 0;             ///< 同一控制会话内随新物理帧严格递增的版本号
+    Integer obstacleCount = 0;            ///< obstacles 数组中已占用的有效障碍物条目数 (0..64)
+    std::array<LiveObstacle, 64> obstacles{}; ///< 障碍物轮廓集合（不含自车）
   } liveScene{};  ///< 该物理帧用于动态安全检查的世界坐标场景
 };
 
@@ -114,7 +115,7 @@ struct ParkingPathData {
   std::array<Real, 100> targetSpeed{};    ///< 建议限速 (m/s)
   Boolean candidateRejected = false;      ///< 是否被安全筛选门拦截
   Real candidateCost = 0.0;               ///< 候选综合评分代价
-  Real recoveryPrefixLength = 0.0;        ///< Length of an admitted recovery prefix, never a standalone path.
+  Real recoveryPrefixLength = 0.0;        ///< 已接纳恢复前缀的长度，非独立路径 (m)
 };
 
 /** @brief 控制计算与执行指令数据 */
@@ -143,7 +144,7 @@ struct ActuatorCommand {
 
 /** @brief 任务生命周期与恢复决策上下文数据 */
 struct DecisionContextData {
-  Integer apaState = 0;                   ///< 0 idle, 1 planning, 2 tracking, 3 recovery, 4 complete, 5 failed, 6 input fault
+  Integer apaState = 0;                   ///< 主状态 (0:空闲, 1:规划中, 2:跟踪中, 3:恢复中, 4:完成, 5:失败, 6:输入故障)
   Integer recoveryState = 0;              ///< 恢复状态 (0:None, 1:Hold, 2:Observe, 3:Wait, 4:PlanPrefix, 5:Aborted)
   Boolean allowPlanning = false;          ///< 是否触发/允许路径规划
   Boolean allowTracking = false;          ///< 是否允许运动控制
@@ -151,8 +152,8 @@ struct DecisionContextData {
   Real recoveryRemainingDistance = 0.0;   ///< 恢复前缀剩余可用距离 (m)
   Real recoveryElapsedTime = 0.0;         ///< 恢复动作持续计时 (s)
   Integer currentManeuverIndex = 0;       ///< 当前执行折返段序号
-  std::uint64_t recoveryId = 0;            ///< Local token published with the stop request.
-  std::uint64_t pathVersion = 0;           ///< Monotonic within the current task.
+  std::uint64_t recoveryId = 0;            ///< 随停稳请求一并发布的本地恢复事务编号
+  std::uint64_t pathVersion = 0;           ///< 当前任务内单调递增的路径版本号
 };
 
 /** @brief 顶层输出与诊断发布数据 */
@@ -162,19 +163,81 @@ struct PublishReportData {
   Real progressPercent = 0.0;             ///< 泊车完成进度 (0~100%)
   ActuatorCommand actuator{};             ///< 最终执行器输出指令
   Boolean active = false;                 ///< APA活跃使能标志
-  Integer recoveryState = 0;              ///< Existing recovery phase represented in the typed output.
+  Integer recoveryState = 0;              ///< 类型化输出所表示的既有恢复阶段
   std::uint64_t recoveryId = 0;  ///< 当前恢复流程的编号 (0: 未建立)
   std::uint64_t pathVersion = 0;  ///< 当前任务已接纳路径的版本号
 };
 
-/** @brief Compares two bounded 1112 execution feedback snapshots. */
+/** @brief 已发布 MBD 路径的生成来源 */
+enum class PlanningCandidateSource { None, NativeGeometry, NativeSearch, RecoveryPrefix };
+
+/** @brief 1112 原生分支诊断明细，与 MBD 规划错误码相互独立 */
+struct ApaPlanningDiagnostics {
+  PlanningCandidateSource source = PlanningCandidateSource::None;  ///< 候选路径来源
+  Integer nativePlannerCase = 0;  ///< 原版最终规划分支编号
+  Integer nativeGeometryFault = 0;  ///< 原版几何规划错误码 (0: 无错误)
+  Integer nativeFault = 0;  ///< 原版规划故障码 (0: 无故障)
+  Integer nativeSearchFault = 0; ///< 泊入搜索回退的细化故障码；泊出分支通过 nativeFault 体现
+  Boolean nativeSearchAttempted = false;  ///< 是否尝试原版搜索回退
+};
+
+/** @brief 决策模块跨周期同帧缓存输出 */
+struct ApaDecisionOutputCache {
+  Boolean allowPlanning = false;          ///< 本周期规划允许标志
+  DecisionContextData context{};          ///< 决策状态机上下文
+  ParkingPathData acceptedPath{};         ///< 接纳并确认有效的执行路径
+  Integer errorCode = 0;                  ///< 决策错误诊断码
+};
+
+/** @brief 控制模块同帧重放比对输入快照 */
+struct ApaControlInputCache {
+  VehicleFeedbackData feedback{};         ///< 校验后的车辆后轴反馈
+  ParkingPathData path{};                 ///< 已接纳的执行路径
+  EnvironmentObstacleData environment{};  ///< 环境障碍物快照
+  DecisionContextData decisionContext{};  ///< 决策状态机上下文
+  Boolean resetTaskState = false;         ///< 任务状态复位请求
+};
+
+/** @brief 控制模块同帧重放缓存输出 */
+struct ApaControlOutputCache {
+  MotionControlCommand controlCmd{};      ///< 跟踪控制指令
+  ActuatorCommand actuatorCmd{};          ///< 底层执行器油门/刹车/转向指令
+  Boolean trackingFinished = false;       ///< 当前路径跟踪完成标志
+  Boolean emergencyTriggered = false;     ///< 在线安全扫掠触发紧急制动
+  Integer errorCode = 0;                  ///< 控制错误诊断码
+  Boolean committedProjectionValid = false; ///< 原版控制提案投影是否有效
+  Integer committedSegmentStartIndex = -1;  ///< 当前接纳挡位段起始点索引
+  Integer committedSegmentEndIndex = -1;    ///< 当前接纳挡位段终止点索引
+  Real committedSegmentProgressM = 0.0;     ///< 当前挡位段沿程投影进度 (m)
+};
+
+/** @brief 原版纵向控制与踏板执行器跨帧记忆状态 */
+struct ApaNativeLongitudinalState {
+  std::array<Real, 5> lastSample{};       ///< 上一已接纳物理帧的执行器反馈量
+  Boolean selected = false;               ///< 是否已启用原版纵向控制模式
+  Boolean lastSampleValid = false;        ///< 上一帧的原版反馈量是否有效
+  Boolean holdPending = false;            ///< 是否在等待制动保持确认
+  Real lastSpeed = 0.0;                   ///< 原版纵向控制记忆车速 (m/s)
+  Integer terminalLatch = 0;              ///< 原版末端控制锁存状态
+  Real integralError = 0.0;               ///< 原版纵向误差积分状态
+  Real lastAcceleration = 0.0;            ///< 上一周期加速度指令 (m/s^2)
+  Real bias = 0.0;                        ///< 原版执行器学习到的驱动偏置
+  Real throttle = 0.0;                    ///< 油门踏板开度 (0~1)
+  Real brake = 0.0;                       ///< 制动踏板开度 (0~1)
+  Real filteredAcceleration = 0.0;        ///< 滤波后的纵向加速度 (m/s^2)
+  Integer direction = 0;                  ///< 当前行驶方向符号 (1: 前进, -1: 倒车, 0: 未知)
+  Boolean overspeed = false;              ///< 超速故障是否已锁存
+  Boolean launchHold = false;             ///< 是否需要起步制动保持
+};
+
+/** @brief 比较两个有界 1112 执行反馈快照是否一致 */
 Boolean operator==(const NativeExecutionFeedbackData& a, const NativeExecutionFeedbackData& b);
 
-/** @brief Compares active vertices and velocity for replay validation. */
+/** @brief 比较实时障碍物的有效顶点与速度，用于同帧重放校验 */
 Boolean operator==(const EnvironmentObstacleData::LiveObstacle& a,
     const EnvironmentObstacleData::LiveObstacle& b);
 
-/** @brief Compares the live payload, ignoring inactive entries and absent scenes. */
+/** @brief 比较实时动态场景有效载荷，忽略未占用条目及缺席场景 */
 Boolean operator==(const EnvironmentObstacleData::LiveScene& a,
     const EnvironmentObstacleData::LiveScene& b);
 

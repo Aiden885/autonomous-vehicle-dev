@@ -53,14 +53,14 @@
         "name": "parkingAction",
         "type": "Integer",
         "unit": "-",
-        "description": "Scalar park-in/park-out selector.",
+        "description": "泊入/泊出标量动作选择信号 (1:泊入, 2:泊出)",
         "default": 1
       },
       {
         "name": "slotKind",
         "type": "Integer",
         "unit": "-",
-        "description": "Scalar slot-family selector.",
+        "description": "车位类型标量选择信号 (1:VT, 2:HT, 3:DTH, 4:VH)",
         "default": 1
       }
     ],
@@ -91,6 +91,14 @@
     "state": [],
     "sub_modules": [
       {
+        "instance_name": "parkingExit",
+        "class_name": "ParkingExit",
+        "type": "LeafElement",
+        "header_path": "../ParkingExit/include/mbd/ParkingExit.hpp",
+        "source_path": "../ParkingExit/src/mbd/ParkingExit.cpp",
+        "description": "泊出规划"
+      },
+      {
         "instance_name": "geometryGen",
         "class_name": "GenerateGeometry",
         "type": "CompositeComponent",
@@ -105,14 +113,6 @@
         "header_path": "../SearchParkingRoute/include/mbd/SearchParkingRoute.hpp",
         "source_path": "../SearchParkingRoute/src/mbd/SearchParkingRoute.cpp",
         "description": "搜索泊车路线"
-      },
-      {
-        "instance_name": "parkingExit",
-        "class_name": "ParkingExit",
-        "type": "LeafElement",
-        "header_path": "../ParkingExit/include/mbd/ParkingExit.hpp",
-        "source_path": "../ParkingExit/src/mbd/ParkingExit.cpp",
-        "description": "泊出规划"
       }
     ]
   },

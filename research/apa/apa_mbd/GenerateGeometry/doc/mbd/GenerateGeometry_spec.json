@@ -53,7 +53,7 @@
         "name": "slotKind",
         "type": "Integer",
         "unit": "-",
-        "description": "Independent scalar selector for the canvas.",
+        "description": "供画布调度使用的车位类型标量选择信号",
         "default": 1
       }
     ],
@@ -152,7 +152,7 @@
       "description": "Dispatch the parallel geometry leaf and assemble its native sample stream.",
       "evidence": {
         "kind": "source_contract",
-        "source": "GenerateGeometry/src/mbd/GenerateGeometry.cpp:16-68"
+        "source": "GenerateGeometry/src/mbd/GenerateGeometry.cpp:16-82"
       },
       "input": {
         "request": {
@@ -198,10 +198,10 @@
     },
     {
       "id": "invalid_slot_kind_sets_invalid_slot",
-      "description": "When enabled with an unknown slotKind, fallbackInvalidSlot marks invalidSlot and emits errorCode 11.",
+      "description": "When enabled with an unknown slotKind, the discretizer marks invalidSlot and emits errorCode 11.",
       "evidence": {
         "kind": "source_contract",
-        "source": "GenerateGeometry/src/mbd/GenerateGeometry.cpp:52-68"
+        "source": "GenerateGeometry/src/mbd/GenerateGeometry.cpp:64-82"
       },
       "input": {
         "enabled": true,

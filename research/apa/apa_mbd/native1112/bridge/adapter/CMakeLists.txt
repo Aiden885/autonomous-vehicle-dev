@@ -49,7 +49,7 @@ set_property(TARGET apa1112_input_adapter APPEND PROPERTY LINK_DEPENDS "${adapte
 
 if(NOT DEFINED BUILD_TESTING OR BUILD_TESTING)
   add_executable(test_apa1112_input_adapter inputAdapterTest.cpp)
-  target_link_libraries(test_apa1112_input_adapter PRIVATE apa::Apa1112InputAdapter)
+  target_link_libraries(test_apa1112_input_adapter PRIVATE apa::Apa1112InputAdapter apa::ApaRuntime)
   target_include_directories(test_apa1112_input_adapter SYSTEM PRIVATE
     "$<TARGET_PROPERTY:apa1112_runtime_core,INTERFACE_SYSTEM_INCLUDE_DIRECTORIES>")
   target_compile_options(test_apa1112_input_adapter PRIVATE -UNDEBUG -Wall -Wextra -Wpedantic)

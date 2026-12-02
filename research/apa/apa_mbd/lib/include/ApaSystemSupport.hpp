@@ -4,26 +4,26 @@
 
 namespace apa::system_detail {
 
-/** @brief Checks whether two parking tasks describe identical geometry and action. */
+/** @brief 判断两份泊车任务描述是否具有完全一致的几何与动作语义 */
 Boolean sameTask(const ParkingTaskData& a, const ParkingTaskData& b);
 
-/** @brief Checks whether two vehicle feedback frames have identical payload fields. */
+/** @brief 判断两帧车辆底盘反馈是否包含完全一致的有效载荷字段 */
 Boolean sameFeedback(const VehicleFeedbackData& a, const VehicleFeedbackData& b);
 
-/** @brief Checks whether two environment snapshots have identical obstacles and lines. */
+/** @brief 判断两帧感知环境快照是否包含完全一致的障碍物与边界线数据 */
 Boolean sameScene(const EnvironmentObstacleData& a, const EnvironmentObstacleData& b);
 
-/** @brief Verifies standstill and pose alignment at the first point of a planned path. */
+/** @brief 核验车辆处于停稳状态且当前位姿与规划轨迹首点对齐 */
 Boolean atPathStart(const ParkingPathData& path, const VehicleFeedbackData& feedback);
 
-/** @brief Validates live stream monotonicity, task immutability, and same-frame replay consistency. */
+/** @brief 校验实时数据流单调性、任务不可变性及同帧重放输入一致性 */
 Integer checkInputFrameConsistency(Boolean valValid, Integer valErrorCode,
     const ParkingTaskData& inputTask, const ParkingTaskData& activeTask,
     const VehicleFeedbackData& inputFeedback, const VehicleFeedbackData& lastFeedback,
     const EnvironmentObstacleData& inputScene, const EnvironmentObstacleData& lastScene,
     Boolean hasFrame, Boolean repeated, Boolean nativeStreamContinues);
 
-/** @brief Populates safe full-brake fault report and actuator outputs when an input error is latched. */
+/** @brief 在输入故障锁存时填充安全全制动诊断报告与执行器急停指令 */
 void buildLatchedFaultOutput(const VehicleFeedbackData& rawFeedback,
     const VehicleFeedbackData& validatedFeedback, Boolean valValid, Boolean repeated,
     Boolean hasFrame, Integer lastGear, Integer latchedError,

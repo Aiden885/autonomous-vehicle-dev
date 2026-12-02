@@ -27,7 +27,7 @@ ActuatorCommand hold(const VehicleFeedbackData& feedback, Boolean trustFeedback,
   return out;
 }
 
-Boolean sameControlFrame(const ApaControlTraits::Input& a, const ApaControlTraits::Input& b) {
+Boolean sameControlFrame(const ApaControlTraits::Input& a, const ApaControlInputCache& b) {
   const auto& x = a.feedback;
   const auto& y = b.feedback;
   const auto& p = a.path;
@@ -118,18 +118,42 @@ Integer safetyError(const ApaControlTraits::Input& input, const ApaControlTraits
   }
   return error;
 }
+
+template <typename Dst, typename Src>
+void copyControlOutput(Dst& dst, const Src& src) {
+  dst.controlCmd = src.controlCmd;
+  dst.actuatorCmd = src.actuatorCmd;
+  dst.trackingFinished = src.trackingFinished;
+  dst.emergencyTriggered = src.emergencyTriggered;
+  dst.errorCode = src.errorCode;
+  dst.committedProjectionValid = src.committedProjectionValid;
+  dst.committedSegmentStartIndex = src.committedSegmentStartIndex;
+  dst.committedSegmentEndIndex = src.committedSegmentEndIndex;
+  dst.committedSegmentProgressM = src.committedSegmentProgressM;
+}
+
+ApaControlInputCache cacheControlInput(const ApaControlTraits::Input& src) {
+  ApaControlInputCache dst{};
+  dst.feedback = src.feedback;
+  dst.path = src.path;
+  dst.environment = src.environment;
+  dst.decisionContext = src.decisionContext;
+  dst.resetTaskState = src.resetTaskState;
+  return dst;
+}
 } // namespace
 
 void runControlWithNativeLongitudinal(ApaControl& control, const ApaControlTraits::Input& input,
     const NativeLongitudinalFeedback& feedback, ApaControlTraits::Output& output) {
   auto state = control.getState();
-  runControlFrame(input, control.getParam(), state, &feedback, output);
+  runControlFrame<ApaControlTraits>(input, control.getParam(), state, &feedback, output);
   control.setState(state);
 }
 
-void runControlFrame(const ApaControlTraits::Input& input, const ApaControlTraits::Param& param,
-    ApaControlTraits::State& state, const NativeLongitudinalFeedback* measured,
-    ApaControlTraits::Output& output) {
+template <typename Traits>
+void runControlFrame(const typename Traits::Input& input, const typename Traits::Param& param,
+    typename Traits::State& state, const NativeLongitudinalFeedback* measured,
+    typename Traits::Output& output) {
   if (input.resetTaskState) state = ApaControlTraits::State{};
   const auto& fb = input.feedback;
   auto& native = state.nativeLongitudinal;
@@ -151,7 +175,7 @@ void runControlFrame(const ApaControlTraits::Input& input, const ApaControlTrait
     state.replayInvalid = true;
   }
   if (validFeedback && sameTick && !state.replayInvalid) {
-    output = state.cachedOutput;
+    copyControlOutput(output, state.cachedOutput);
   } else {
     Boolean motionCommitted = false;
     output = ApaControlTraits::Output{};
@@ -319,13 +343,17 @@ void runControlFrame(const ApaControlTraits::Input& input, const ApaControlTrait
       state.clockInitialized = true;
       state.lastTimestamp = fb.timestamp;
       state.replayInvalid = false;
-      state.cachedInput = input;
-      state.cachedOutput = output;
+      state.cachedInput = cacheControlInput(input);
+      copyControlOutput(state.cachedOutput, output);
       if (cycleMatches && fb.native.present) state.lastTypedNativeFrameId = fb.native.frameId;
       native.lastSample = sample;
       native.lastSampleValid = sampleValid;
     }
   }
 }
+
+template void runControlFrame<ApaControlTraits>(const ApaControlTraits::Input&,
+    const ApaControlTraits::Param&, ApaControlTraits::State&,
+    const NativeLongitudinalFeedback*, ApaControlTraits::Output&);
 
 } // namespace apa::control

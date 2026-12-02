@@ -12,14 +12,16 @@ namespace apa {
 
 /** @brief GenerateGeometryTraits 几何路径生成组合特征集合 */
 struct GenerateGeometryTraits {
+  /** @brief 外部输入端口集合 */
   struct Input {
     NativeParkingRequest request{}; ///< 目标坐标系原生规划请求
     ParkingTaskData task{}; ///< 关联任务
     EnvironmentObstacleData environment{}; ///< 世界坐标系场景
     Boolean enabled = false; ///< 是否发起几何规划
-    Integer slotKind = 1; ///< Independent scalar selector for the canvas.
+    Integer slotKind = 1; ///< 供画布调度使用的车位类型标量选择信号
   };
 
+  /** @brief 外部输出端口集合 */
   struct Output {
     NativeParkingResult result{}; ///< 几何分支原始结果及诊断
     ParkingPathData geometricPath{}; ///< 局部坐标系已离散几何轨迹
@@ -29,9 +31,13 @@ struct GenerateGeometryTraits {
     Integer errorCode = 0; ///< 几何求解或装配错误码
   };
 
+  /** @brief 无独立配置参数 */
   struct Param {};
+
+  /** @brief 无跨帧状态记忆 */
   struct State {};
 
+  /** @brief 四类几何分支与离散装配子模块集合 */
   struct Sub {
     VerticalTailIn vtPlanner;  ///< 垂直尾入几何规划子组件
     ParallelParking htPlanner;  ///< 平行泊入几何规划子组件
@@ -46,7 +52,15 @@ struct GenerateGeometryTraits {
  */
 class GenerateGeometry : public FuncModule<GenerateGeometryTraits> {
  public:
-  using FuncModule::FuncModule;
+  GenerateGeometry(Param param = Param{}, State state = State{})
+      : FuncModule{Sub{
+            VerticalTailIn(VerticalTailInTraits::Param{}, VerticalTailInTraits::State{}),
+            ParallelParking(ParallelParkingTraits::Param{}, ParallelParkingTraits::State{}),
+            DiagonalParking(DiagonalParkingTraits::Param{}, DiagonalParkingTraits::State{}),
+            VerticalHeadIn(VerticalHeadInTraits::Param{}, VerticalHeadInTraits::State{}),
+            DiscretizeParkingPath(DiscretizeParkingPathTraits::Param{},
+                DiscretizeParkingPathTraits::State{}),
+        }, std::move(param), std::move(state)} {}
 
   /**
    * @brief 根据车位类型分派 VT/HT/DTH/VH 场景求解，并统一调度离散化装配

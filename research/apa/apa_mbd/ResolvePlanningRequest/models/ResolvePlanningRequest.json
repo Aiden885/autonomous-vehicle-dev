@@ -11,7 +11,8 @@
     "Input": [
       "VehicleFeedbackData feedback{};",
       "ParkingTaskData task{};",
-      "EnvironmentObstacleData environment{};"
+      "EnvironmentObstacleData environment{};",
+      "Boolean enabled = true;"
     ],
     "Output": [
       "Real localStartX = 0.0;",
@@ -51,7 +52,8 @@
       "node": "valSlot",
       "type": "ValidateSlotGeometry",
       "inputs": {
-        "task": "input.task"
+        "task": "input.task",
+        "enabled": "input.enabled"
       }
     },
     {
@@ -60,7 +62,8 @@
       "inputs": {
         "feedback": "input.feedback",
         "task": "input.task",
-        "environment": "input.environment"
+        "environment": "input.environment",
+        "enabled": "input.enabled"
       }
     },
     {
@@ -70,7 +73,8 @@
         "task": "input.task",
         "resolvedLength": "valSlotOut.resolvedLength",
         "resolvedWidth": "valSlotOut.resolvedWidth",
-        "nativeRequest": "normFrameOut.nativeRequest"
+        "nativeRequest": "normFrameOut.nativeRequest",
+        "enabled": "input.enabled"
       }
     }
   ],
@@ -81,8 +85,8 @@
     "minTurningRadius": "buildConstraintsOut.minTurningRadius",
     "targetSlotKind": "buildConstraintsOut.targetSlotKind",
     "parkingAction": "buildConstraintsOut.parkingAction",
-    "isResolved": "valSlotOut.isGeometryValid && normFrameOut.isTransformValid && buildConstraintsOut.constraintsReady",
-    "errorCode": "valSlotOut.isGeometryValid && normFrameOut.isTransformValid && buildConstraintsOut.constraintsReady ? 0 : (valSlotOut.slotErrorCode != 0 ? valSlotOut.slotErrorCode : 11)",
+    "isResolved": "input.enabled && valSlotOut.isGeometryValid && normFrameOut.isTransformValid && buildConstraintsOut.constraintsReady",
+    "errorCode": "!input.enabled ? 0 : (valSlotOut.isGeometryValid && normFrameOut.isTransformValid && buildConstraintsOut.constraintsReady ? 0 : (valSlotOut.slotErrorCode != 0 ? valSlotOut.slotErrorCode : 11))",
     "nativeRequest": "buildConstraintsOut.nativeRequest"
   },
   "parameter_bindings": {}

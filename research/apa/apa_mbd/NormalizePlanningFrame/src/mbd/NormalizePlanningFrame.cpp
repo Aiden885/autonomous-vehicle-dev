@@ -1,6 +1,4 @@
 #include "NormalizePlanningFrame.hpp"
-#include "ApaStaticSweep.hpp"
-#include <cmath>
 
 namespace apa {
 
@@ -17,6 +15,9 @@ namespace apa {
  */
 void NormalizePlanningFrame::run(const Input& input, Output& output) {
   output = {};
+  if (!input.enabled) {
+    return;
+  }
   const auto& fb = input.feedback;
   const auto& task = input.task;
   const auto& env = input.environment;

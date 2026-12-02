@@ -1,57 +1,121 @@
 {
   "name": "ApaSystem",
-  "description": "Topology only; not an executable model. ApaSystem::run owns next-frame plan and control feedback, task and child resets, latched fault output, and cached replay. No execution sequence or output expressions are provided.",
   "includes": [
-    "ValidateInput.hpp",
     "ApaDecision.hpp",
     "ApaPlanning.hpp",
     "ApaControl.hpp",
-    "PublishOutput.hpp",
     "FuncModule.hpp",
-    "ApaTypes.hpp"
+    "ApaTypes.hpp",
+    "ApaPlanningDiagnostics.hpp"
   ],
   "ports": {
     "Input": [
       "VehicleFeedbackData feedback{};",
       "ParkingTaskData task{};",
-      "EnvironmentObstacleData environment{};"
-    ],
-    "Output": [
-      "PublishReportData report{};",
-      "ActuatorCommand actuatorCmd{};",
-      "Boolean systemActive = false;"
-    ],
-    "Param": [
-      "Boolean usePlanningWorker = false;",
-      "Real planningWorkerTimeout = 5.0;"
-    ],
-    "State": [
-      "ParkingPathData lastPlannedPath{};",
-      "Boolean hasNewPlan = false;",
+      "EnvironmentObstacleData environment{};",
+      "ParkingPathData plannedPath{};",
+      "Boolean pathReceived = false;",
       "Boolean trackingFinished = false;",
       "Boolean emergencyTriggered = false;",
-      "Integer latchedInputError = 0;",
-      "Boolean hasFrame = false;",
-      "Real lastTimestamp = 0.0;",
-      "ParkingTaskData activeTask{};",
-      "VehicleFeedbackData lastFeedback{};",
-      "EnvironmentObstacleData lastScene{};",
-      "Output cachedOutput{};"
+      "Boolean resetTaskState = false;",
+      "Boolean enableSyncPlanning = true;"
     ],
+    "Output": [
+      "Boolean allowPlanning = false;",
+      "DecisionContextData decisionContext{};",
+      "ParkingPathData acceptedPath{};",
+      "Integer decisionErrorCode = 0;",
+      "ParkingPathData plannedPath{};",
+      "Boolean planningSuccess = false;",
+      "Integer planningErrorCode = 0;",
+      "ApaPlanningDiagnostics planningDiag{};",
+      "MotionControlCommand controlCmd{};",
+      "ActuatorCommand actuatorCmd{};",
+      "Boolean trackingFinished = false;",
+      "Boolean emergencyTriggered = false;",
+      "Integer controlErrorCode = 0;",
+      "Boolean committedProjectionValid = false;",
+      "Integer committedSegmentStartIndex = -1;",
+      "Integer committedSegmentEndIndex = -1;",
+      "Real committedSegmentProgressM = 0.0;"
+    ],
+    "Param": [],
+    "State": [],
     "Sub": [
-      "ValidateInput validateInput;",
       "ApaDecision apaDecision;",
       "ApaPlanning apaPlanning;",
-      "ApaControl apaControl;",
-      "PublishOutput publishOutput;"
+      "ApaControl apaControl;"
     ]
   },
   "nodes": [
-    {"name": "validateInput", "type": "ValidateInput"},
-    {"name": "apaDecision", "type": "ApaDecision"},
-    {"name": "apaPlanning", "type": "ApaPlanning"},
-    {"name": "apaControl", "type": "ApaControl"},
-    {"name": "publishOutput", "type": "PublishOutput"}
+    {
+      "name": "apaDecision",
+      "type": "ApaDecision"
+    },
+    {
+      "name": "apaPlanning",
+      "type": "ApaPlanning"
+    },
+    {
+      "name": "apaControl",
+      "type": "ApaControl"
+    }
   ],
+  "execution_sequence": [
+    {
+      "node": "apaDecision",
+      "type": "ApaDecision",
+      "inputs": {
+        "feedback": "input.feedback",
+        "task": "input.task",
+        "plannedPath": "input.plannedPath",
+        "pathReceived": "input.pathReceived",
+        "trackingFinished": "input.trackingFinished",
+        "emergencyTriggered": "input.emergencyTriggered",
+        "resetTaskState": "input.resetTaskState"
+      }
+    },
+    {
+      "node": "apaPlanning",
+      "type": "ApaPlanning",
+      "inputs": {
+        "feedback": "input.feedback",
+        "task": "input.task",
+        "environment": "input.environment",
+        "decisionContext": "apaDecisionOut.context",
+        "enabled": "input.enableSyncPlanning && apaDecisionOut.allowPlanning"
+      }
+    },
+    {
+      "node": "apaControl",
+      "type": "ApaControl",
+      "inputs": {
+        "feedback": "input.feedback",
+        "path": "apaDecisionOut.acceptedPath",
+        "environment": "input.environment",
+        "decisionContext": "apaDecisionOut.context",
+        "resetTaskState": "input.resetTaskState || apaDecisionOut.allowPlanning"
+      }
+    }
+  ],
+  "outputs": {
+    "allowPlanning": "apaDecisionOut.allowPlanning",
+    "decisionContext": "apaDecisionOut.context",
+    "acceptedPath": "apaDecisionOut.acceptedPath",
+    "decisionErrorCode": "apaDecisionOut.errorCode",
+    "plannedPath": "apaPlanningOut.plannedPath",
+    "planningSuccess": "apaPlanningOut.planningSuccess",
+    "planningErrorCode": "apaPlanningOut.errorCode",
+    "planningDiag": "apaPlanningOut.diagnostics",
+    "controlCmd": "apaControlOut.controlCmd",
+    "actuatorCmd": "apaControlOut.actuatorCmd",
+    "trackingFinished": "apaControlOut.trackingFinished",
+    "emergencyTriggered": "apaControlOut.emergencyTriggered",
+    "controlErrorCode": "apaControlOut.errorCode",
+    "committedProjectionValid": "apaControlOut.committedProjectionValid",
+    "committedSegmentStartIndex": "apaControlOut.committedSegmentStartIndex",
+    "committedSegmentEndIndex": "apaControlOut.committedSegmentEndIndex",
+    "committedSegmentProgressM": "apaControlOut.committedSegmentProgressM"
+  },
   "parameter_bindings": {}
 }

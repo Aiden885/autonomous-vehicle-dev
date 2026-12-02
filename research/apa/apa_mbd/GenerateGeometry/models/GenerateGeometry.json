@@ -102,9 +102,13 @@
       "node": "discretizer",
       "type": "DiscretizeParkingPath",
       "inputs": {
-        "nativeResult": "input.enabled && input.slotKind == 1 ? vtPlannerOut.result : input.enabled && input.slotKind == 2 ? htPlannerOut.result : input.enabled && input.slotKind == 3 ? dthPlannerOut.result : vhPlannerOut.result",
+        "vtResult": "vtPlannerOut.result",
+        "htResult": "htPlannerOut.result",
+        "dthResult": "dthPlannerOut.result",
+        "vhResult": "vhPlannerOut.result",
         "task": "input.task",
-        "fallbackInvalidSlot": "input.enabled && !(input.slotKind == 1 || input.slotKind == 2 || input.slotKind == 3 || input.slotKind == 4)"
+        "slotKind": "input.slotKind",
+        "geometryEnabled": "input.enabled"
       }
     }
   ],
@@ -114,7 +118,7 @@
     "generationSuccess": "discretizerOut.discretizationSuccess",
     "invalidSlot": "discretizerOut.invalidSlot",
     "gateFault": "discretizerOut.gateFault",
-    "errorCode": "input.enabled ? discretizerOut.errorCode : 0"
+    "errorCode": "discretizerOut.errorCode"
   },
   "parameter_bindings": {}
 }

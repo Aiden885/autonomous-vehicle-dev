@@ -48,6 +48,13 @@
         "unit": "-",
         "description": "决策状态机上下文 (含恢复使能等)",
         "cpp_initializer": "{}"
+      },
+      {
+        "name": "enabled",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "规划使能开关 (false 时零开销直通)",
+        "default": true
       }
     ],
     "output": [
@@ -100,22 +107,6 @@
         "description": "规划请求解析组件"
       },
       {
-        "instance_name": "generateCandidates",
-        "class_name": "GenerateCandidates",
-        "type": "CompositeComponent",
-        "header_path": "../GenerateCandidates/include/mbd/GenerateCandidates.hpp",
-        "source_path": "../GenerateCandidates/src/mbd/GenerateCandidates.cpp",
-        "description": "泊车候选生成调度组件"
-      },
-      {
-        "instance_name": "evaluateCandidates",
-        "class_name": "EvaluateCandidates",
-        "type": "CompositeComponent",
-        "header_path": "../EvaluateCandidates/include/mbd/EvaluateCandidates.hpp",
-        "source_path": "../EvaluateCandidates/src/mbd/EvaluateCandidates.cpp",
-        "description": "候选路径综合筛选组件"
-      },
-      {
         "instance_name": "recoveryPlan",
         "class_name": "ClearanceRecoveryPlan",
         "type": "LeafElement",
@@ -124,12 +115,28 @@
         "description": "净距恢复前缀规划元件"
       },
       {
+        "instance_name": "generateCandidates",
+        "class_name": "GenerateCandidates",
+        "type": "CompositeComponent",
+        "header_path": "../GenerateCandidates/include/mbd/GenerateCandidates.hpp",
+        "source_path": "../GenerateCandidates/src/mbd/GenerateCandidates.cpp",
+        "description": "泊车候选生成调度组件"
+      },
+      {
         "instance_name": "buildResult",
         "class_name": "BuildPlanResult",
         "type": "LeafElement",
         "header_path": "../BuildPlanResult/include/mbd/BuildPlanResult.hpp",
         "source_path": "../BuildPlanResult/src/mbd/BuildPlanResult.cpp",
         "description": "组织规划结果元件"
+      },
+      {
+        "instance_name": "evaluateCandidates",
+        "class_name": "EvaluateCandidates",
+        "type": "CompositeComponent",
+        "header_path": "../EvaluateCandidates/include/mbd/EvaluateCandidates.hpp",
+        "source_path": "../EvaluateCandidates/src/mbd/EvaluateCandidates.cpp",
+        "description": "候选路径综合筛选组件"
       }
     ]
   },

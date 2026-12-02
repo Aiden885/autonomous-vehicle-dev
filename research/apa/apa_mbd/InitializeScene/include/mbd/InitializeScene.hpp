@@ -1,17 +1,21 @@
 #pragma once
 
 #include "FuncModule.hpp"
+#include "ApaStaticSweep.hpp"
 #include "ApaTypes.hpp"
 
 namespace apa {
 
 /** @brief InitializeSceneTraits 场景快照初始化特征定义 */
 struct InitializeSceneTraits {
+  /** @brief 外部输入端口集合 */
   struct Input {
     VehicleFeedbackData feedback{};       ///< 当前底盘位姿
     EnvironmentObstacleData environment{};///< 当前感知障碍物
+    Boolean enabled = true;               ///< 快照初始化使能开关
   };
 
+  /** @brief 外部输出端口集合 */
   struct Output {
     VehicleFeedbackData snapshotFeedback{};     ///< 冻结的规划起点快照
     EnvironmentObstacleData snapshotEnvironment{}; ///< 冻结的环境障碍物快照
@@ -19,8 +23,13 @@ struct InitializeSceneTraits {
     Integer snapshotErrorCode = 0; ///< 位姿或场景快照错误码
   };
 
+  /** @brief 原子元件无配置参数 */
   struct Param {};
+
+  /** @brief 原子元件无跨帧状态 */
   struct State {};
+
+  /** @brief 原子元件无子模块 */
   struct Sub {};
 };
 

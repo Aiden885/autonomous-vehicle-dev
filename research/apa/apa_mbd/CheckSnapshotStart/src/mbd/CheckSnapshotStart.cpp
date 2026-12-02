@@ -1,5 +1,4 @@
 #include "CheckSnapshotStart.hpp"
-#include <cmath>
 
 namespace apa {
 
@@ -15,6 +14,10 @@ namespace apa {
  * @author aide
  */
 void CheckSnapshotStart::run(const Input& input, Output& output) {
+  output = {};
+  if (!input.enabled) {
+    return;
+  }
   const Real vx0 = input.snapshotFeedback.vehicleX;
   const Real vy0 = input.snapshotFeedback.vehicleY;
   const Integer obsCount0 = input.snapshotEnvironment.obstaclePointCount;

@@ -1,6 +1,8 @@
 #pragma once
 
 #include "FuncModule.hpp"
+#include "ApaStaticSweep.hpp"
+#include <cmath>
 #include "ApaTypes.hpp"
 #include "ApaNativePlanningTypes.hpp"
 
@@ -8,12 +10,15 @@ namespace apa {
 
 /** @brief NormalizePlanningFrameTraits 规划坐标归一化转换特征定义 */
 struct NormalizePlanningFrameTraits {
+  /** @brief 外部输入端口集合 */
   struct Input {
     VehicleFeedbackData feedback{};       ///< 规划起点世界位姿
     ParkingTaskData task{};               ///< 目标车位世界位姿
     EnvironmentObstacleData environment{}; ///< 待归一化场景
+    Boolean enabled = true;               ///< 坐标转换使能开关
   };
 
+  /** @brief 外部输出端口集合 */
   struct Output {
     Real localStartX = 0.0;               ///< 车位入口局部系起点 X (m)
     Real localStartY = 0.0;               ///< 车位入口局部系起点 Y (m)
@@ -25,8 +30,13 @@ struct NormalizePlanningFrameTraits {
     NativeParkingRequest nativeRequest{}; ///< 目标坐标系场景与起点
   };
 
+  /** @brief 原子元件无配置参数 */
   struct Param {};
+
+  /** @brief 原子元件无跨帧状态 */
   struct State {};
+
+  /** @brief 原子元件无子模块 */
   struct Sub {};
 };
 

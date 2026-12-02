@@ -56,6 +56,5 @@ if(NOT TARGET apa::FuncModule)
         include/ApaRecoverySupport.hpp
         include/ApaControlSupport.hpp
         include/ApaPlanningWorker.hpp
-        include/ApaSystemWorkerSupport.hpp
         DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/apa")
 endif()

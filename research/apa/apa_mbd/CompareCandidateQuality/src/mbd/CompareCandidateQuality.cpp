@@ -15,6 +15,9 @@ namespace apa {
  */
 void CompareCandidateQuality::run(const Input& input, Output& output) {
   output = {};
+  if (!input.enabled) {
+    return;
+  }
   if (!input.candidatePath.planOk) {
     output.evaluatedCost = 9999.0;
     output.accepted = false;

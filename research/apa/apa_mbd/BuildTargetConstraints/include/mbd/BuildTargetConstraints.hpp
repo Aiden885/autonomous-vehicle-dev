@@ -8,13 +8,16 @@ namespace apa {
 
 /** @brief BuildTargetConstraintsTraits 目标约束边界构建特征定义 */
 struct BuildTargetConstraintsTraits {
+  /** @brief 外部输入端口集合 */
   struct Input {
     NativeParkingRequest nativeRequest{}; ///< 含车位和障碍的目标坐标系请求
     ParkingTaskData task{};               ///< 任务与车位参数
     Real resolvedLength = 0.0;            ///< 已解析车位长
     Real resolvedWidth = 0.0;             ///< 已解析车位宽
+    Boolean enabled = true;               ///< 目标约束构建使能开关
   };
 
+  /** @brief 外部输出端口集合 */
   struct Output {
     NativeParkingRequest nativeRequest{}; ///< 含车位和障碍的目标坐标系请求
     Real minTurningRadius = 4.8;          ///< 最小物理转弯半径约束 (m)
@@ -25,13 +28,17 @@ struct BuildTargetConstraintsTraits {
     Boolean constraintsReady = false;     ///< 约束构造就绪
   };
 
+  /** @brief 默认运动学与终点容差参数集合 */
   struct Param {
     Real defaultMinRadius = 4.8;          ///< 标称最小转弯半径 (m)
     Real defaultPosTol = 0.15;            ///< 标称位置容差 (m)
     Real defaultYawTol = 0.05;            ///< 标称航向容差 (rad)
   };
 
+  /** @brief 原子元件无跨帧状态 */
   struct State {};
+
+  /** @brief 原子元件无子模块 */
   struct Sub {};
 };
 

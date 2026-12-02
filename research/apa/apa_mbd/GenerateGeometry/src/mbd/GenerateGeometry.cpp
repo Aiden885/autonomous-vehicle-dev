@@ -14,57 +14,72 @@ namespace apa {
  * @author aide
  */
 void GenerateGeometry::run(const Input& input, Output& output) {
+  /** @brief 根据车位类型枚举计算 VT/HT/DTH/VH 四条几何子分支的使能标志 */
   const Integer kind = input.slotKind;
-  const Boolean vtEnabled = input.enabled && kind == 1;
-  const Boolean htEnabled = input.enabled && kind == 2;
-  const Boolean dthEnabled = input.enabled && kind == 3;
-  const Boolean vhEnabled = input.enabled && kind == 4;
+  const Boolean isVtSlot = kind == 1;
+  const Boolean isHtSlot = kind == 2;
+  const Boolean isDthSlot = kind == 3;
+  const Boolean isVhSlot = kind == 4;
+  const Boolean vtEnabled = input.enabled && isVtSlot;
+  const Boolean htEnabled = input.enabled && isHtSlot;
+  const Boolean dthEnabled = input.enabled && isDthSlot;
+  const Boolean vhEnabled = input.enabled && isVhSlot;
 
-  VerticalTailInTraits::Input vtIn{};
-  vtIn.request = input.request;
-  vtIn.task = input.task;
-  vtIn.environment = input.environment;
-  vtIn.enabled = vtEnabled;
-  VerticalTailInTraits::Output vtOut{};
-  sub_.vtPlanner.run(vtIn, vtOut);
-  ParallelParkingTraits::Input htIn{};
-  htIn.request = input.request;
-  htIn.task = input.task;
-  htIn.environment = input.environment;
-  htIn.enabled = htEnabled;
-  ParallelParkingTraits::Output htOut{};
-  sub_.htPlanner.run(htIn, htOut);
-  DiagonalParkingTraits::Input dthIn{};
-  dthIn.request = input.request;
-  dthIn.task = input.task;
-  dthIn.environment = input.environment;
-  dthIn.enabled = dthEnabled;
-  DiagonalParkingTraits::Output dthOut{};
-  sub_.dthPlanner.run(dthIn, dthOut);
-  VerticalHeadInTraits::Input vhIn{};
-  vhIn.request = input.request;
-  vhIn.task = input.task;
-  vhIn.environment = input.environment;
-  vhIn.enabled = vhEnabled;
-  VerticalHeadInTraits::Output vhOut{};
-  sub_.vhPlanner.run(vhIn, vhOut);
+  /** @brief 调度垂直尾入几何规划子模块 */
+  VerticalTailInTraits::Input vtPlanner_in{};
+  vtPlanner_in.request = input.request;
+  vtPlanner_in.task = input.task;
+  vtPlanner_in.environment = input.environment;
+  vtPlanner_in.enabled = vtEnabled;
+  VerticalTailInTraits::Output vtPlanner_out{};
+  sub_.vtPlanner.run(vtPlanner_in, vtPlanner_out);
 
-  const Boolean validKind = vtEnabled || htEnabled || dthEnabled || vhEnabled;
-  const NativeParkingResult selected = vtEnabled ? vtOut.result : htEnabled ? htOut.result :
-      dthEnabled ? dthOut.result : vhOut.result;
+  /** @brief 调度平行泊入几何规划子模块 */
+  ParallelParkingTraits::Input htPlanner_in{};
+  htPlanner_in.request = input.request;
+  htPlanner_in.task = input.task;
+  htPlanner_in.environment = input.environment;
+  htPlanner_in.enabled = htEnabled;
+  ParallelParkingTraits::Output htPlanner_out{};
+  sub_.htPlanner.run(htPlanner_in, htPlanner_out);
 
-  DiscretizeParkingPathTraits::Input discIn{};
-  discIn.nativeResult = selected;
-  discIn.task = input.task;
-  discIn.fallbackInvalidSlot = input.enabled && !validKind;
-  DiscretizeParkingPathTraits::Output discOut{};
-  sub_.discretizer.run(discIn, discOut);
-  output.result = discOut.resolvedResult;
-  output.geometricPath = discOut.discretePath;
-  output.generationSuccess = discOut.discretizationSuccess;
-  output.invalidSlot = discOut.invalidSlot;
-  output.gateFault = discOut.gateFault;
-  output.errorCode = input.enabled ? discOut.errorCode : 0;
+  /** @brief 调度斜列泊入几何规划子模块 */
+  DiagonalParkingTraits::Input dthPlanner_in{};
+  dthPlanner_in.request = input.request;
+  dthPlanner_in.task = input.task;
+  dthPlanner_in.environment = input.environment;
+  dthPlanner_in.enabled = dthEnabled;
+  DiagonalParkingTraits::Output dthPlanner_out{};
+  sub_.dthPlanner.run(dthPlanner_in, dthPlanner_out);
+
+  /** @brief 调度垂直头入几何规划子模块 */
+  VerticalHeadInTraits::Input vhPlanner_in{};
+  vhPlanner_in.request = input.request;
+  vhPlanner_in.task = input.task;
+  vhPlanner_in.environment = input.environment;
+  vhPlanner_in.enabled = vhEnabled;
+  VerticalHeadInTraits::Output vhPlanner_out{};
+  sub_.vhPlanner.run(vhPlanner_in, vhPlanner_out);
+
+  /** @brief 四路原生结果各接独立端口，由离散装配元件按车位类型选择 */
+  DiscretizeParkingPathTraits::Input discretizer_in{};
+  discretizer_in.vtResult = vtPlanner_out.result;
+  discretizer_in.htResult = htPlanner_out.result;
+  discretizer_in.dthResult = dthPlanner_out.result;
+  discretizer_in.vhResult = vhPlanner_out.result;
+  discretizer_in.task = input.task;
+  discretizer_in.slotKind = kind;
+  discretizer_in.geometryEnabled = input.enabled;
+  DiscretizeParkingPathTraits::Output discretizer_out{};
+  sub_.discretizer.run(discretizer_in, discretizer_out);
+
+  /** @brief 映射几何结果、离散轨迹与错误码至顶层输出端口 */
+  output.result = discretizer_out.resolvedResult;
+  output.geometricPath = discretizer_out.discretePath;
+  output.generationSuccess = discretizer_out.discretizationSuccess;
+  output.invalidSlot = discretizer_out.invalidSlot;
+  output.gateFault = discretizer_out.gateFault;
+  output.errorCode = discretizer_out.errorCode;
 }
 
 } // namespace apa

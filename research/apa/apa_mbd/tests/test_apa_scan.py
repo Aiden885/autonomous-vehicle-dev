@@ -107,12 +107,37 @@ class ScanTest(unittest.TestCase):
         self.assertIn("state_updates: unknown target 'localOnly'", log)
 
     def test_topology_only_cannot_pass_apa_system_state_effects(self):
-        for directory in ("include/mbd", "models"):
-            for path in (ROOT / "ApaSystem" / directory).glob("*"):
-                if path.is_file():
-                    dest = self.root / path.relative_to(ROOT)
-                    dest.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copyfile(path, dest)
+        header_dir = self.root / "ApaSystem" / "include" / "mbd"
+        model_dir = self.root / "ApaSystem" / "models"
+        header_dir.mkdir(parents=True)
+        model_dir.mkdir(parents=True)
+        (header_dir / "ApaSystem.hpp").write_text("""/**
+ * @cn_name Test System
+ * @type block
+ * @tag_level0 测试库
+ * @tag_level1 测试包
+ * @tag_level2 测试组
+ * @version 1.0
+ */
+struct ApaSystemTraits {
+  struct Input {};
+  struct Output {};
+  struct Param {};
+  struct State {
+    Boolean hasFrame = false; ///< Stateful topology guard
+  };
+  struct Sub {};
+};
+""", encoding="utf-8")
+        (model_dir / "ApaSystem.json").write_text(json.dumps({
+            "name": "ApaSystem",
+            "includes": [],
+            "ports": {"Input": [], "Output": [], "Param": [], "State": ["Boolean hasFrame = false;"], "Sub": []},
+            "nodes": [],
+            "execution_sequence": [],
+            "outputs": {},
+            "parameter_bindings": {}
+        }), encoding="utf-8")
         status, log = self.run_tool("check", profile="apa")
         self.assertEqual(status, 1, log)
         self.assertIn("ordered state effects", log)
@@ -264,9 +289,10 @@ class ScanTest(unittest.TestCase):
         self.assertIn("expected literal array index in [0, 99]", log)
 
     def test_validates_aggregate_designators_against_native_type(self):
-        native = self.root / "lib/include/ApaPlanningDiagnostics.hpp"
-        native.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / native.relative_to(self.root), native)
+        for rel_path in ("lib/include/ApaTypes.hpp", "lib/include/ApaPlanningDiagnostics.hpp"):
+            native = self.root / rel_path
+            native.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / native.relative_to(self.root), native)
         header = self.root / MODULE / "include" / (MODULE + ".hpp")
         original = header.read_text(encoding="utf-8")
         header.write_text(original.replace("struct Output {", "struct Output {\n"
@@ -318,36 +344,40 @@ class CodeStyleTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        self.component = self.root / "ValidateInput"
-        for directory in ("include/mbd", "src/mbd", "include/func", "src/func"):
+        self.component = self.root / "InitializeScene"
+        for directory in ("include/mbd", "src/mbd", "include/func", "src/func", "doc/mbd"):
             (self.component / directory).mkdir(parents=True)
-        self.header = self.component / "include/mbd/ValidateInput.hpp"
-        self.header.write_text("""/**
- * @cn_name Validate Input
+        (self.component / "doc/mbd/InitializeScene.pdf").write_bytes(b"%PDF-1.4\n%test\n")
+        self.header = self.component / "include/mbd/InitializeScene.hpp"
+        self.header.write_text("""#pragma once
+/**
+ * @cn_name Initialize Scene
  * @type element
  * @tag_level0 测试库
  * @tag_level1 测试包
  * @tag_level2 测试组
  * @version 1.0
  */
-struct Traits {
+/** @brief Traits */
+struct InitializeSceneTraits {
+    /** @brief Input */
     struct Input {
         int value{}; ///< Value
     };
 };
 """, encoding="utf-8")
-        self.source = self.component / "src/mbd/ValidateInput.cpp"
-        self.source.write_text("""#include "ValidateInput.hpp"
+        self.source = self.component / "src/mbd/InitializeScene.cpp"
+        self.source.write_text("""#include "InitializeScene.hpp"
 namespace apa {
 /**
- * @cn_name Validate Input
+ * @cn_name Initialize Scene
  * @type element
  * @tag_level0 测试库
  * @tag_level1 测试包
  * @tag_level2 测试组
  * @version 1.0
  */
-void ValidateInput::run(const Input&, Output&) {
+void InitializeScene::run(const Input&, Output&) {
     auto local = [] { return 1; };
 }
 }
@@ -358,37 +388,71 @@ void ValidateInput::run(const Input&, Output&) {
                                 text=True, capture_output=True, check=False)
         return result.returncode, result.stdout + result.stderr
 
+    def test_constructor_exception_and_single_direct_include(self):
+        planning = self.root / "ApaPlanning"
+        shutil.copytree(self.component, planning)
+        (planning / "include/mbd/InitializeScene.hpp").unlink()
+        (planning / "src/mbd/InitializeScene.cpp").unlink()
+        (planning / "doc/mbd/InitializeScene.pdf").rename(planning / "doc/mbd/ApaPlanning.pdf")
+        header = planning / "include/mbd/ApaPlanning.hpp"
+        source = planning / "src/mbd/ApaPlanning.cpp"
+        doc = self.header.read_text(encoding="utf-8").split("/** @brief Traits */")[0].replace(
+            "@type element", "@type component")
+        inherit = "  using FuncModule::FuncModule;"
+        constructor = """\
+  ApaPlanning(Param param = Param{}, State state = State{})
+      : FuncModule{Sub{Child(ChildTraits::Param{}, ChildTraits::State{})},
+                   std::move(param), std::move(state)} {}"""
+        header.write_text(doc + "class ApaPlanning : public FuncModule<ApaPlanningTraits> {\n"
+                          " public:\n" + inherit + "\n"
+                          "  void run(const Input&, Output&) override;\n};\n", encoding="utf-8")
+        source_code = '#include "ApaPlanning.hpp"\n' + doc + "void ApaPlanning::run(const Input&, Output&) {}\n"
+        source.write_text(source_code, encoding="utf-8")
+        status, log = self.run_checker("--component", "ApaPlanning")
+        self.assertEqual(status, 1, log)
+        self.assertIn("CTOR-005", log)
+
+        header.write_text(header.read_text().replace(inherit, constructor), encoding="utf-8")
+        status, log = self.run_checker("--component", "ApaPlanning")
+        self.assertEqual(status, 0, log)
+
+        source.write_text('#include "Helper.hpp"\n' + source_code, encoding="utf-8")
+        status, log = self.run_checker("--component", "ApaPlanning")
+        self.assertEqual(status, 1, log)
+        self.assertIn("INC-001", log)
+
     def test_rejects_any_files_inside_func_dirs(self):
         (self.component / "src/func/helper.cc").write_text("namespace { void helper() {} }", encoding="utf-8")
         (self.component / "include/func/helper.hpp").write_text("void helper();", encoding="utf-8")
-        status, log = self.run_checker("--component", "ValidateInput")
+        status, log = self.run_checker("--component", "InitializeScene")
         self.assertEqual(status, 1, log)
-        self.assertIn("ValidateInput/src/func/helper.cc: func directory must stay empty", log)
-        self.assertIn("ValidateInput/include/func/helper.hpp: func directory must stay empty", log)
+        self.assertIn("InitializeScene/src/func/helper.cc: func directory must stay empty", log)
+        self.assertIn("InitializeScene/include/func/helper.hpp: func directory must stay empty", log)
 
     def test_lib_headers_forbid_inline_and_function_bodies(self):
         shared = self.root / "lib/include"
         shared.mkdir(parents=True)
-        (shared / "FuncModule.hpp").write_text("inline void ignoredTemplateBase() {}", encoding="utf-8")
+        (shared / "FuncModule.hpp").write_text("#pragma once\ninline void ignoredTemplateBase() {}", encoding="utf-8")
         (shared / "PureSupport.hpp").write_text(
+            "#pragma once\n"
             "struct Pair {\n    int first{}; ///< First\n    int second{}; ///< Second\n};\n"
             "int computeSum(int a, int b);\n", encoding="utf-8")
-        status, log = self.run_checker("--component", "ValidateInput")
+        status, log = self.run_checker("--component", "InitializeScene")
         self.assertEqual(status, 0, log)
         (shared / "BadInline.hpp").write_text(
-            "inline int helper(int x) { return x + 1; }\n", encoding="utf-8")
-        status, log = self.run_checker("--component", "ValidateInput")
+            "#pragma once\ninline int helper(int x) { return x + 1; }\n", encoding="utf-8")
+        status, log = self.run_checker("--component", "InitializeScene")
         self.assertEqual(status, 1, log)
         self.assertIn("inline is disallowed in lib/include headers", log)
         self.assertIn("unexpected function body helper in lib/include header", log)
 
     def test_reports_missing_dir_and_misplaced_files(self):
         (self.component / "src/func").rmdir()
-        self.source.rename(self.component / "src/ValidateInput.cpp")
-        status, log = self.run_checker("--component", "ValidateInput")
+        self.source.rename(self.component / "src/InitializeScene.cpp")
+        status, log = self.run_checker("--component", "InitializeScene")
         self.assertEqual(status, 1, log)
-        for path in ("ValidateInput/src/func", "ValidateInput/src/ValidateInput.cpp",
-                     "ValidateInput/src/mbd/ValidateInput.cpp"):
+        for path in ("InitializeScene/src/func", "InitializeScene/src/InitializeScene.cpp",
+                     "InitializeScene/src/mbd/InitializeScene.cpp"):
             self.assertIn(path, log)
 
     def test_component_run_line_limit_and_tag_sync(self):
@@ -432,15 +496,95 @@ void ApaPlanning::run(const Input&, Output&) {{
             self.source.read_text().replace("    auto local",
                 '    auto literal = R"raw(/* @tag_level9 { } */)raw";\n    auto local')
             .replace(" * @tag_level2 测试组", " * @tag_level2 测试组\n * @tag_level3 Obsolete"))
-        status, log = self.run_checker("--component", "ValidateInput")
+        status, log = self.run_checker("--component", "InitializeScene")
         self.assertEqual(status, 1, log)
-        self.assertIn("ValidateInput.cpp:9:", log)
+        self.assertIn("InitializeScene.cpp:9:", log)
         self.assertIn("@tag_level3", log)
         self.assertNotIn("@tag_level9", log)
 
+    def test_body_104_rejects_ternary_only_in_component_run(self):
+        planning = self.root / "ApaPlanning"
+        shutil.copytree(self.component, planning)
+        (planning / "doc/mbd/InitializeScene.pdf").rename(planning / "doc/mbd/ApaPlanning.pdf")
+        header = planning / "include/mbd/ApaPlanning.hpp"
+        (planning / "include/mbd/InitializeScene.hpp").rename(header)
+        header.write_text(
+            self.header.read_text().replace("@type element", "@type component")
+            .replace("InitializeSceneTraits", "ApaPlanningTraits"),
+            encoding="utf-8")
+        source = planning / "src/mbd/ApaPlanning.cpp"
+        (planning / "src/mbd/InitializeScene.cpp").rename(source)
+        code = self.source.read_text().replace("    auto local = [] { return 1; };", """\
+    /** @brief 执行条件分支合流 */
+    // A comment with a question mark: ready?
+    const char* label = "ready?";
+    const bool enabled = input.enabled;
+    int merged;
+    if (enabled) {
+        merged = 1;
+    } else {
+        merged = 0;
+    }
+    output.code = merged;""")
+        component_code = code.replace("InitializeScene", "ApaPlanning").replace(
+            "@type element", "@type component")
+        source.write_text(component_code, encoding="utf-8")
+        status, log = self.run_checker("--component", "ApaPlanning")
+        self.assertEqual(status, 0, log)
+
+        ternary = "output.code = input.enabled ? 1 : 0;"
+        source.write_text(component_code.replace("output.code = merged;", ternary), encoding="utf-8")
+        status, log = self.run_checker("--component", "ApaPlanning")
+        self.assertEqual(status, 1, log)
+        self.assertEqual(log.count("BODY-104"), 1, log)
+
+        self.source.write_text(code.replace("output.code = merged;", ternary), encoding="utf-8")
+        status, log = self.run_checker("--component", "InitializeScene")
+        self.assertEqual(status, 0, log)
+
+        source.write_text(component_code.replace("output.code = merged;", "return;"), encoding="utf-8")
+        status, log = self.run_checker("--component", "ApaPlanning")
+        self.assertEqual(status, 1, log)
+        self.assertIn("return is disallowed in component run()", log)
+
+        self.source.write_text(code.replace("output.code = merged;", "return;"), encoding="utf-8")
+        status, log = self.run_checker("--component", "InitializeScene")
+        self.assertEqual(status, 0, log)
+
+    def test_array_member_checks_typed_fields_and_locals(self):
+        shared = self.root / "lib/include"
+        shared.mkdir(parents=True)
+        (shared / "VehicleTypes.hpp").write_text(
+            "#pragma once\n"
+            "struct Feedback {\n"
+            "    std::array<char, 65> vehicleProfileId{}; ///< Vehicle profile\n"
+            "};\n", encoding="utf-8")
+        body = """\
+    std::array<int, 4> samples{};
+    const auto& measured = input.feedback;
+    const auto& profile = measured.vehicleProfileId;
+    std::string_view label;
+    label.data();
+    samples[0] = profile[0];
+    // samples.begin();
+    const char* ignored = "samples.end();";
+"""
+        source = self.source.read_text().replace("    auto local = [] { return 1; };", body)
+        self.source.write_text(source, encoding="utf-8")
+        status, log = self.run_checker("--component", "InitializeScene")
+        self.assertEqual(status, 0, log)
+
+        invalid = body + "    samples.size();\n    measured.vehicleProfileId.data();\n    profile.at(0);\n"
+        self.source.write_text(source.replace(body, invalid), encoding="utf-8")
+        status, log = self.run_checker("--component", "InitializeScene")
+        self.assertEqual(status, 1, log)
+        self.assertEqual(log.count("std::array member"), 3, log)
+        for member in ("samples.size", "vehicleProfileId.data", "profile.at"):
+            self.assertIn(member, log)
+
     def test_checks_nested_multiline_and_anonymous_struct_fields(self):
         self.header.write_text("""/**
- * @cn_name Validate Input
+ * @cn_name Initialize Scene
  * @type element
  * @tag_level0 测试库
  * @tag_level1 测试包
@@ -462,10 +606,10 @@ class Module {
     };
 };
 """, encoding="utf-8")
-        status, log = self.run_checker("--component", "ValidateInput")
+        status, log = self.run_checker("--component", "InitializeScene")
         self.assertEqual(status, 1, log)
         for line in (12, 15, 16, 17):
-            self.assertIn(f"ValidateInput.hpp:{line}:", log)
+            self.assertIn(f"InitializeScene.hpp:{line}:", log)
         self.assertEqual(log.count("expected trailing ///<"), 4, log)
 
     def test_detects_free_and_member_definitions_but_not_prototypes(self):
@@ -477,35 +621,35 @@ namespace {
         int value) noexcept { return value; }
     constexpr auto init = []() { return 1; };
 }
-auto ValidateInput::reset() -> void {}
+auto InitializeScene::reset() -> void {}
 }
 """)
-        status, log = self.run_checker("--component", "ValidateInput")
+        status, log = self.run_checker("--component", "InitializeScene")
         self.assertEqual(status, 1, log)
         self.assertIn("unexpected function definition helper", log)
-        self.assertIn("unexpected function definition ValidateInput::reset", log)
+        self.assertIn("unexpected function definition InitializeScene::reset", log)
         self.assertEqual(log.count("unexpected function definition"), 2, log)
 
     def test_requires_own_run_definition(self):
         self.source.write_text(
-            '#include "ValidateInput.hpp"\n'
-            '/** @cn_name Validate Input\n * @type element\n * @tag_level0 测试库\n'
+            '#include "InitializeScene.hpp"\n'
+            '/** @cn_name Initialize Scene\n * @type element\n * @tag_level0 测试库\n'
             ' * @tag_level1 测试包\n * @tag_level2 测试组\n * @version 1.0\n */\n'
             'void Other::run(const Input&, Output&) {}\n', encoding="utf-8")
-        status, log = self.run_checker("--component", "ValidateInput")
+        status, log = self.run_checker("--component", "InitializeScene")
         self.assertEqual(status, 1, log)
-        self.assertIn("expected exactly one ValidateInput::run definition", log)
+        self.assertIn("expected exactly one InitializeScene::run definition", log)
 
     def test_enforces_tag_suffixes_and_clean_component_class(self):
         self.header.write_text("""/**
- * @cn_name Validate Input
+ * @cn_name Initialize Scene
  * @type element
  * @tag_level0 自动泊车库
  * @tag_level1 路径规划
  * @tag_level2 候选生成
  * @version 1.0
  */
-class ValidateInput : public FuncModule<ValidateInputTraits> {
+class InitializeScene : public FuncModule<InitializeSceneTraits> {
  public:
   using FuncModule::FuncModule;
   void run(const Input& input, Output& output) override;
@@ -520,12 +664,139 @@ class ValidateInput : public FuncModule<ValidateInputTraits> {
             .replace("@tag_level1 测试包", "@tag_level1 路径规划")
             .replace("@tag_level2 测试组", "@tag_level2 候选生成"),
             encoding="utf-8")
-        status, log = self.run_checker("--component", "ValidateInput")
+        status, log = self.run_checker("--component", "InitializeScene")
         self.assertEqual(status, 1, log)
         self.assertIn("@tag_level1 ('路径规划') must end with '包'", log)
         self.assertIn("@tag_level2 ('候选生成') must end with '组'", log)
-        self.assertIn("disallowed private section in class ValidateInput", log)
-        self.assertEqual(log.count("unexpected member in class ValidateInput"), 2, log)
+        self.assertIn("disallowed private section in class InitializeScene", log)
+        self.assertEqual(log.count("unexpected member in class InitializeScene"), 2, log)
+
+    def test_rejects_non_submodule_calls_in_component_run(self):
+        comp_dir = self.root / "ApaPlanning"
+        for directory in ("include/mbd", "src/mbd", "include/func", "src/func", "doc/mbd"):
+            (comp_dir / directory).mkdir(parents=True)
+        (comp_dir / "doc/mbd/ApaPlanning.pdf").write_bytes(b"%PDF-1.4\n%test\n")
+        (comp_dir / "include/mbd/ApaPlanning.hpp").write_text("""#pragma once
+/**
+ * @cn_name Planning
+ * @type component
+ * @tag_level0 测试库
+ * @tag_level1 测试包
+ * @tag_level2 测试组
+ * @version 1.0
+ */
+class ApaPlanning : public FuncModule<ApaPlanningTraits> {
+ public:
+  ApaPlanning(Param param = Param{}, State state = State{})
+      : FuncModule{Sub{Child(ChildTraits::Param{}, ChildTraits::State{})},
+                   std::move(param), std::move(state)} {}
+  void run(const Input& input, Output& output) override;
+};
+""", encoding="utf-8")
+        (comp_dir / "src/mbd/ApaPlanning.cpp").write_text("""#include "ApaPlanning.hpp"
+namespace apa {
+/**
+ * @cn_name Planning
+ * @type component
+ * @tag_level0 测试库
+ * @tag_level1 测试包
+ * @tag_level2 测试组
+ * @version 1.0
+ */
+void ApaPlanning::run(const Input&, Output&) {
+  /** @brief 调度子模块并禁止非白名单调用 */
+  const auto y = std::abs(-1);
+  sub_.child.run(child_in, child_out);
+  system_detail::cancelPlanningWorker(this);
+  const auto x = sub_.child.getSub();
+}
+}
+""", encoding="utf-8")
+        status, log = self.run_checker("--component", "ApaPlanning")
+        self.assertEqual(status, 1, log)
+        self.assertIn("system_detail::cancelPlanningWorker", log)
+        self.assertIn("sub_.child.getSub", log)
+        self.assertNotIn("sub_.child.run", log)
+        self.assertNotIn("std::abs", log)
+
+    def test_v39_checks_pdf_pragma_traits_brief_sub_order_io_locals_and_exprs(self):
+        # 1. Missing PDF and macro guard in FuncModule.hpp
+        (self.component / "doc/mbd/InitializeScene.pdf").unlink()
+        shared = self.root / "lib/include"
+        shared.mkdir(parents=True)
+        (shared / "FuncModule.hpp").write_text("#ifndef FM_H\n#define FM_H\n#endif\n", encoding="utf-8")
+        status, log = self.run_checker("--component", "InitializeScene")
+        self.assertEqual(status, 1, log)
+        self.assertIn("missing same-name design document PDF", log)
+        self.assertIn("lib/include/FuncModule.hpp: missing #pragma once", log)
+        self.assertIn("macro include guard is disallowed", log)
+
+        # 2. Composite checks: Sub order, <inst>_in/out, BODY-022 struct local, compound expr, if() expr, @brief
+        comp = self.root / "ApaPlanning"
+        for directory in ("include/mbd", "src/mbd", "include/func", "src/func", "doc/mbd"):
+            (comp / directory).mkdir(parents=True)
+        (comp / "doc/mbd/ApaPlanning.pdf").write_bytes(b"%PDF-1.4\n%test\n")
+        (comp / "include/mbd/ApaPlanning.hpp").write_text("""#pragma once
+/**
+ * @cn_name Planning
+ * @type component
+ * @tag_level0 测试库
+ * @tag_level1 测试包
+ * @tag_level2 测试组
+ * @version 1.0
+ */
+struct ApaPlanningTraits {
+  struct Input {};
+  /** @brief Output */
+  struct Output {};
+  /** @brief Param */
+  struct Param {};
+  /** @brief State */
+  struct State {};
+  /** @brief Sub */
+  struct Sub {
+    ChildA first;
+    ChildB second;
+  };
+};
+class ApaPlanning : public FuncModule<ApaPlanningTraits> {
+ public:
+  ApaPlanning(Param param = Param{}, State state = State{})
+      : FuncModule{Sub{ChildA(ChildATraits::Param{}, ChildATraits::State{}),
+                       ChildB(ChildBTraits::Param{}, ChildBTraits::State{})},
+                   std::move(param), std::move(state)} {}
+  void run(const Input& input, Output& output) override;
+};
+""", encoding="utf-8")
+        (comp / "src/mbd/ApaPlanning.cpp").write_text("""#include "ApaPlanning.hpp"
+namespace apa {
+/**
+ * @cn_name Planning
+ * @type component
+ * @tag_level0 测试库
+ * @tag_level1 测试包
+ * @tag_level2 测试组
+ * @version 1.0
+ */
+void ApaPlanning::run(const Input& input, Output&) {
+  ParkingPathData localPath{};
+  const bool badExpr = input.a && input.b && input.c;
+  if (!badExpr) {
+    sub_.second.run(secIn, secOut);
+    sub_.first.run(first_in, first_out);
+  }
+}
+}
+""", encoding="utf-8")
+        status, log = self.run_checker("--component", "ApaPlanning")
+        self.assertEqual(status, 1, log)
+        self.assertIn("CMT-009/010", log)
+        self.assertIn("CMT-026/035", log)
+        self.assertIn("BODY-022", log)
+        self.assertIn("BODY-031/033/041", log)
+        self.assertIn("BODY-041", log)
+        self.assertIn("BODY-025/026", log)
+        self.assertIn("v3.9 Sub order mismatch", log)
 
     def test_accepts_evidence_in_relocated_helper_source(self):
         sys.path.insert(0, str(ROOT / "tools"))

@@ -1,6 +1,4 @@
 #include "CheckCandidateSweep.hpp"
-#include "ApaStaticSweep.hpp"
-#include <cmath>
 
 namespace apa {
 
@@ -16,6 +14,10 @@ namespace apa {
  * @author aide
  */
 void CheckCandidateSweep::run(const Input& input, Output& output) {
+  output = {};
+  if (!input.enabled) {
+    return;
+  }
   const Integer count = input.candidatePath.pointCount;
   const Boolean dimensionsValid = param_.rearOverhang > 0.0 &&
       param_.vehicleLength > param_.rearOverhang && param_.vehicleWidth > 0.0 &&

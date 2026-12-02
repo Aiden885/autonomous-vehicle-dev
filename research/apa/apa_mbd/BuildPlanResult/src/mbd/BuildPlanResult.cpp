@@ -1,6 +1,4 @@
 #include "BuildPlanResult.hpp"
-#include "ApaNativeCandidate.hpp"
-#include <cmath>
 
 namespace apa {
 
@@ -17,6 +15,9 @@ namespace apa {
  */
 void BuildPlanResult::run(const Input& input, Output& output) {
   output = {};
+  if (!input.enabled) {
+    return;
+  }
   output.diagnostics.nativePlannerCase = input.nativeResult.plannerCase;
   output.diagnostics.nativeGeometryFault = input.nativeResult.geometryFault;
   output.diagnostics.nativeFault = input.nativeResult.nativeFault;

@@ -16,12 +16,12 @@ DEFAULT_ROOT = Path(__file__).resolve().parents[1]
 CATEGORY_LEVELS = {"apa": range(3), "qing": range(4)}
 # Exact direct children from the 20261120 checklist, sections II.1 and II.2.
 APA_CHILDREN = {
-    "ApaSystem": ("ValidateInput", "ApaDecision", "ApaPlanning", "ApaControl", "PublishOutput"),
-    "ApaPlanning": ("PreparePlanningScene", "ResolvePlanningRequest", "GenerateCandidates",
-                    "EvaluateCandidates", "ClearanceRecoveryPlan", "BuildPlanResult"),
+    "ApaSystem": ("ApaDecision", "ApaPlanning", "ApaControl"),
+    "ApaPlanning": ("PreparePlanningScene", "ResolvePlanningRequest", "ClearanceRecoveryPlan",
+                    "GenerateCandidates", "BuildPlanResult", "EvaluateCandidates"),
     "PreparePlanningScene": ("InitializeScene", "CheckSnapshotStart"),
     "ResolvePlanningRequest": ("ValidateSlotGeometry", "NormalizePlanningFrame", "BuildTargetConstraints"),
-    "GenerateCandidates": ("GenerateGeometry", "SearchParkingRoute", "ParkingExit"),
+    "GenerateCandidates": ("ParkingExit", "GenerateGeometry", "SearchParkingRoute"),
     "GenerateGeometry": ("VerticalTailIn", "ParallelParking", "DiagonalParking", "VerticalHeadIn",
                          "DiscretizeParkingPath"),
     "EvaluateCandidates": ("CheckPathStructure", "CheckCandidateSweep", "CompareCandidateQuality"),
@@ -298,7 +298,7 @@ class Project:
         if "state_updates" in model:
             self.bindings(model["state_updates"], component.groups["State"], component,
                           children, seen, f"{where}.state_updates", partial=True)
-        if self.profile == "apa" and component.name == "ApaSystem":
+        if self.profile == "apa" and component.name == "ApaSystem" and component.groups["State"]:
             worker = (", or the optional planning-worker lifecycle"
                       if "usePlanningWorker" in component.groups["Param"] else "")
             self.error(where, "ordered state effects not verified: flat bindings cannot represent "

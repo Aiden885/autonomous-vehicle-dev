@@ -1,11 +1,9 @@
 #include "ApaSystem.hpp"
-#include "ApaSystemSupport.hpp"
-#include "ApaSystemWorkerSupport.hpp"
 
 namespace apa {
 
 /**
- * @brief 全局串联输入校验、任务与恢复决策、路径规划、运动控制及发布协议全流水线
+ * @brief 纯顺序串联任务决策、条件使能规划与安全运动控制核心流水线
  * @cn_name 自动泊车系统编排组件
  * @type component
  * @tag_level0 自动泊车库
@@ -16,122 +14,58 @@ namespace apa {
  * @author aide
  */
 void ApaSystem::run(const Input& input, Output& output) {
-  system_detail::syncPlanningSession(this, param_, state_, sub_);
-  ValidateInputTraits::Input valIn;
-  valIn.feedback = input.feedback;
-  valIn.task = input.task;
-  valIn.environment = input.environment;
-  ValidateInputTraits::Output valOut;
-  sub_.validateInput.run(valIn, valOut);
+  /** @brief 调度任务决策与恢复状态机子模块，更新规划许可与已接纳轨迹 */
+  ApaDecisionTraits::Input apaDecision_in{};
+  apaDecision_in.feedback = input.feedback;
+  apaDecision_in.task = input.task;
+  apaDecision_in.plannedPath = input.plannedPath;
+  apaDecision_in.pathReceived = input.pathReceived;
+  apaDecision_in.trackingFinished = input.trackingFinished;
+  apaDecision_in.emergencyTriggered = input.emergencyTriggered;
+  apaDecision_in.resetTaskState = input.resetTaskState;
+  ApaDecisionTraits::Output apaDecision_out{};
+  sub_.apaDecision.run(apaDecision_in, apaDecision_out);
 
-  const Boolean repeated = state_.hasFrame && input.feedback.timestamp == state_.lastTimestamp;
-  const Boolean newTaskId = !repeated && input.task.taskId > state_.activeTask.taskId;
-  const Boolean nativeStreamContinues = !state_.hasFrame ||
-      input.feedback.native.present == state_.lastFeedback.native.present ||
-      (newTaskId && input.feedback.native.present);
-  const Boolean newTask = valOut.valid && newTaskId && nativeStreamContinues;
-  if (newTask) {
-    system_detail::cancelPlanningWorker(this);
-    state_ = State{};
-    state_.activeTask = input.task;
-  }
-  if (state_.latchedInputError == 0) {
-    state_.latchedInputError = system_detail::checkInputFrameConsistency(
-        valOut.valid, valOut.errorCode, input.task, state_.activeTask,
-        input.feedback, state_.lastFeedback, input.environment, state_.lastScene,
-        state_.hasFrame, repeated, nativeStreamContinues);
-    if (state_.latchedInputError != 0) {
-      system_detail::cancelPlanningWorker(this);
-      state_.lastPlannedPath = {};
-      state_.hasNewPlan = false;
-      state_.trackingFinished = false;
-      state_.emergencyTriggered = false;
-    }
-  }
+  /** @brief 计算同步路径规划使能条件，并在允许时调度规划主干子模块 */
+  const Boolean runSyncPlanning = input.enableSyncPlanning && apaDecision_out.allowPlanning;
+  ApaPlanningTraits::Input apaPlanning_in{};
+  apaPlanning_in.feedback = input.feedback;
+  apaPlanning_in.task = input.task;
+  apaPlanning_in.environment = input.environment;
+  apaPlanning_in.decisionContext = apaDecision_out.context;
+  apaPlanning_in.enabled = runSyncPlanning;
+  ApaPlanningTraits::Output apaPlanning_out{};
+  sub_.apaPlanning.run(apaPlanning_in, apaPlanning_out);
 
-  if (state_.latchedInputError != 0) {
-    output = Output{};
-    system_detail::buildLatchedFaultOutput(input.feedback, valOut.validatedFeedback,
-        valOut.valid, repeated, state_.hasFrame, state_.lastFeedback.gear,
-        state_.latchedInputError, output.report, output.actuatorCmd);
-    state_.cachedOutput = output;
-  } else if (repeated) {
-    output = state_.cachedOutput;
-  } else {
-    const Boolean useWorker = param_.usePlanningWorker || valOut.validatedFeedback.native.present;
-    if (useWorker) {
-      system_detail::verifyWorkerPlan(this, valOut.validatedFeedback, valOut.validatedTask,
-          valOut.validatedEnvironment, sub_.apaPlanning.getSub().recoveryPlan.getParam(),
-          sub_.apaPlanning.getSub().evaluateCandidates, state_.lastPlannedPath, state_.hasNewPlan);
-    }
-    ApaDecisionTraits::Input decIn;
-    decIn.feedback = valOut.validatedFeedback;
-    decIn.task = valOut.validatedTask;
-    decIn.plannedPath = state_.lastPlannedPath;
-    decIn.pathReceived = state_.hasNewPlan;
-    decIn.trackingFinished = state_.trackingFinished;
-    decIn.emergencyTriggered = state_.emergencyTriggered;
-    decIn.resetTaskState = newTask;
-    state_.hasNewPlan = false;
-    ApaDecisionTraits::Output decOut;
-    sub_.apaDecision.run(decIn, decOut);
+  /** @brief 当任务复位或重新发起规划时重置控制器，并执行安全跟踪控制 */
+  const Boolean ctrlReset = input.resetTaskState || apaDecision_out.allowPlanning;
+  ApaControlTraits::Input apaControl_in{};
+  apaControl_in.feedback = input.feedback;
+  apaControl_in.path = apaDecision_out.acceptedPath;
+  apaControl_in.environment = input.environment;
+  apaControl_in.decisionContext = apaDecision_out.context;
+  apaControl_in.resetTaskState = ctrlReset;
+  ApaControlTraits::Output apaControl_out{};
+  sub_.apaControl.run(apaControl_in, apaControl_out);
 
-    if (decOut.allowPlanning) {
-      ApaPlanningTraits::Input planIn;
-      planIn.feedback = valOut.validatedFeedback;
-      planIn.task = valOut.validatedTask;
-      planIn.environment = valOut.validatedEnvironment;
-      planIn.decisionContext = decOut.context;
-      if (useWorker) {
-        system_detail::advancePlanningWorker(this, param_.planningWorkerTimeout, planIn,
-            state_.lastPlannedPath, state_.hasNewPlan);
-      } else {
-        ApaPlanningTraits::Output planOut;
-        sub_.apaPlanning.run(planIn, planOut);
-        state_.lastPlannedPath = planOut.plannedPath;
-        state_.hasNewPlan = true;
-      }
-    } else {
-      system_detail::cancelPlanningWorker(this);
-      state_.lastPlannedPath = {};
-    }
-
-    ApaControlTraits::Input ctrlIn;
-    ctrlIn.feedback = valOut.validatedFeedback;
-    ctrlIn.path = decOut.acceptedPath;
-    ctrlIn.environment = valOut.validatedEnvironment;
-    ctrlIn.decisionContext = decOut.context;
-    ctrlIn.resetTaskState = newTask || decOut.allowPlanning;
-    ApaControlTraits::Output ctrlOut;
-    sub_.apaControl.run(ctrlIn, ctrlOut);
-    state_.trackingFinished = ctrlOut.trackingFinished;
-    state_.emergencyTriggered = ctrlOut.emergencyTriggered;
-
-    PublishOutputTraits::Input pubIn;
-    pubIn.decisionContext = decOut.context;
-    pubIn.actuatorCmd = ctrlOut.actuatorCmd;
-    pubIn.acceptedPath = decOut.acceptedPath;
-    pubIn.validationErrorCode = valOut.errorCode;
-    pubIn.decisionErrorCode = decOut.errorCode;
-    pubIn.controlErrorCode = ctrlOut.errorCode;
-    pubIn.committedProjectionValid = ctrlOut.committedProjectionValid;
-    pubIn.committedSegmentStartIndex = ctrlOut.committedSegmentStartIndex;
-    pubIn.committedSegmentEndIndex = ctrlOut.committedSegmentEndIndex;
-    pubIn.committedSegmentProgressM = ctrlOut.committedSegmentProgressM;
-    pubIn.resetTaskState = newTask;
-    PublishOutputTraits::Output pubOut;
-    sub_.publishOutput.run(pubIn, pubOut);
-
-    output.report = pubOut.report;
-    output.actuatorCmd = ctrlOut.actuatorCmd;
-    output.systemActive = pubOut.systemActive;
-    state_.hasFrame = true;
-    state_.lastTimestamp = input.feedback.timestamp;
-    state_.lastFeedback = input.feedback;
-    state_.lastScene = input.environment;
-    state_.cachedOutput = output;
-  }
-  system_detail::recordPlanningSession(this, state_);
+  /** @brief 汇总决策、同步规划及运动控制输出至顶层端口 */
+  output.allowPlanning = apaDecision_out.allowPlanning;
+  output.decisionContext = apaDecision_out.context;
+  output.acceptedPath = apaDecision_out.acceptedPath;
+  output.decisionErrorCode = apaDecision_out.errorCode;
+  output.plannedPath = apaPlanning_out.plannedPath;
+  output.planningSuccess = apaPlanning_out.planningSuccess;
+  output.planningErrorCode = apaPlanning_out.errorCode;
+  output.planningDiag = apaPlanning_out.diagnostics;
+  output.controlCmd = apaControl_out.controlCmd;
+  output.actuatorCmd = apaControl_out.actuatorCmd;
+  output.trackingFinished = apaControl_out.trackingFinished;
+  output.emergencyTriggered = apaControl_out.emergencyTriggered;
+  output.controlErrorCode = apaControl_out.errorCode;
+  output.committedProjectionValid = apaControl_out.committedProjectionValid;
+  output.committedSegmentStartIndex = apaControl_out.committedSegmentStartIndex;
+  output.committedSegmentEndIndex = apaControl_out.committedSegmentEndIndex;
+  output.committedSegmentProgressM = apaControl_out.committedSegmentProgressM;
 }
 
 } // namespace apa

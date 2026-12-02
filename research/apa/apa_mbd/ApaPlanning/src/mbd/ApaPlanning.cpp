@@ -14,122 +14,123 @@ namespace apa {
  * @author aide
  */
 void ApaPlanning::run(const Input& input, Output& output) {
-  PreparePlanningSceneTraits::Input prepareIn;
-  prepareIn.feedback = input.feedback;
-  prepareIn.environment = input.environment;
-  PreparePlanningSceneTraits::Output prepared;
-  sub_.prepareScene.run(prepareIn, prepared);
+  /** @brief 调度规划场景准备子模块，完成输入快照冻结与起点安全检查 */
+  PreparePlanningSceneTraits::Input prepareScene_in{};
+  prepareScene_in.feedback = input.feedback;
+  prepareScene_in.environment = input.environment;
+  prepareScene_in.enabled = input.enabled;
+  PreparePlanningSceneTraits::Output prepareScene_out{};
+  sub_.prepareScene.run(prepareScene_in, prepareScene_out);
 
-  Boolean resolvedOk = false;
-  Integer resolvedError = 0;
-  Real resolvedStartX = 0.0;
-  Real resolvedStartY = 0.0;
-  Real resolvedStartYaw = 0.0;
-  Integer resolvedAction = 1;
-  Integer resolvedSlotKind = 1;
-  NativeParkingRequest resolvedRequest;
-  if (prepared.readyForPlanning) {
-    ResolvePlanningRequestTraits::Input resolveIn;
-    resolveIn.feedback = prepared.preparedFeedback;
-    resolveIn.task = input.task;
-    resolveIn.environment = prepared.preparedEnvironment;
-    ResolvePlanningRequestTraits::Output resolvedTmp;
-    sub_.resolveRequest.run(resolveIn, resolvedTmp);
-    resolvedOk = resolvedTmp.isResolved;
-    resolvedError = resolvedTmp.errorCode;
-    resolvedStartX = resolvedTmp.localStartX;
-    resolvedStartY = resolvedTmp.localStartY;
-    resolvedStartYaw = resolvedTmp.localStartYaw;
-    resolvedAction = resolvedTmp.parkingAction;
-    resolvedSlotKind = resolvedTmp.targetSlotKind;
-    resolvedRequest = resolvedTmp.nativeRequest;
+  /** @brief 场景就绪后调度规划请求解析子模块，构建车位坐标与目标约束 */
+  const Boolean resolveEnabled = input.enabled && prepareScene_out.readyForPlanning;
+  ResolvePlanningRequestTraits::Input resolveRequest_in{};
+  resolveRequest_in.feedback = prepareScene_out.preparedFeedback;
+  resolveRequest_in.task = input.task;
+  resolveRequest_in.environment = prepareScene_out.preparedEnvironment;
+  resolveRequest_in.enabled = resolveEnabled;
+  ResolvePlanningRequestTraits::Output resolveRequest_out{};
+  sub_.resolveRequest.run(resolveRequest_in, resolveRequest_out);
+
+  /** @brief 判断常规规划前置就绪标志与净距恢复分支使能条件 */
+  const Boolean ready = resolveEnabled && resolveRequest_out.isResolved;
+  const Boolean recoveryStatePending = input.decisionContext.recoveryState == 4;
+  const Boolean nativeFeedbackAbsent = !input.feedback.native.present;
+  const Boolean fallbackRecoveryActive = recoveryStatePending && nativeFeedbackAbsent;
+  const Boolean recoveryTrigger = input.decisionContext.requestRecovery || fallbackRecoveryActive;
+  const Boolean recoveryRequested = input.enabled && recoveryTrigger;
+
+  /** @brief 调度净距恢复与续接轨迹规划子模块 */
+  ClearanceRecoveryPlanTraits::Input recoveryPlan_in{};
+  recoveryPlan_in.startX = resolveRequest_out.localStartX;
+  recoveryPlan_in.startY = resolveRequest_out.localStartY;
+  recoveryPlan_in.startYaw = resolveRequest_out.localStartYaw;
+  recoveryPlan_in.requestRecovery = recoveryRequested;
+  recoveryPlan_in.decisionContext = input.decisionContext;
+  recoveryPlan_in.feedback = input.feedback;
+  recoveryPlan_in.task = input.task;
+  recoveryPlan_in.environment = input.environment;
+  recoveryPlan_in.enabled = recoveryRequested;
+  ClearanceRecoveryPlanTraits::Output recoveryPlan_out{};
+  sub_.recoveryPlan.run(recoveryPlan_in, recoveryPlan_out);
+
+  /** @brief 非恢复模式且前置解析成功时，调度常规泊车候选轨迹生成子模块 */
+  const Boolean regularMode = !recoveryRequested;
+  const Boolean generateEnabled = ready && regularMode;
+  GenerateCandidatesTraits::Input generateCandidates_in{};
+  generateCandidates_in.request = resolveRequest_out.nativeRequest;
+  generateCandidates_in.task = input.task;
+  generateCandidates_in.environment = prepareScene_out.preparedEnvironment;
+  generateCandidates_in.enabled = generateEnabled;
+  generateCandidates_in.parkingAction = resolveRequest_out.parkingAction;
+  generateCandidates_in.slotKind = resolveRequest_out.targetSlotKind;
+  GenerateCandidatesTraits::Output generateCandidates_out{};
+  sub_.generateCandidates.run(generateCandidates_in, generateCandidates_out);
+
+  /** @brief 汇总上游故障码并调度规划结果装配子模块 */
+  const Boolean buildEnabled = input.enabled && regularMode;
+  const Boolean planningDisabled = !input.enabled;
+  const Boolean sceneRejected = !prepareScene_out.readyForPlanning;
+  const Boolean requestRejected = !resolveRequest_out.isResolved;
+  Integer upstreamError;
+  if (planningDisabled) {
+    upstreamError = 0;
+  } else if (recoveryRequested) {
+    upstreamError = recoveryPlan_out.errorCode;
+  } else if (sceneRejected) {
+    upstreamError = prepareScene_out.errorCode;
+  } else if (requestRejected) {
+    upstreamError = resolveRequest_out.errorCode;
+  } else {
+    upstreamError = generateCandidates_out.errorCode;
   }
+  BuildPlanResultTraits::Input buildResult_in{};
+  buildResult_in.localPath = generateCandidates_out.candidatePath;
+  buildResult_in.task = input.task;
+  buildResult_in.nativeResult = generateCandidates_out.result;
+  buildResult_in.errorCode = upstreamError;
+  buildResult_in.enabled = buildEnabled;
+  BuildPlanResultTraits::Output buildResult_out{};
+  sub_.buildResult.run(buildResult_in, buildResult_out);
 
-  const Boolean ready = prepared.readyForPlanning && resolvedOk;
-  const Boolean recoveryRequested = input.decisionContext.requestRecovery ||
-      (input.decisionContext.recoveryState == 4 && !input.feedback.native.present);
+  /** @brief 对已装配的世界坐标候选轨迹执行结构、扫掠与质量综合筛选 */
+  const Boolean evalEnabled = buildEnabled && buildResult_out.resultValid;
+  EvaluateCandidatesTraits::Input evaluateCandidates_in{};
+  evaluateCandidates_in.candidatePath = buildResult_out.finalPath;
+  evaluateCandidates_in.environment = prepareScene_out.preparedEnvironment;
+  evaluateCandidates_in.enabled = evalEnabled;
+  EvaluateCandidatesTraits::Output evaluateCandidates_out{};
+  sub_.evaluateCandidates.run(evaluateCandidates_in, evaluateCandidates_out);
 
-  Boolean recoveredReady = false;
-  Integer recoveredError = 0;
-  ParkingPathData recoveredPrefix;
+  /** @brief 显式合流恢复分支、通过安全门路径与失败兜底结果至顶层输出 */
+  const Boolean resultValid = buildResult_out.resultValid;
+  const Boolean evaluationPassed = evaluateCandidates_out.passedSafetyGate;
+  Boolean selectedSuccess;
+  Integer selectedError;
   if (recoveryRequested) {
-    ClearanceRecoveryPlanTraits::Input recoveryIn;
-    recoveryIn.startX = resolvedStartX;
-    recoveryIn.startY = resolvedStartY;
-    recoveryIn.startYaw = resolvedStartYaw;
-    recoveryIn.requestRecovery = recoveryRequested;
-    recoveryIn.decisionContext = input.decisionContext;
-    recoveryIn.feedback = input.feedback;
-    recoveryIn.task = input.task;
-    recoveryIn.environment = input.environment;
-    ClearanceRecoveryPlanTraits::Output recoveredTmp;
-    sub_.recoveryPlan.run(recoveryIn, recoveredTmp);
-    recoveredReady = recoveredTmp.recoveryReady;
-    recoveredError = recoveredTmp.errorCode;
-    recoveredPrefix = recoveredTmp.recoveryPrefix;
+    selectedSuccess = recoveryPlan_out.recoveryReady;
+    output.plannedPath = recoveryPlan_out.recoveryPrefix;
+    selectedError = recoveryPlan_out.errorCode;
+  } else if (resultValid) {
+    selectedSuccess = evaluationPassed;
+    output.plannedPath = evaluateCandidates_out.evaluatedPath;
+    selectedError = evaluateCandidates_out.errorCode;
+  } else {
+    selectedSuccess = false;
+    output.plannedPath = buildResult_out.finalPath;
+    selectedError = buildResult_out.errorCode;
   }
-
-  ParkingPathData generatedPath;
-  NativeParkingResult generatedResult;
-  Integer generatedError = 0;
-  if (ready && !recoveryRequested) {
-    GenerateCandidatesTraits::Input generateIn;
-    generateIn.request = resolvedRequest;
-    generateIn.task = input.task;
-    generateIn.environment = prepared.preparedEnvironment;
-    generateIn.enabled = true;
-    generateIn.parkingAction = resolvedAction;
-    generateIn.slotKind = resolvedSlotKind;
-    GenerateCandidatesTraits::Output generatedTmp;
-    sub_.generateCandidates.run(generateIn, generatedTmp);
-    generatedPath = generatedTmp.candidatePath;
-    generatedResult = generatedTmp.result;
-    generatedError = generatedTmp.errorCode;
+  /** @brief 归并规划使能关闭时的零错误码并映射成功标志与诊断明细 */
+  Integer outError;
+  if (planningDisabled) {
+    outError = 0;
+  } else {
+    outError = selectedError;
   }
-
-  const Integer upstreamError = recoveryRequested ? recoveredError :
-      !prepared.readyForPlanning ? prepared.errorCode :
-      !resolvedOk ? resolvedError :
-      generatedError;
-  BuildPlanResultTraits::Input resultIn;
-  resultIn.localPath = generatedPath;
-  resultIn.task = input.task;
-  resultIn.nativeResult = generatedResult;
-  resultIn.errorCode = upstreamError;
-  Boolean builtValid = false;
-  ParkingPathData builtPath;
-  Integer builtError = 0;
-  ApaPlanningDiagnostics builtDiag;
-  if (!recoveryRequested) {
-    BuildPlanResultTraits::Output builtTmp;
-    sub_.buildResult.run(resultIn, builtTmp);
-    builtValid = builtTmp.resultValid;
-    builtPath = builtTmp.finalPath;
-    builtError = builtTmp.errorCode;
-    builtDiag = builtTmp.diagnostics;
-  }
-
-  Boolean evaluatedPassed = false;
-  ParkingPathData evaluatedPath;
-  Integer evaluatedError = 0;
-  if (builtValid) {
-    EvaluateCandidatesTraits::Input evaluateIn;
-    evaluateIn.candidatePath = builtPath;
-    evaluateIn.environment = prepared.preparedEnvironment;
-    EvaluateCandidatesTraits::Output evaluatedTmp;
-    sub_.evaluateCandidates.run(evaluateIn, evaluatedTmp);
-    evaluatedPassed = evaluatedTmp.passedSafetyGate;
-    evaluatedPath = evaluatedTmp.evaluatedPath;
-    evaluatedError = evaluatedTmp.errorCode;
-  }
-
-  output.planningSuccess = recoveryRequested ? recoveredReady :
-      builtValid && evaluatedPassed;
-  output.plannedPath = recoveryRequested ? recoveredPrefix :
-      builtValid ? evaluatedPath : builtPath;
-  output.errorCode = recoveryRequested ? recoveredError :
-      builtValid ? evaluatedError : builtError;
-  output.diagnostics = builtDiag;
+  const Boolean planningSuccess = input.enabled && selectedSuccess;
+  output.planningSuccess = planningSuccess;
+  output.errorCode = outError;
+  output.diagnostics = buildResult_out.diagnostics;
 }
 
 } // namespace apa

@@ -10,12 +10,15 @@ namespace apa {
 
 /** @brief ResolvePlanningRequestTraits 规划请求解析复合组件特征集合 */
 struct ResolvePlanningRequestTraits {
+  /** @brief 外部输入端口集合 */
   struct Input {
     VehicleFeedbackData feedback{};       ///< 世界坐标系车辆反馈
     ParkingTaskData task{};               ///< 目标车位数据
     EnvironmentObstacleData environment{}; ///< 待归一化场景
+    Boolean enabled = true;               ///< 请求解析使能开关
   };
 
+  /** @brief 外部输出端口集合 */
   struct Output {
     Real localStartX = 0.0;               ///< 局部起点 X (m)
     Real localStartY = 0.0;               ///< 局部起点 Y (m)
@@ -28,9 +31,13 @@ struct ResolvePlanningRequestTraits {
     NativeParkingRequest nativeRequest{}; ///< 目标坐标系规划请求，包含原始反馈
   };
 
+  /** @brief 无独立配置参数 */
   struct Param {};
+
+  /** @brief 无跨帧状态记忆 */
   struct State {};
 
+  /** @brief 请求解析级联子模块集合 */
   struct Sub {
     ValidateSlotGeometry valSlot;  ///< 车位几何有效性检查子组件
     NormalizePlanningFrame normFrame;  ///< 世界坐标到目标车位坐标的转换子组件
@@ -43,7 +50,20 @@ struct ResolvePlanningRequestTraits {
  */
 class ResolvePlanningRequest : public FuncModule<ResolvePlanningRequestTraits> {
  public:
-  using FuncModule::FuncModule;
+  ResolvePlanningRequest(Param param = Param{}, State state = State{})
+      : FuncModule{Sub{
+            ValidateSlotGeometry(ValidateSlotGeometryTraits::Param{
+                .minLength = 3.8,
+                .minWidth = 2.0,
+            }, ValidateSlotGeometryTraits::State{}),
+            NormalizePlanningFrame(NormalizePlanningFrameTraits::Param{},
+                NormalizePlanningFrameTraits::State{}),
+            BuildTargetConstraints(BuildTargetConstraintsTraits::Param{
+                .defaultMinRadius = 4.8,
+                .defaultPosTol = 0.15,
+                .defaultYawTol = 0.05,
+            }, BuildTargetConstraintsTraits::State{}),
+        }, std::move(param), std::move(state)} {}
 
   /**
    * @brief 调度车位校验、坐标归一化与目标约束构造流水线

@@ -1,5 +1,4 @@
-#ifndef APA_MBD_FUNCMODULE_HPP
-#define APA_MBD_FUNCMODULE_HPP
+#pragma once
 
 #include <cstdint>
 #include <type_traits>
@@ -7,7 +6,7 @@
 
 namespace apa {
 
-// 基础标量类型别名标准化定义（遵循 FuncModule v3.8 与 QingMbdExample 标准）
+// 基础标量类型别名标准化定义（遵循 FuncModule v3.9 与 QingMbdExample 标准）
 using Real = double;
 using Integer = int32_t;
 using UInteger = uint32_t;
@@ -40,6 +39,9 @@ class FuncModule {
       : param_(std::move(param)),
         state_(std::move(state)),
         sub_(std::move(sub)) {}
+
+  explicit FuncModule(Param param, State state)
+      : FuncModule(Sub{}, std::move(param), std::move(state)) {}
 
   // 3. 支持 (Sub, Param, State)
   explicit FuncModule(Sub sub, Param param, State state)
@@ -76,5 +78,3 @@ class FuncModule {
 };
 
 } // namespace apa
-
-#endif // APA_MBD_FUNCMODULE_HPP

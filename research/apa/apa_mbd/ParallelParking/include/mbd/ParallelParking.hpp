@@ -5,7 +5,9 @@
 
 namespace apa {
 
+/** @brief ParallelParkingTraits 平行泊入几何规划特征定义 */
 struct ParallelParkingTraits {
+  /** @brief 外部输入端口集合 */
   struct Input {
     NativeParkingRequest request{};     ///< 原版目标坐标系规划请求
     ParkingTaskData task{};              ///< 世界坐标系任务
@@ -13,15 +15,22 @@ struct ParallelParkingTraits {
     Boolean enabled = false;             ///< 分支有效
   };
 
+  /** @brief 外部输出端口集合 */
   struct Output {
     NativeParkingResult result{};      ///< 原生离散点列及诊断
   };
 
+  /** @brief 原子元件无配置参数 */
   struct Param {};
+
+  /** @brief 原子元件无跨帧状态 */
   struct State {};
+
+  /** @brief 原子元件无子模块 */
   struct Sub {};
 };
 
+/** @brief 平行泊入 1112 原生几何求解原子组件 */
 class ParallelParking : public FuncModule<ParallelParkingTraits> {
  public:
   using FuncModule::FuncModule;

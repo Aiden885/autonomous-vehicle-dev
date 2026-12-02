@@ -1,11 +1,14 @@
 #pragma once
 
 #include "FuncModule.hpp"
+#include "ApaNativePathAssembly.hpp"
 #include "ApaNativeCandidate.hpp"
 
 namespace apa {
 
+/** @brief ParkingExitTraits 泊出候选轨迹规划特征定义 */
 struct ParkingExitTraits {
+  /** @brief 外部输入端口集合 */
   struct Input {
     NativeParkingRequest request{};     ///< 原版目标坐标系规划请求
     ParkingTaskData task{};              ///< 世界坐标系任务
@@ -13,17 +16,24 @@ struct ParkingExitTraits {
     Boolean enabled = false;             ///< 分支有效
   };
 
+  /** @brief 外部输出端口集合 */
   struct Output {
     NativeParkingResult result{};      ///< 原生离散点列及诊断
     ParkingPathData candidatePath{}; ///< 原生泊出候选轨迹
     Integer errorCode = 0; ///< 泊出或候选接纳错误
   };
 
+  /** @brief 原子元件无配置参数 */
   struct Param {};
+
+  /** @brief 原子元件无跨帧状态 */
   struct State {};
+
+  /** @brief 原子元件无子模块 */
   struct Sub {};
 };
 
+/** @brief 泊出 1112 原生规划求解与候选检查原子组件 */
 class ParkingExit : public FuncModule<ParkingExitTraits> {
  public:
   using FuncModule::FuncModule;

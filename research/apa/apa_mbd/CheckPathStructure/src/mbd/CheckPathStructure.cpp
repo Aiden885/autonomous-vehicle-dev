@@ -14,6 +14,10 @@ namespace apa {
  * @author aide
  */
 void CheckPathStructure::run(const Input& input, Output& output) {
+  output = {};
+  if (!input.enabled) {
+    return;
+  }
   if (!input.candidatePath.planOk) {
     output.structureValid = false;
     output.structureErrorCode = 50;

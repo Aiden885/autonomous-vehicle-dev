@@ -4,7 +4,43 @@
 #include <cstdlib>
 #include <iostream>
 
+namespace {
+
+void checkGeometryResultRouting() {
+  apa::DiscretizeParkingPath discretizer;
+  apa::DiscretizeParkingPathTraits::Input input{};
+  apa::DiscretizeParkingPathTraits::Output output{};
+  input.vtResult.plannerCase = 11;
+  input.htResult.plannerCase = 22;
+  input.dthResult.plannerCase = 33;
+  input.vhResult.plannerCase = 44;
+  input.geometryEnabled = true;
+
+  for (int slotKind = 1; slotKind <= 4; ++slotKind) {
+    input.slotKind = slotKind;
+    discretizer.run(input, output);
+    if (output.resolvedResult.plannerCase != 11 * slotKind || output.invalidSlot) {
+      std::cerr << "Geometry result was routed from the wrong input: " << slotKind << '\n';
+      std::abort();
+    }
+  }
+
+  input.slotKind = 99;
+  discretizer.run(input, output);
+  if (!output.invalidSlot || !output.resolvedResult.invalidSlot ||
+      output.resolvedResult.plannerCase != 0 || output.errorCode != 11) std::abort();
+
+  input.geometryEnabled = false;
+  input.slotKind = 4;
+  discretizer.run(input, output);
+  if (output.invalidSlot || output.resolvedResult.plannerCase != 0 ||
+      output.discretizationSuccess || output.errorCode != 0) std::abort();
+}
+
+} // namespace
+
 int main() {
+  checkGeometryResultRouting();
   apa::GenerateCandidates generator;
   apa::GenerateCandidatesTraits::Input input{};
   input.request.minRadius = 5.0;

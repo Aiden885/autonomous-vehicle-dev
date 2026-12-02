@@ -1,6 +1,8 @@
 #pragma once
 
 #include "FuncModule.hpp"
+#include "ApaDecisionSupport.hpp"
+#include <cmath>
 #include "ApaTypes.hpp"
 
 namespace apa {
@@ -15,12 +17,12 @@ struct ApaDecisionTraits {
     Boolean pathReceived = false;         ///< 本周期是否有新规划轨迹到达
     Boolean trackingFinished = false;     ///< 控制模块反馈当前段或整车跟踪结束
     Boolean emergencyTriggered = false;   ///< 控制或在线安全门触发急停
-    Boolean resetTaskState = false;        ///< Reset decision state before processing a new task.
+    Boolean resetTaskState = false;        ///< 处理新任务前重置决策状态机
   };
 
   /** @brief 外部输出端口 */
   struct Output {
-    Boolean allowPlanning = false;       ///< Explicit planning gate for the composite.
+    Boolean allowPlanning = false;       ///< 显式输出给上层复合组件的规划许可门控信号
     DecisionContextData context{};        ///< 决策状态机上下文
     ParkingPathData acceptedPath{};       ///< 接纳并确认有效的执行路径
     Integer errorCode = 0;                ///< 决策错误诊断码
@@ -45,14 +47,14 @@ struct ApaDecisionTraits {
     ParkingPathData storedPath{};         ///< 锁存的执行路径
     Real lastTimestamp = 0.0;             ///< 上一周期时间戳
     Boolean clockInitialized = false;  ///< 是否已有供时序校验的物理帧
-    Boolean nativeMode = false;          ///< The accepted feedback mode is fixed for this task.
+    Boolean nativeMode = false;          ///< 当前任务所接受的反馈契约模式已锁定
     Integer latchedError = 0;  ///< 当前任务锁存的决策错误码 (0: 无错误)
     std::uint64_t recoveryId = 0;  ///< 当前恢复流程的编号 (0: 未建立)
     std::uint64_t pathVersion = 0;  ///< 当前任务已接纳路径的版本号
     std::uint64_t recoveryRequestFrame = 0;  ///< 发出恢复停稳请求时的物理帧号
     Real nextRecoveryAttempt = 0.0;  ///< 允许下一次重试的仿真时间 (s)
     Integer failedRecoveryAttempts = 0;  ///< 本次恢复中已失败的规划次数
-    Output cachedOutput{};  ///< 上次处理的输出，供同帧重放
+    ApaDecisionOutputCache cachedOutput{};  ///< 上次处理的输出，供同帧重放
   };
 
   /** @brief 原子元件无子模块 */

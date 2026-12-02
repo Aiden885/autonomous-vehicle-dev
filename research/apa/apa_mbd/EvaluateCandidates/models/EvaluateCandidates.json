@@ -10,7 +10,8 @@
   "ports": {
     "Input": [
       "ParkingPathData candidatePath{};",
-      "EnvironmentObstacleData environment{};"
+      "EnvironmentObstacleData environment{};",
+      "Boolean enabled = true;"
     ],
     "Output": [
       "ParkingPathData evaluatedPath{};",
@@ -44,7 +45,8 @@
       "node": "structureCheck",
       "type": "CheckPathStructure",
       "inputs": {
-        "candidatePath": "input.candidatePath"
+        "candidatePath": "input.candidatePath",
+        "enabled": "input.enabled"
       }
     },
     {
@@ -52,7 +54,8 @@
       "type": "CheckCandidateSweep",
       "inputs": {
         "candidatePath": "input.candidatePath",
-        "environment": "input.environment"
+        "environment": "input.environment",
+        "enabled": "input.enabled"
       }
     },
     {
@@ -61,14 +64,15 @@
       "inputs": {
         "candidatePath": "input.candidatePath",
         "minObstacleDistance": "sweepCheckOut.minObstacleDistance",
-        "prerequisiteError": "!structureCheckOut.structureValid ? structureCheckOut.structureErrorCode : (!sweepCheckOut.isSweepCollisionFree ? sweepCheckOut.sweepErrorCode : 0)"
+        "prerequisiteError": "!structureCheckOut.structureValid ? structureCheckOut.structureErrorCode : (!sweepCheckOut.isSweepCollisionFree ? sweepCheckOut.sweepErrorCode : 0)",
+        "enabled": "input.enabled"
       }
     }
   ],
   "outputs": {
     "evaluatedPath": "qualityCompareOut.evaluatedPath",
-    "passedSafetyGate": "qualityCompareOut.accepted",
-    "errorCode": "qualityCompareOut.errorCode"
+    "passedSafetyGate": "input.enabled && qualityCompareOut.accepted",
+    "errorCode": "input.enabled ? qualityCompareOut.errorCode : 0"
   },
   "parameter_bindings": {}
 }

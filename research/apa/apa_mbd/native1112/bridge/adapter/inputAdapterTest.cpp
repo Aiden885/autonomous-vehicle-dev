@@ -1,4 +1,5 @@
 #include "inputAdapter.hpp"
+#include "ApaRuntimeHost.hpp"
 #include "apa_config.pb.h"
 #include "apaVehicleDefaults.h"
 
@@ -119,9 +120,15 @@ void projectsWorldCoordinatesAndNativeFeedback() {
   assert(live.obstacles[0].vertexX[2] == 22.25 && live.obstacles[0].vertexY[2] == -10.75);
 
   apa::ApaSystem system{};
-  apa::ApaSystem::Output output{};
-  system.run(typed, output);
-  assert(system.getState().hasFrame && system.getState().latchedInputError == 0);
+  apa::ApaSystem::Output sysOutput{};
+  system.run(typed, sysOutput);
+  assert(sysOutput.decisionContext.recoveryId == 1 && sysOutput.actuatorCmd.throttlePedal == 0.0);
+
+  apa::runtime::ApaRuntimeHost host{};
+  apa::runtime::ApaRuntimeHost::Input hostInput{typed.feedback, typed.task, typed.environment};
+  apa::runtime::ApaRuntimeHost::Output output{};
+  host.run(hostInput, output);
+  assert(host.getState().hasFrame && host.getState().latchedInputError == 0);
   assert(output.actuatorCmd.throttlePedal == 0.0);
 }
 

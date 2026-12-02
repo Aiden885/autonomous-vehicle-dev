@@ -8,7 +8,7 @@ extern const Real kTwoPi;
 extern const Real kParkingSpeed;
 }
 
-/** @brief Assembles a typed ParkingPathData from native discrete pose and odo samples. */
+/** @brief 根据原生离散位姿与带符号里程点列装配标准 ParkingPathData */
 ParkingPathData assembleNativePath(const NativeParkingSamples& candidate, const ParkingTaskData& task);
 
 } // namespace apa::planning

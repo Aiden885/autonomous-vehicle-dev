@@ -5,18 +5,19 @@
     "ApaTypes.hpp",
     "PreparePlanningScene.hpp",
     "ResolvePlanningRequest.hpp",
-    "ApaPlanningDiagnostics.hpp",
-    "EvaluateCandidates.hpp",
     "ClearanceRecoveryPlan.hpp",
+    "GenerateCandidates.hpp",
     "BuildPlanResult.hpp",
-    "GenerateCandidates.hpp"
+    "EvaluateCandidates.hpp",
+    "ApaPlanningDiagnostics.hpp"
   ],
   "ports": {
     "Input": [
       "VehicleFeedbackData feedback{};",
       "ParkingTaskData task{};",
       "EnvironmentObstacleData environment{};",
-      "DecisionContextData decisionContext{};"
+      "DecisionContextData decisionContext{};",
+      "Boolean enabled = true;"
     ],
     "Output": [
       "ParkingPathData plannedPath{};",
@@ -29,10 +30,10 @@
     "Sub": [
       "PreparePlanningScene prepareScene;",
       "ResolvePlanningRequest resolveRequest;",
-      "GenerateCandidates generateCandidates;",
-      "EvaluateCandidates evaluateCandidates;",
       "ClearanceRecoveryPlan recoveryPlan;",
-      "BuildPlanResult buildResult;"
+      "GenerateCandidates generateCandidates;",
+      "BuildPlanResult buildResult;",
+      "EvaluateCandidates evaluateCandidates;"
     ]
   },
   "nodes": [
@@ -67,7 +68,8 @@
       "type": "PreparePlanningScene",
       "inputs": {
         "feedback": "input.feedback",
-        "environment": "input.environment"
+        "environment": "input.environment",
+        "enabled": "input.enabled"
       }
     },
     {
@@ -76,9 +78,9 @@
       "inputs": {
         "feedback": "prepareSceneOut.preparedFeedback",
         "task": "input.task",
-        "environment": "prepareSceneOut.preparedEnvironment"
-      },
-      "condition": "prepareSceneOut.readyForPlanning"
+        "environment": "prepareSceneOut.preparedEnvironment",
+        "enabled": "input.enabled && prepareSceneOut.readyForPlanning"
+      }
     },
     {
       "node": "recoveryPlan",
@@ -87,13 +89,13 @@
         "startX": "resolveRequestOut.localStartX",
         "startY": "resolveRequestOut.localStartY",
         "startYaw": "resolveRequestOut.localStartYaw",
-        "requestRecovery": "input.decisionContext.requestRecovery || (input.decisionContext.recoveryState == 4 && !input.feedback.native.present)",
+        "requestRecovery": "input.enabled && (input.decisionContext.requestRecovery || (input.decisionContext.recoveryState == 4 && !input.feedback.native.present))",
         "decisionContext": "input.decisionContext",
         "feedback": "input.feedback",
         "task": "input.task",
-        "environment": "input.environment"
-      },
-      "condition": "input.decisionContext.requestRecovery || (input.decisionContext.recoveryState == 4 && !input.feedback.native.present)"
+        "environment": "input.environment",
+        "enabled": "input.enabled && (input.decisionContext.requestRecovery || (input.decisionContext.recoveryState == 4 && !input.feedback.native.present))"
+      }
     },
     {
       "node": "generateCandidates",
@@ -102,11 +104,10 @@
         "request": "resolveRequestOut.nativeRequest",
         "task": "input.task",
         "environment": "prepareSceneOut.preparedEnvironment",
-        "enabled": "true",
+        "enabled": "input.enabled && prepareSceneOut.readyForPlanning && resolveRequestOut.isResolved && !(input.decisionContext.requestRecovery || (input.decisionContext.recoveryState == 4 && !input.feedback.native.present))",
         "parkingAction": "resolveRequestOut.parkingAction",
         "slotKind": "resolveRequestOut.targetSlotKind"
-      },
-      "condition": "prepareSceneOut.readyForPlanning && resolveRequestOut.isResolved && !input.decisionContext.requestRecovery && (input.decisionContext.recoveryState != 4 || input.feedback.native.present)"
+      }
     },
     {
       "node": "buildResult",
@@ -115,24 +116,24 @@
         "localPath": "generateCandidatesOut.candidatePath",
         "task": "input.task",
         "nativeResult": "generateCandidatesOut.result",
-        "errorCode": "!prepareSceneOut.readyForPlanning ? prepareSceneOut.errorCode : (!resolveRequestOut.isResolved ? resolveRequestOut.errorCode : generateCandidatesOut.errorCode)"
-      },
-      "condition": "!input.decisionContext.requestRecovery && (input.decisionContext.recoveryState != 4 || input.feedback.native.present)"
+        "errorCode": "!input.enabled ? 0 : ((input.decisionContext.requestRecovery || (input.decisionContext.recoveryState == 4 && !input.feedback.native.present)) ? recoveryPlanOut.errorCode : (!prepareSceneOut.readyForPlanning ? prepareSceneOut.errorCode : (!resolveRequestOut.isResolved ? resolveRequestOut.errorCode : generateCandidatesOut.errorCode)))",
+        "enabled": "input.enabled && !(input.decisionContext.requestRecovery || (input.decisionContext.recoveryState == 4 && !input.feedback.native.present))"
+      }
     },
     {
       "node": "evaluateCandidates",
       "type": "EvaluateCandidates",
       "inputs": {
         "candidatePath": "buildResultOut.finalPath",
-        "environment": "prepareSceneOut.preparedEnvironment"
-      },
-      "condition": "buildResultOut.resultValid"
+        "environment": "prepareSceneOut.preparedEnvironment",
+        "enabled": "input.enabled && !(input.decisionContext.requestRecovery || (input.decisionContext.recoveryState == 4 && !input.feedback.native.present)) && buildResultOut.resultValid"
+      }
     }
   ],
   "outputs": {
-    "plannedPath": "(input.decisionContext.requestRecovery || (input.decisionContext.recoveryState == 4 && !input.feedback.native.present)) ? recoveryPlanOut.recoveryPrefix : (buildResultOut.resultValid ? evaluateCandidatesOut.evaluatedPath : buildResultOut.finalPath)",
-    "planningSuccess": "(input.decisionContext.requestRecovery || (input.decisionContext.recoveryState == 4 && !input.feedback.native.present)) ? recoveryPlanOut.recoveryReady : (buildResultOut.resultValid && evaluateCandidatesOut.passedSafetyGate)",
-    "errorCode": "(input.decisionContext.requestRecovery || (input.decisionContext.recoveryState == 4 && !input.feedback.native.present)) ? recoveryPlanOut.errorCode : (buildResultOut.resultValid ? evaluateCandidatesOut.errorCode : buildResultOut.errorCode)",
+    "plannedPath": "(input.enabled && (input.decisionContext.requestRecovery || (input.decisionContext.recoveryState == 4 && !input.feedback.native.present))) ? recoveryPlanOut.recoveryPrefix : (buildResultOut.resultValid ? evaluateCandidatesOut.evaluatedPath : buildResultOut.finalPath)",
+    "planningSuccess": "!input.enabled ? false : ((input.decisionContext.requestRecovery || (input.decisionContext.recoveryState == 4 && !input.feedback.native.present)) ? recoveryPlanOut.recoveryReady : (buildResultOut.resultValid && evaluateCandidatesOut.passedSafetyGate))",
+    "errorCode": "!input.enabled ? 0 : ((input.decisionContext.requestRecovery || (input.decisionContext.recoveryState == 4 && !input.feedback.native.present)) ? recoveryPlanOut.errorCode : (buildResultOut.resultValid ? evaluateCandidatesOut.errorCode : buildResultOut.errorCode))",
     "diagnostics": "buildResultOut.diagnostics"
   },
   "parameter_bindings": {}

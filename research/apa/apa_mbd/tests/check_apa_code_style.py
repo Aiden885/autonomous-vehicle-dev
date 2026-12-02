@@ -14,6 +14,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from apa_scan import APA_CHILDREN, component_paths, expected_layout
+from apa_scan_contract import read_component
 
 
 HEADERS = {".h", ".hh", ".hpp", ".hxx"}
@@ -24,7 +25,7 @@ TOKEN = re.compile(r"""
   | (?P<comment>//(?:\\\n|[^\n])*|/\*.*?\*/)
   | (?P<literal>(?:u8|[uUL])?R"(?P<delimiter>[^()\s\\]{0,16})\(.*?\)(?P=delimiter)"
                 |"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')
-  | (?P<code>[A-Za-z_]\w*|\d[\w']*|::|->|[^\s])
+  | (?P<code>[A-Za-z_]\w*|\d[\w']*|::|->|&&|\|\||==|!=|<=|>=|[^\s])
 """, re.VERBOSE | re.S | re.M)
 TAG = re.compile(r"[@\\]tag_level(\d+)\b")
 DOC_TAG = re.compile(r"^[ \t]*\*[ \t]+@(\w+)[ \t]+([^\n]+?)\s*$", re.M)
@@ -33,9 +34,57 @@ RECORDS = {"struct", "class", "union", "enum"}
 ACCESS = {"public", "protected", "private"}
 NON_FIELDS = {"using", "typedef", "static_assert", "friend", "template"}
 NON_NAMES = {"alignas", "decltype", "noexcept", "requires", "sizeof", "static_assert"}
+CONTROL_KEYWORDS = {
+    "if", "else", "for", "while", "switch", "return", "catch", "throw",
+    "sizeof", "alignof", "decltype", "noexcept", "static_cast",
+    "const_cast", "reinterpret_cast", "dynamic_cast",
+}
 SYNC_TAGS = ("cn_name", "type", "tag_level0", "tag_level1", "tag_level2", "version")
 TAG_SUFFIXES = {"tag_level0": "库", "tag_level1": "包", "tag_level2": "组"}
 MAX_COMPONENT_RUN_LINES = 120
+TRAITS_SUBSTRUCTS = {"Input", "Output", "Param", "State", "Sub"}
+ALLOWED_COMPONENT_LOCAL_SCALARS = {
+    "Boolean", "Integer", "UInteger", "Real", "PlanningCandidateSource", "auto",
+    "bool", "char", "int", "long", "short", "unsigned", "signed", "double", "float",
+    "size_t", "uint64_t", "int32_t", "uint32_t",
+}
+LOGICAL_COMPARE_OPS = {"&&", "||", "!", "==", "!=", "<", "<=", ">", ">="}
+ARRAY_METHODS = {
+    "at", "back", "begin", "cbegin", "cend", "crbegin", "crend", "data",
+    "empty", "end", "fill", "front", "max_size", "rbegin", "rend", "size", "swap",
+}
+ARRAY_DECLARATOR = re.compile(
+    rf"\bstd :: array < [^>]+ > (?:(?:const|volatile|&|\*) )*({IDENT.pattern})\b")
+AUTO_ALIAS = re.compile(
+    rf"\bauto &? *({IDENT.pattern}) = ((?:{IDENT.pattern} (?:\.|->) )*{IDENT.pattern}) ;")
+
+
+def array_member_calls(body, array_fields):
+    """Check explicit std::array declarations and simple aliases, not arbitrary C++ types."""
+    words = [token[0] for token in body]
+    code = " ".join(words)
+    locals_ = set(ARRAY_DECLARATOR.findall(code))
+    for alias, target in AUTO_ALIAS.findall(code):
+        parts = target.split()
+        known = locals_ if len(parts) == 1 else array_fields
+        if parts[-1] in known:
+            locals_.add(alias)
+    for idx in range(2, len(words) - 1):
+        receiver, connector, method, opening = words[idx - 2:idx + 2]
+        if connector not in {".", "->"} or opening != "(" or method not in ARRAY_METHODS:
+            continue
+        known = array_fields if idx >= 3 and words[idx - 3] in {".", "->"} else locals_
+        if receiver in known:
+            yield body[idx][1], f"{receiver}{connector}{method}"
+
+
+def collect_array_fields(root):
+    fields = set()
+    for path in (*root.glob("*/include/mbd/*.hpp"), *root.glob("lib/include/*.hpp")):
+        code = " ".join(t[0] for t in TOKEN.finditer(path.read_text(encoding="utf-8"))
+                        if t.lastgroup == "code")
+        fields.update(ARRAY_DECLARATOR.findall(code))
+    return fields
 
 
 def pair_delimiters(tokens):
@@ -124,7 +173,7 @@ def declarations(tokens, pairs, start, end, scope="namespace"):
         start = after
 
 
-def check_component_class_body(path, root, class_name):
+def check_component_class_body(path, root, class_name, expect_component):
     where = str(path.relative_to(root))
     text = path.read_text(encoding="utf-8")
     tokens = [( "literal" if t.lastgroup == "literal" else t[0], t.start())
@@ -141,9 +190,24 @@ def check_component_class_body(path, root, class_name):
             continue
         pos, end = brace + 1, pairs[brace]
         stmt = []
+        constructors = 0
         while pos < end:
             tok, offset = tokens[pos]
             after = pairs[pos] + 1 if tok in PAIRS else pos + 1
+            if expect_component and not stmt and tok == class_name and pos + 1 < end:
+                signature = ("( Param param = Param { } , State state = State { } ) "
+                             ": FuncModule { Sub {").split()
+                start = pos + 1
+                if [item[0] for item in tokens[start:start + len(signature)]] == signature:
+                    init_start = start + len(signature) - 3
+                    sub_end = pairs[init_start + 2]
+                    init_end = pairs[init_start]
+                    suffix = ", std :: move ( param ) , std :: move ( state )".split()
+                    if ([item[0] for item in tokens[sub_end + 1:init_end]] == suffix
+                            and [item[0] for item in tokens[init_end + 1:init_end + 3]] == ["{", "}"]):
+                        constructors += 1
+                        pos = init_end + 3
+                        continue
             if tok == ":" and len(stmt) == 1 and stmt[0][0] in ACCESS:
                 if stmt[0][0] != "public":
                     line_no = text.count("\n", 0, stmt[0][1]) + 1
@@ -155,20 +219,167 @@ def check_component_class_body(path, root, class_name):
                 is_using = words == ["using", "FuncModule", "::", "FuncModule"] and tok == ";"
                 is_run = (tok == ";" and len(words) == 4 and words[:2] == ["void", "run"]
                           and words[2] == "(" and words[3] == "override")
-                if not (is_using or is_run):
+                if not (is_run or (is_using and not expect_component)):
                     yield (f"{where}:{line_no}: unexpected member in class {class_name}; "
-                           f"only using FuncModule::FuncModule and run() declaration allowed")
+                           "only run() and the prescribed constructor form are allowed")
                 stmt.clear()
             else:
                 stmt.append((tok, offset))
             pos = after
+        if expect_component and constructors != 1:
+            yield f"{where}: CTOR-005: expected one explicit Sub/Param/State constructor"
 
 
 def read_doc_tags(text):
     return dict(DOC_TAG.findall(text))
 
 
-def check_file(path, root, run_owner=None, is_lib_header=False, expect_component=False):
+def check_header_pragma_once(path, root, text):
+    where = str(path.relative_to(root))
+    directives = [t for t in TOKEN.finditer(text) if t.lastgroup == "directive"]
+    has_pragma = any(re.match(r"^[ \t]*#[ \t]*pragma[ \t]+once\b", d[0]) for d in directives)
+    if not has_pragma:
+        yield f"{where}: missing #pragma once header guard"
+    for d in directives:
+        if re.match(r"^[ \t]*#[ \t]*(?:ifndef|define|endif)\b", d[0]):
+            line_no = text.count("\n", 0, d.start()) + 1
+            yield f"{where}:{line_no}: macro include guard is disallowed; use #pragma once"
+
+
+def check_component_traits_briefs(path, root, text, class_name):
+    where = str(path.relative_to(root))
+    traits_name = f"{class_name}Traits"
+    for match in TOKEN.finditer(text):
+        if match.lastgroup != "code" or match[0] != "struct":
+            continue
+        after = text[match.end():match.end() + 80]
+        m = re.match(r"\s+([A-Za-z_]\w*)\s*\{", after)
+        if not m:
+            continue
+        struct_name = m.group(1)
+        if struct_name != traits_name and struct_name not in TRAITS_SUBSTRUCTS:
+            continue
+        # Inspect preceding comment block immediately before `struct ...`
+        prefix = text[:match.start()].rstrip()
+        if not prefix.endswith("*/"):
+            line_no = text.count("\n", 0, match.start()) + 1
+            yield f"{where}:{line_no}: CMT-009/010: missing /** @brief ... */ before struct {struct_name}"
+            continue
+        start_cmt = prefix.rfind("/**")
+        if start_cmt < 0 or "@brief" not in prefix[start_cmt:]:
+            line_no = text.count("\n", 0, match.start()) + 1
+            yield f"{where}:{line_no}: CMT-009/010: missing @brief in comment before struct {struct_name}"
+
+
+def check_composite_run_rules(where, text, tokens, pairs, body_start, body_end, sub_order):
+    def line(offset):
+        return text.count("\n", 0, offset) + 1
+
+    # 1. CMT-026/035: non-empty composite run() must contain at least one /** @brief ... */ comment
+    if body_end > body_start + 1:
+        body_slice = text[tokens[body_start][1]:tokens[body_end][1]]
+        if not re.search(r"/\*\*[\s\S]*?@brief\b[\s\S]*?\*/", body_slice):
+            yield f"{where}:{line(tokens[body_start][1])}: CMT-026/035: composite run() requires /** @brief ... */ step comments"
+
+    # 2. Sub call order + BODY-025/026 + BODY-022 + BODY-031/033/041
+    call_order = []
+    # Collect statements at block level inside run()
+    pos = body_start + 1
+    stmt = []
+    while pos < body_end:
+        tok, offset = tokens[pos]
+        if tok == "if":
+            # Expect if ( <single_name> )
+            if pos + 1 < body_end and tokens[pos + 1][0] == "(":
+                cond_close = pairs[pos + 1]
+                cond_toks = [tokens[k][0] for k in range(pos + 2, cond_close)]
+                valid_ref = bool(cond_toks) and all(
+                    (IDENT.fullmatch(t) if idx % 2 == 0 else t == ".")
+                    for idx, t in enumerate(cond_toks)
+                ) and (len(cond_toks) % 2 == 1)
+                if not valid_ref:
+                    yield (f"{where}:{line(tokens[pos][1])}: BODY-041: if() condition in composite run() "
+                           "must be a single named variable")
+                stmt.clear()
+                pos = cond_close + 1
+                continue
+        if tok == "else":
+            stmt.clear()
+            pos += 1
+            continue
+        if tok == "{":
+            if not stmt:
+                pos += 1
+                continue
+            close_idx = pairs[pos]
+            stmt.append((tok, offset))
+            pos = close_idx + 1
+            continue
+        if tok == "}":
+            stmt.clear()
+            pos += 1
+            continue
+        if tok == ";":
+            words = [w for w, _ in stmt]
+            # Submodule run call check: sub_ . <inst> . run ( <arg1> , <arg2> )
+            if (len(words) >= 9 and words[:2] == ["sub_", "."] and words[3:6] == [".", "run", "("]
+                    and words[-1] == ")"):
+                inst = words[2]
+                call_order.append(inst)
+                args_str = " ".join(words[6:-1])
+                expected_args = f"{inst}_in , {inst}_out"
+                if args_str != expected_args:
+                    yield (f"{where}:{line(stmt[0][1])}: BODY-025/026: sub_.{inst}.run() must pass "
+                           f"({inst}_in, {inst}_out)")
+            # Chained logical/comparison operators check (allow at most 1 operator per statement)
+            op_count = sum(1 for w in words if w in LOGICAL_COMPARE_OPS)
+            if op_count > 1:
+                yield (f"{where}:{line(stmt[0][1])}: BODY-031/033/041: split compound logical/comparison "
+                       "expression into single-operator named variables")
+            # BODY-022 check: variable declaration outside sub_.run / Traits::Input / Traits::Output
+            if len(words) >= 2 and words[0] not in {"=", "if", "else", "output"} and "=" in words[:words.index("=")+1] if "=" in words else len(words) >= 2:
+                # Check if statement starts with a type name (ignoring leading const/volatile)
+                k = 0
+                while k < len(words) and words[k] in {"const", "volatile", "constexpr"}:
+                    k += 1
+                # Type declarator ends before `ident` followed by `{`, `=`, `[`, or end of words
+                if k + 1 < len(words) and "." not in words[:k + 2]:
+                    # Determine full type before variable identifier
+                    is_port_struct = (
+                        k + 3 < len(words)
+                        and words[k + 1] == "::"
+                        and words[k] .endswith("Traits")
+                        and words[k + 2] in {"Input", "Output"}
+                    )
+                    if not is_port_struct:
+                        # Extract candidate type tokens before variable name
+                        type_tokens = []
+                        j = k
+                        while j < len(words) and words[j] not in {"=", "{", ";"}:
+                            if words[j] == "std" and j + 2 < len(words) and words[j + 1] == "::":
+                                type_tokens.append("std::" + words[j + 2])
+                                j += 3
+                                continue
+                            type_tokens.append(words[j])
+                            j += 1
+                        # Expect `[type..., varName]` when declaring a local variable
+                        if len(type_tokens) == 2 and IDENT.fullmatch(type_tokens[1]):
+                            base_type = type_tokens[0].split("::")[-1]
+                            if base_type not in ALLOWED_COMPONENT_LOCAL_SCALARS:
+                                yield (f"{where}:{line(stmt[0][1])}: BODY-022: disallowed local struct/object "
+                                       f"{type_tokens[0]} {type_tokens[1]} in composite run()")
+            stmt.clear()
+            pos += 1
+            continue
+        stmt.append((tok, offset))
+        pos += 1
+
+    if sub_order is not None and call_order != sub_order:
+        yield (f"{where}: v3.9 Sub order mismatch: header Sub {sub_order!r} != run() call order {call_order!r}")
+
+
+def check_file(path, root, run_owner=None, is_lib_header=False, expect_component=False, array_fields=(),
+               class_name=None, sub_order=None):
     where = str(path.relative_to(root))
     try:
         text = path.read_text(encoding="utf-8")
@@ -191,23 +402,79 @@ def check_file(path, root, run_owner=None, is_lib_header=False, expect_component
                 yield f"{where}:{line(token.start())}: inline is disallowed in lib/include headers"
             tokens.append((value, token.start()))
 
-    if run_owner and not re.search(rf'^\s*#include\s+"{re.escape(run_owner)}\.hpp"', text, re.M):
-        yield f"{where}: missing direct #include \"{run_owner}.hpp\""
+    if path.suffix in HEADERS:
+        yield from check_header_pragma_once(path, root, text)
+    if not run_owner and not is_lib_header and class_name:
+        yield from check_component_traits_briefs(path, root, text, class_name)
+
+    if run_owner:
+        own_header = f'"{run_owner}.hpp"'
+        includes = [t for t in TOKEN.finditer(text) if t.lastgroup == "directive"
+                    and re.match(r"[ \t]*#[ \t]*include\b", t[0])]
+        direct = [t for t in includes
+                  if re.match(rf"[ \t]*#[ \t]*include\s+{re.escape(own_header)}", t[0])]
+        if not direct:
+            yield f"{where}: missing direct #include {own_header}"
+        for include in includes:
+            if include not in direct:
+                yield f"{where}:{line(include.start())}: INC-001: only direct #include {own_header} is allowed"
 
     if not run_owner and path.suffix not in HEADERS:
         return
 
     runs = 0
     try:
-        for kind, name, at, bounds in declarations(tokens, pair_delimiters(tokens), 0, len(tokens)):
+        pairs = pair_delimiters(tokens)
+        for kind, name, at, bounds in declarations(tokens, pairs, 0, len(tokens)):
             if run_owner and kind in {"function", "defaulted_function"}:
                 if kind == "function" and name in {f"{run_owner}::run", f"apa::{run_owner}::run"}:
                     runs += 1
                     body_start, body_end = bounds
+                    for offset, call in array_member_calls(tokens[body_start + 1:body_end], array_fields):
+                        yield f"{where}:{line(offset)}: std::array member call {call!r} is disallowed; use indexing"
                     effective_lines = len({line(tokens[idx][1]) for idx in range(body_start + 1, body_end)})
                     if expect_component and effective_lines > MAX_COMPONENT_RUN_LINES:
                         yield (f"{where}:{line(at)}: component run() has {effective_lines} effective lines "
                                f"(limit {MAX_COMPONENT_RUN_LINES})")
+                    if expect_component:
+                        yield from check_composite_run_rules(
+                            where, text, tokens, pairs, body_start, body_end, sub_order)
+                        for idx in range(body_start + 1, body_end):
+                            if tokens[idx][0] == "return":
+                                yield f"{where}:{line(tokens[idx][1])}: return is disallowed in component run()"
+                            if tokens[idx][0] == "?":
+                                yield (f"{where}:{line(tokens[idx][1])}: BODY-104: ternary operator "
+                                       "is disallowed in component run(); use an explicit if/else merge")
+                            if tokens[idx][0] != "(" or not IDENT.fullmatch(tokens[idx - 1][0]):
+                                continue
+                            word = tokens[idx - 1][0]
+                            if word in CONTROL_KEYWORDS:
+                                continue
+                            is_sub_run = (
+                                idx >= body_start + 6
+                                and word == "run"
+                                and tokens[idx - 2][0] == "."
+                                and IDENT.fullmatch(tokens[idx - 3][0])
+                                and tokens[idx - 4][0] == "."
+                                and tokens[idx - 5][0] == "sub_"
+                                and (idx == body_start + 6 or tokens[idx - 6][0] not in {".", "->", "::"})
+                            )
+                            is_std_call = (
+                                idx >= body_start + 4
+                                and tokens[idx - 2][0] == "::"
+                                and tokens[idx - 3][0] == "std"
+                                and (idx == body_start + 4 or tokens[idx - 4][0] not in {".", "->", "::"})
+                            )
+                            if not (is_sub_run or is_std_call):
+                                pos = idx - 1
+                                parts = [tokens[pos][0]]
+                                while pos >= body_start + 3 and tokens[pos - 1][0] in {".", "->", "::"} and IDENT.fullmatch(tokens[pos - 2][0]):
+                                    parts.append(tokens[pos - 1][0])
+                                    parts.append(tokens[pos - 2][0])
+                                    pos -= 2
+                                callee = "".join(reversed(parts))
+                                yield (f"{where}:{line(tokens[idx - 1][1])}: disallowed function call {callee!r} "
+                                       f"in component run(); only sub_.<name>.run() and std:: calls are allowed")
                 else:
                     yield f"{where}:{line(at)}: unexpected function definition {name}; only {run_owner}::run allowed"
             elif is_lib_header and kind == "function":
@@ -224,7 +491,7 @@ def check_file(path, root, run_owner=None, is_lib_header=False, expect_component
         yield f"{where}: expected exactly one {run_owner}::run definition, found {runs}"
 
 
-def check_component(root, name):
+def check_component(root, name, array_fields):
     component = root / name
     paths = component_paths(name, "apa")
     for directory in ("include", "src"):
@@ -264,7 +531,7 @@ def check_component(root, name):
                 value = tags.get(tag)
                 if value and not value.endswith(suffix):
                     yield f"{name}/{rel}: @{tag} ({value!r}) must end with {suffix!r}"
-        yield from check_component_class_body(header, root, name)
+        yield from check_component_class_body(header, root, name, expect_component)
 
     for directory in ("include", "src"):
         for path in sorted((component / directory).rglob("*")):
@@ -275,8 +542,25 @@ def check_component(root, name):
                 if relative.parts[1] != "func":
                     yield f"{name}/{relative}: unexpected file outside {directory}/mbd"
                 continue
+            sub_order = None
+            if expect_component and header.is_file():
+                try:
+                    sub_order = list(read_component(header).groups["Sub"].keys())
+                except ValueError:
+                    sub_order = None
             owner = name if relative.as_posix() == paths["source_path"] else None
-            yield from check_file(path, root, run_owner=owner, expect_component=expect_component)
+            yield from check_file(path, root, run_owner=owner, expect_component=expect_component,
+                                  array_fields=array_fields, class_name=name, sub_order=sub_order)
+
+    pdf_path = component / "doc" / "mbd" / f"{name}.pdf"
+    if not pdf_path.is_file():
+        yield f"{name}/doc/mbd/{name}.pdf: missing same-name design document PDF"
+    else:
+        try:
+            if pdf_path.read_bytes()[:5] != b"%PDF-":
+                yield f"{name}/doc/mbd/{name}.pdf: invalid PDF file header"
+        except OSError as exc:
+            yield f"{name}/doc/mbd/{name}.pdf: cannot read file: {exc}"
 
 
 def check_lib_headers(root):
@@ -285,6 +569,12 @@ def check_lib_headers(root):
         return
     for path in sorted(lib_include.glob("*.hpp")):
         if path.name == "FuncModule.hpp":
+            try:
+                text = path.read_text(encoding="utf-8")
+            except (OSError, UnicodeError) as exc:
+                yield f"lib/include/FuncModule.hpp: cannot read file: {exc}"
+                continue
+            yield from check_header_pragma_once(path, root, text)
             continue
         yield from check_file(path, root, is_lib_header=True)
 
@@ -294,11 +584,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--component", choices=names, action="append",
-                        help="check selected components only (default: all 28)")
+                        help="check selected components only (default: all)")
     args = parser.parse_args()
     root = args.root.resolve()
     selected = args.component or names
-    errors = [error for name in selected for error in check_component(root, name)]
+    array_fields = collect_array_fields(root)
+    errors = [error for name in selected for error in check_component(root, name, array_fields)]
     if not args.component or (root / "lib" / "include").is_dir():
         errors.extend(check_lib_headers(root))
     for error in errors:

@@ -6,7 +6,7 @@
 
 namespace apa {
 
-/** @brief Target-frame geometry with the original world-frame feedback for execution. */
+/** @brief 含目标坐标系几何约束与同帧世界坐标系车辆反馈的原生规划请求 */
 struct NativeParkingRequest {
   Real startX = 0.0;  ///< 规划起点在目标坐标系内的 X (m)
   Real startY = 0.0;  ///< 规划起点在目标坐标系内的 Y (m)
@@ -34,7 +34,7 @@ struct NativeParkingRequest {
   VehicleFeedbackData worldFeedback{};  ///< 同帧世界坐标系车辆反馈，用于执行预演
 };
 
-/** @brief Signed outgoing intervals and poses as produced by 1112. */
+/** @brief 1112 原生产出的位姿与带符号出段里程采样点列 */
 struct NativeParkingSamples {
   Integer count = 0;  ///< 实际采样点数量 (0~100)
   std::array<Real, 100> x{};  ///< 采样点 X (m)
@@ -43,7 +43,7 @@ struct NativeParkingSamples {
   std::array<Real, 100> odo{};  ///< 各采样点的有符号出段里程末项为 0 (m)
 };
 
-/** @brief Native branch output and status. */
+/** @brief 原生分支预解析输出结果与有效性状态 */
 struct NativeParkingPrelude {
   Boolean valid = false;  ///< 提案或结果是否有效
   Integer slotKind = 0;  ///< 目标车位类型 (1: 垂直尾入, 2: 平行, 3: 斜列, 4: 垂直头入)
@@ -59,6 +59,7 @@ struct NativeParkingPrelude {
   std::uint64_t requestFingerprint = 0;  ///< 用于将预解析结果绑定到原请求的指纹
 };
 
+/** @brief 1112 原生规划分支完整输出与候选接纳诊断状态 */
 struct NativeParkingResult {
   NativeParkingSamples path{};  ///< 规划结果路径点列
   NativeParkingPrelude resolved{};  ///< 归属当前请求的原版预解析结果

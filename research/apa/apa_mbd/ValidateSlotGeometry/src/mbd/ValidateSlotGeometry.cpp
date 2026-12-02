@@ -1,5 +1,4 @@
 #include "ValidateSlotGeometry.hpp"
-#include <cmath>
 
 namespace apa {
 
@@ -15,6 +14,10 @@ namespace apa {
  * @author aide
  */
 void ValidateSlotGeometry::run(const Input& input, Output& output) {
+  output = {};
+  if (!input.enabled) {
+    return;
+  }
   // 从角点计算几何尺寸
   const Real dx12 = input.task.slotPoint2X - input.task.slotPoint1X;
   const Real dy12 = input.task.slotPoint2Y - input.task.slotPoint1Y;

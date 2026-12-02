@@ -1,5 +1,4 @@
 #include "ClearanceRecoveryPlan.hpp"
-#include "ApaRecoverySupport.hpp"
 
 namespace apa {
 
@@ -16,8 +15,8 @@ namespace apa {
  */
 void ClearanceRecoveryPlan::run(const Input& input, Output& output) {
   output = {};
-  if (input.requestRecovery || input.decisionContext.requestRecovery ||
-      input.decisionContext.recoveryState == 4) {
+  if (input.enabled && (input.requestRecovery || input.decisionContext.requestRecovery ||
+      input.decisionContext.recoveryState == 4)) {
     const recovery_support::RecoverySnapshot snapshot{
         input.decisionContext, input.feedback, input.task, input.environment};
     const recovery_support::RecoveryParams params{

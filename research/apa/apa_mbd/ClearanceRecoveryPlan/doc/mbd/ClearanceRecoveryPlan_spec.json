@@ -52,29 +52,36 @@
         "name": "decisionContext",
         "type": "DecisionContextData",
         "unit": "-",
-        "description": "Context from the current planning decision.",
+        "description": "当前决策模块输出的状态机上下文",
         "cpp_initializer": "{}"
       },
       {
         "name": "feedback",
         "type": "VehicleFeedbackData",
         "unit": "-",
-        "description": "Same-frame world rear-axle feedback.",
+        "description": "同帧世界坐标系后轴车辆反馈",
         "cpp_initializer": "{}"
       },
       {
         "name": "task",
         "type": "ParkingTaskData",
         "unit": "-",
-        "description": "Active world-frame parking request.",
+        "description": "当前生效的世界坐标系泊车任务请求",
         "cpp_initializer": "{}"
       },
       {
         "name": "environment",
         "type": "EnvironmentObstacleData",
         "unit": "-",
-        "description": "Same-frame scene plus static map constraints.",
+        "description": "同帧动态场景与静态地图约束",
         "cpp_initializer": "{}"
+      },
+      {
+        "name": "enabled",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "恢复规划使能开关",
+        "default": true
       }
     ],
     "output": [
@@ -82,21 +89,21 @@
         "name": "recoveryPrefix",
         "type": "ParkingPathData",
         "unit": "-",
-        "description": "Full checked world path, never an isolated prefix.",
+        "description": "经校验的完整世界坐标轨迹，而非孤立恢复前缀",
         "cpp_initializer": "{}"
       },
       {
         "name": "recoveryReady",
         "type": "Boolean",
         "unit": "-",
-        "description": "True for both joined and regular replans.",
+        "description": "拼接恢复轨迹与常规重规划共用的就绪标志",
         "default": false
       },
       {
         "name": "errorCode",
         "type": "Integer",
         "unit": "-",
-        "description": "65 rejected/unavailable, 66 worker error, 67 timeout.",
+        "description": "错误码 (65:被拒或不可用, 66:Worker 规划失败, 67:超时)",
         "default": 0
       }
     ],

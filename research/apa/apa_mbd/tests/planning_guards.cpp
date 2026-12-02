@@ -12,8 +12,8 @@ int checkNativeReplay() {
   native.maxAbsAcceleration = 0.9;
   frame.environment.liveScene.present = true;
   frame.environment.liveScene.version = native.frameId;
-  apa::ApaSystem system{};
-  apa::ApaSystem::Output output{};
+  apa::runtime::ApaRuntimeHost system{};
+  apa::runtime::ApaRuntimeHost::Output output{};
   system.run(frame, output);
   if (output.report.systemState != 3 || output.report.recoveryState != 1 ||
       output.report.recoveryId != 1 || output.actuatorCmd.throttlePedal != 0.0 ||

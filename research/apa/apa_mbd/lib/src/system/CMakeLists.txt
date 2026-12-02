@@ -1,19 +1,12 @@
 if(NOT TARGET apa::SystemSupport)
-  add_library(ApaSystemSupport STATIC ApaSystemWorkerSupport.cpp ApaPlanningWorker.cpp)
+  add_library(ApaSystemSupport STATIC ApaPlanningWorker.cpp)
   add_library(apa::SystemSupport ALIAS ApaSystemSupport)
   set_target_properties(ApaSystemSupport PROPERTIES POSITION_INDEPENDENT_CODE ON)
   target_link_libraries(ApaSystemSupport PUBLIC
     apa::FuncModule
-    apa::ValidateInput
-    apa::ApaDecision
     apa::ApaPlanning
-    apa::ApaControl
-    apa::PublishOutput
-    apa::RecoverySupport
-    PRIVATE apa_native_candidate_admission ${CMAKE_DL_LIBS})
+    PRIVATE ${CMAKE_DL_LIBS})
   target_compile_features(ApaSystemSupport PUBLIC cxx_std_20)
-  target_include_directories(ApaSystemSupport PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../../ApaSystem/include/mbd")
   if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(ApaSystemSupport PRIVATE -Wall -Wextra -Wpedantic)
   endif()

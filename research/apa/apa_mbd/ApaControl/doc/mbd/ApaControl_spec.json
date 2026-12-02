@@ -20,7 +20,7 @@
         "name": "feedback",
         "type": "VehicleFeedbackData",
         "unit": "-",
-        "description": "Validated rear-axle feedback, with signed speed and road-wheel angle",
+        "description": "经校验的后轴底盘反馈，含带符号车速与前轮转角",
         "cpp_initializer": "{}"
       },
       {
@@ -48,7 +48,7 @@
         "name": "resetTaskState",
         "type": "Boolean",
         "unit": "-",
-        "description": "Reset the controller before processing this frame.",
+        "description": "处理本帧前复位控制器状态",
         "default": false
       }
     ],
@@ -85,35 +85,35 @@
         "name": "errorCode",
         "type": "Integer",
         "unit": "-",
-        "description": "301 blocked, 302 invalid input, 303 prediction unavailable, 304 overspeed",
+        "description": "错误码 (301:阻断, 302:输入非法, 303:预测不可用, 304:超速)",
         "default": 0
       },
       {
         "name": "committedProjectionValid",
         "type": "Boolean",
         "unit": "-",
-        "description": "A native control proposal was admitted.",
+        "description": "是否已接纳原生控制提案",
         "default": false
       },
       {
         "name": "committedSegmentStartIndex",
         "type": "Integer",
         "unit": "-",
-        "description": "Inclusive index into the admitted path.",
+        "description": "已接纳路径段的闭区间起始索引",
         "default": -1
       },
       {
         "name": "committedSegmentEndIndex",
         "type": "Integer",
         "unit": "-",
-        "description": "Inclusive index into the admitted path.",
+        "description": "已接纳路径段的闭区间终止索引",
         "default": -1
       },
       {
         "name": "committedSegmentProgressM",
         "type": "Real",
         "unit": "m",
-        "description": "Native along-segment projection (m).",
+        "description": "原生沿当前路径段的投影进度 (m)",
         "default": 0.0
       }
     ],
@@ -157,7 +157,7 @@
         "name": "safetyBrakeDist",
         "type": "Real",
         "unit": "m",
-        "description": "Reserved for legacy configuration compatibility",
+        "description": "预留，兼容历史安全制动距离配置",
         "default": 0.3
       },
       {
@@ -180,7 +180,7 @@
         "name": "segmentStartIndex",
         "type": "Integer",
         "unit": "-",
-        "description": "First point in the last acknowledged gear segment",
+        "description": "最近一次已确认挡位段的起点索引",
         "default": 0
       },
       {
@@ -194,7 +194,7 @@
         "name": "lateralIntegral",
         "type": "Real",
         "unit": "-",
-        "description": "Reserved for legacy state compatibility",
+        "description": "预留，兼容历史横向积分状态",
         "default": 0.0
       },
       {
@@ -208,14 +208,14 @@
         "name": "lastThrottleOutput",
         "type": "Real",
         "unit": "-",
-        "description": "Reserved for legacy state compatibility",
+        "description": "预留，兼容历史油门状态",
         "default": 0.0
       },
       {
         "name": "lastBrakeOutput",
         "type": "Real",
         "unit": "-",
-        "description": "Reserved for legacy state compatibility",
+        "description": "预留，兼容历史制动状态",
         "default": 0.0
       },
       {
@@ -236,40 +236,40 @@
         "name": "liveSceneSeen",
         "type": "Boolean",
         "unit": "-",
-        "description": "A session that has received live input cannot fall back mid-session",
+        "description": "已接收实时动态场景的会话不可在途中回退离线模式",
         "default": false
       },
       {
         "name": "lastLiveSceneVersion",
         "type": "std::uint64_t",
         "unit": "-",
-        "description": "High-water mark on fresh feedback frames",
+        "description": "已处理最新实时物理帧的版本高水位标记",
         "default": 0
       },
       {
         "name": "lastTypedNativeFrameId",
         "type": "std::uint64_t",
         "unit": "-",
-        "description": "Prevents a repeated physical frame from advancing pedals.",
+        "description": "用于防止重复物理帧推进踏板执行器",
         "default": 0
       },
       {
         "name": "cachedInput",
-        "type": "ApaControlTraits::Input",
+        "type": "ApaControlInputCache",
         "unit": "-",
         "description": "上一已处理帧的输入快照",
         "cpp_initializer": "{}"
       },
       {
         "name": "cachedOutput",
-        "type": "ApaControlTraits::Output",
+        "type": "ApaControlOutputCache",
         "unit": "-",
         "description": "上次处理的输出，供同帧重放",
         "cpp_initializer": "{}"
       },
       {
         "name": "nativeLongitudinal",
-        "type": "ApaControlTraits::State::NativeLongitudinal",
+        "type": "ApaNativeLongitudinalState",
         "unit": "-",
         "description": "原版纵向控制和踏板执行器的跨帧状态",
         "cpp_initializer": "{}"

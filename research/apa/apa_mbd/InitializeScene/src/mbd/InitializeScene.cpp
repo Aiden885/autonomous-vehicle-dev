@@ -1,5 +1,4 @@
 #include "InitializeScene.hpp"
-#include "ApaStaticSweep.hpp"
 
 namespace apa {
 
@@ -15,6 +14,10 @@ namespace apa {
  * @author aide
  */
 void InitializeScene::run(const Input& input, Output& output) {
+  output = {};
+  if (!input.enabled) {
+    return;
+  }
   // 深拷贝当前输入位姿与环境点列，形成只读独立快照
   output.snapshotFeedback = input.feedback;
   output.snapshotEnvironment = input.environment;

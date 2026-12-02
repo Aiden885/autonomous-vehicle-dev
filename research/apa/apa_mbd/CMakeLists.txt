@@ -21,10 +21,8 @@ if(APA_BUILD_NATIVE_BRIDGE)
 endif()
 
 # 顶层单体原子组件
-add_subdirectory(ValidateInput)
 add_subdirectory(ApaDecision)
 add_subdirectory(ApaControl)
-add_subdirectory(PublishOutput)
 
 # 规划场景准备组
 add_subdirectory(InitializeScene)
@@ -61,22 +59,23 @@ add_subdirectory(GenerateCandidates)
 # 净距恢复与结果组装
 add_subdirectory(ClearanceRecoveryPlan)
 
-# 规划总控与系统总编排
+# 规划总控、系统算法编排与外部宿主运行壳
 add_subdirectory(ApaPlanning)
 add_subdirectory(ApaSystem)
+add_subdirectory(runtime)
 if(APA_BUILD_NATIVE_BRIDGE)
   add_subdirectory(native1112/bridge/adapter)
 endif()
 
 # 系统集成闭环测试
 add_executable(test_apa_system tests/main.cpp)
-target_link_libraries(test_apa_system PRIVATE apa::ApaSystem)
+target_link_libraries(test_apa_system PRIVATE apa::ApaRuntime)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(test_apa_system PRIVATE -UNDEBUG)
 endif()
 add_test(NAME apa_system_smoke COMMAND test_apa_system)
 add_executable(test_apa_safety tests/safety.cpp)
-target_link_libraries(test_apa_safety PRIVATE apa::ApaSystem)
+target_link_libraries(test_apa_safety PRIVATE apa::ApaRuntime)
 add_executable(test_apa_native_planning ApaPlanning/tests/nativePlanning.cpp)
 target_link_libraries(test_apa_native_planning PRIVATE apa::ApaPlanning)
 add_test(NAME apa_native_planning COMMAND test_apa_native_planning)
@@ -84,11 +83,11 @@ add_executable(test_apa_candidate_stages ApaPlanning/tests/candidateStages.cpp)
 target_link_libraries(test_apa_candidate_stages PRIVATE apa::GenerateCandidates)
 add_test(NAME apa_candidate_stages COMMAND test_apa_candidate_stages)
 add_executable(test_apa_planning_worker tests/planning_worker.cpp)
-target_link_libraries(test_apa_planning_worker PRIVATE apa::ApaSystem)
+target_link_libraries(test_apa_planning_worker PRIVATE apa::ApaRuntime)
 add_test(NAME apa_planning_worker COMMAND test_apa_planning_worker)
 set_tests_properties(apa_planning_worker PROPERTIES TIMEOUT 8)
 add_executable(test_apa_planning_guards tests/planning_guards.cpp)
-target_link_libraries(test_apa_planning_guards PRIVATE apa::ApaSystem)
+target_link_libraries(test_apa_planning_guards PRIVATE apa::ApaRuntime)
 if(TARGET apa1112_typed_prediction)
   target_compile_definitions(test_apa_planning_guards PRIVATE APA_TEST_LIVE_BACKEND)
 endif()

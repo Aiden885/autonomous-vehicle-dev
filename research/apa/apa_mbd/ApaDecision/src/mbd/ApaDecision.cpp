@@ -1,6 +1,4 @@
 #include "ApaDecision.hpp"
-#include "ApaDecisionSupport.hpp"
-#include <cmath>
 
 namespace apa {
 
@@ -24,13 +22,16 @@ void ApaDecision::run(const Input& input, Output& output) {
       (!state_.clockInitialized || input.feedback.timestamp > state_.lastTimestamp);
   const Boolean modeMatches = newTask || !state_.clockInitialized ||
       input.feedback.native.present == state_.nativeMode;
-  // 1112 applies a changed safety state before considering same-frame replay.
+  // 1112 先处理变化后的安全/急停状态，再考虑同帧重放缓存。
   const Boolean sameFrameStop = state_.clockInitialized &&
       input.feedback.timestamp == state_.lastTimestamp && state_.currentState == 2 &&
       input.emergencyTriggered;
   if (clockValid && !newTick && !newTask && !sameFrameStop &&
       modeMatches && input.feedback.valid && input.task.taskValid && input.task.taskId > 0) {
-    output = state_.cachedOutput;
+    output.allowPlanning = state_.cachedOutput.allowPlanning;
+    output.context = state_.cachedOutput.context;
+    output.acceptedPath = state_.cachedOutput.acceptedPath;
+    output.errorCode = state_.cachedOutput.errorCode;
   } else {
     if (newTask) {
       state_ = State{};
@@ -79,7 +80,7 @@ void ApaDecision::run(const Input& input, Output& output) {
       }
     } else if (state_.currentState == 2) {
       if (input.emergencyTriggered || input.trackingFinished) {
-        // The native chart checks the request pose, not the last discretized sample.
+        // 1112 原生状态机校验任务目标点位姿，而非离散路径末点。
         const Boolean atGoal = state_.pathAccepted && state_.storedPath.pointCount > 1 &&
             decision_detail::closeTo(input.task.targetX, input.task.targetY, input.task.targetYaw, input.feedback,
             param_.goalDistTolerance, param_.goalYawTolerance);
@@ -114,7 +115,7 @@ void ApaDecision::run(const Input& input, Output& output) {
           ++state_.failedRecoveryAttempts;
           state_.nextRecoveryAttempt = input.feedback.timestamp + 0.5;
         } else if (acknowledged && input.feedback.timestamp >= state_.nextRecoveryAttempt) {
-          // The initial attempt retains the visible regular planning tree.
+          // 首次恢复尝试保留可见的常规规划子树。
           output.context.requestRecovery = state_.pathVersion != 0 || state_.failedRecoveryAttempts > 0;
           output.context.allowPlanning = true;
         }
@@ -131,7 +132,10 @@ void ApaDecision::run(const Input& input, Output& output) {
     output.context.pathVersion = state_.pathVersion;
     output.acceptedPath = state_.storedPath;
     output.errorCode = state_.latchedError;
-    state_.cachedOutput = output;
+    state_.cachedOutput.allowPlanning = output.allowPlanning;
+    state_.cachedOutput.context = output.context;
+    state_.cachedOutput.acceptedPath = output.acceptedPath;
+    state_.cachedOutput.errorCode = output.errorCode;
   }
 }
 

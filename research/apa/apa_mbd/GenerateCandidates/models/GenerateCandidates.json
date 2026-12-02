@@ -3,9 +3,9 @@
   "includes": [
     "FuncModule.hpp",
     "ApaNativeCandidate.hpp",
+    "ParkingExit.hpp",
     "GenerateGeometry.hpp",
-    "SearchParkingRoute.hpp",
-    "ParkingExit.hpp"
+    "SearchParkingRoute.hpp"
   ],
   "ports": {
     "Input": [
@@ -24,9 +24,9 @@
     "Param": [],
     "State": [],
     "Sub": [
+      "ParkingExit parkingExit;",
       "GenerateGeometry geometryGen;",
-      "SearchParkingRoute routeSearch;",
-      "ParkingExit parkingExit;"
+      "SearchParkingRoute routeSearch;"
     ]
   },
   "nodes": [

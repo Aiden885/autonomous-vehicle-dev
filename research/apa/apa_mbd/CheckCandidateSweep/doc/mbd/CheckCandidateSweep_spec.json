@@ -31,8 +31,15 @@
         "name": "environment",
         "type": "EnvironmentObstacleData",
         "unit": "-",
-        "description": "Obstacles in the same world frame as the path",
+        "description": "与候选轨迹处于同一世界坐标系的障碍物环境",
         "cpp_initializer": "{}"
+      },
+      {
+        "name": "enabled",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "扫掠检查使能开关",
+        "default": true
       }
     ],
     "output": [
@@ -63,28 +70,28 @@
         "name": "vehicleLength",
         "type": "Real",
         "unit": "m",
-        "description": "1112 vehicle length (m)",
+        "description": "1112 原版车长 (m)",
         "default": 4.51352
       },
       {
         "name": "vehicleWidth",
         "type": "Real",
         "unit": "m",
-        "description": "1112 vehicle width (m)",
+        "description": "1112 原版车宽 (m)",
         "default": 2.00681
       },
       {
         "name": "safeClearanceThreshold",
         "type": "Real",
         "unit": "m",
-        "description": "Static sweep margin (m)",
+        "description": "静态扫掠安全裕量门限 (m)",
         "default": 0.15
       },
       {
         "name": "rearOverhang",
         "type": "Real",
         "unit": "m",
-        "description": "Rear-axle to rear bumper (m)",
+        "description": "后轴中心到后保外缘的后悬长度 (m)",
         "default": 0.85551
       }
     ],

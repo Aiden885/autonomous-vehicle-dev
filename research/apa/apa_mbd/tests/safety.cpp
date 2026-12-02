@@ -7,8 +7,9 @@
 
 namespace {
 using namespace apa;
-using In = ApaSystemTraits::Input;
-using Out = ApaSystemTraits::Output;
+using Host = apa::runtime::ApaRuntimeHost;
+using In = Host::Input;
+using Out = Host::Output;
 
 In sample() {
   return clearSlot();
@@ -29,7 +30,7 @@ bool stopped(const Out& out) {
       out.report.actuator.brakePedal == out.actuatorCmd.brakePedal;
 }
 
-bool tick(ApaSystem& sys, In& in, Out& out) {
+bool tick(Host& sys, In& in, Out& out) {
   in.feedback.timestamp += 0.05;
   sys.run(in, out);
   return out.actuatorCmd.throttlePedal > 0.0;
@@ -40,7 +41,7 @@ int main(int argc, char** argv) {
   if (argc != 2) return 2;
   const char* name = argv[1];
   bool ok = false;
-  ApaSystem sys;
+  Host sys;
   auto in = sample();
   Out out{};
   if (std::strcmp(name, "clock") == 0) {
@@ -71,7 +72,7 @@ int main(int argc, char** argv) {
     ctl.run(ci, co);
     ok = ok && co.errorCode == 5 &&
         co.actuatorCmd.throttlePedal == 0.0 && co.actuatorCmd.brakePedal == 1.0;
-    ApaSystem live;
+    Host live;
     auto liveInput = sample();
     liveInput.feedback.standstillDuration = 0.0;
     liveInput.environment.liveScene.present = true;
@@ -107,7 +108,7 @@ int main(int argc, char** argv) {
     in.feedback.speed = 0.2;
     const bool continued = tick(sys, in, out);
     ok = started && !continued && out.report.systemState != 2 && stopped(out);
-    ApaSystem mutate;
+    Host mutate;
     in = sample();
     mutate.run(in, out);
     const bool fresh = tick(mutate, in, out);
@@ -219,7 +220,7 @@ int main(int argc, char** argv) {
     crossingLine(in.environment, 4.5, 0.0);
     const bool started = tick(sys, in, out);
     ok = !started && stopped(out);
-    ApaSystem following;
+    Host following;
     in = sample();
     following.run(in, out);
     const bool active = tick(following, in, out);
@@ -240,20 +241,16 @@ int main(int argc, char** argv) {
     for (int i = 0; i < 8; ++i) tick(sys, in, out);
     ok = out.report.systemState == 5 && out.report.errorCode != 0 && stopped(out);
   } else if (std::strcmp(name, "input") == 0) {
-    ValidateInput validator;
-    ValidateInputTraits::Input vi{};
-    ValidateInputTraits::Output vo{};
-    vi.feedback = in.feedback;
-    vi.task = in.task;
-    vi.environment = in.environment;
-    vi.feedback.vehicleYaw = std::numeric_limits<double>::infinity();
-    validator.run(vi, vo);
+    apa::runtime::InputValidator validator;
+    auto probe = in;
+    probe.feedback.vehicleYaw = std::numeric_limits<double>::infinity();
+    auto vo = validator.validate(probe.feedback, probe.task, probe.environment, false);
     ok = !vo.valid && vo.errorCode == 1;
-    vi.feedback = in.feedback;
-    vi.feedback.timestamp += 0.05;
-    vi.environment.obstaclePointCount = 1;
-    vi.environment.pointX[0] = std::numeric_limits<double>::quiet_NaN();
-    validator.run(vi, vo);
+    probe = in;
+    probe.feedback.timestamp += 0.05;
+    probe.environment.obstaclePointCount = 1;
+    probe.environment.pointX[0] = std::numeric_limits<double>::quiet_NaN();
+    vo = validator.validate(probe.feedback, probe.task, probe.environment, false);
     ok = ok && !vo.valid && vo.errorCode == 4;
   } else if (std::strcmp(name, "completion") == 0) {
     sys.run(in, out);

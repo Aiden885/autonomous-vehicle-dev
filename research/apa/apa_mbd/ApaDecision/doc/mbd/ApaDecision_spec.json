@@ -62,7 +62,7 @@
         "name": "resetTaskState",
         "type": "Boolean",
         "unit": "-",
-        "description": "Reset decision state before processing a new task.",
+        "description": "处理新任务前重置决策状态机",
         "default": false
       }
     ],
@@ -71,7 +71,7 @@
         "name": "allowPlanning",
         "type": "Boolean",
         "unit": "-",
-        "description": "Explicit planning gate for the composite.",
+        "description": "显式输出给上层复合组件的规划许可门控信号",
         "default": false
       },
       {
@@ -194,7 +194,7 @@
         "name": "nativeMode",
         "type": "Boolean",
         "unit": "-",
-        "description": "The accepted feedback mode is fixed for this task.",
+        "description": "当前任务所接受的反馈契约模式已锁定",
         "default": false
       },
       {
@@ -241,7 +241,7 @@
       },
       {
         "name": "cachedOutput",
-        "type": "ApaDecisionTraits::Output",
+        "type": "ApaDecisionOutputCache",
         "unit": "-",
         "description": "上次处理的输出，供同帧重放",
         "cpp_initializer": "{}"

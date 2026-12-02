@@ -5,7 +5,7 @@
 namespace apa::control {
 
 using Telemetry = NativeLongitudinalFeedback;
-using NativeState = ApaControl::State::NativeLongitudinal;
+using NativeState = ApaNativeLongitudinalState;
 
 struct LongitudinalProposal {
   NativeState state{};  ///< 采纳提案后要提交的原版控制状态

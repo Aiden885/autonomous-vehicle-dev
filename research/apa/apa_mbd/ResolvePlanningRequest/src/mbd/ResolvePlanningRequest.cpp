@@ -14,41 +14,57 @@ namespace apa {
  * @author aide
  */
 void ResolvePlanningRequest::run(const Input& input, Output& output) {
-  // 1. 调度执行车位几何参数校验元件
-  ValidateSlotGeometryTraits::Input slotIn{};
-  slotIn.task = input.task;
-  ValidateSlotGeometryTraits::Output slotOut{};
-  sub_.valSlot.run(slotIn, slotOut);
+  /** @brief 调度车位几何参数校验子模块，检查车位尺寸与关键角点完整性 */
+  ValidateSlotGeometryTraits::Input valSlot_in{};
+  valSlot_in.task = input.task;
+  valSlot_in.enabled = input.enabled;
+  ValidateSlotGeometryTraits::Output valSlot_out{};
+  sub_.valSlot.run(valSlot_in, valSlot_out);
 
-  // 2. 调度执行规划坐标系归一化转换元件
-  NormalizePlanningFrameTraits::Input normIn{};
-  normIn.feedback = input.feedback;
-  normIn.task = input.task;
-  normIn.environment = input.environment;
-  NormalizePlanningFrameTraits::Output normOut{};
-  sub_.normFrame.run(normIn, normOut);
+  /** @brief 调度规划坐标系归一化转换子模块，将世界位姿转换到车位局部系 */
+  NormalizePlanningFrameTraits::Input normFrame_in{};
+  normFrame_in.feedback = input.feedback;
+  normFrame_in.task = input.task;
+  normFrame_in.environment = input.environment;
+  normFrame_in.enabled = input.enabled;
+  NormalizePlanningFrameTraits::Output normFrame_out{};
+  sub_.normFrame.run(normFrame_in, normFrame_out);
 
-  // 3. 调度执行目标约束边界构建元件
-  BuildTargetConstraintsTraits::Input constrIn{};
-  constrIn.task = input.task;
-  constrIn.resolvedLength = slotOut.resolvedLength;
-  constrIn.resolvedWidth = slotOut.resolvedWidth;
-  constrIn.nativeRequest = normOut.nativeRequest;
-  BuildTargetConstraintsTraits::Output constrOut{};
-  sub_.buildConstraints.run(constrIn, constrOut);
+  /** @brief 调度目标约束边界构建子模块，组装运动学半径、车位类与原生请求 */
+  BuildTargetConstraintsTraits::Input buildConstraints_in{};
+  buildConstraints_in.task = input.task;
+  buildConstraints_in.resolvedLength = valSlot_out.resolvedLength;
+  buildConstraints_in.resolvedWidth = valSlot_out.resolvedWidth;
+  buildConstraints_in.nativeRequest = normFrame_out.nativeRequest;
+  buildConstraints_in.enabled = input.enabled;
+  BuildTargetConstraintsTraits::Output buildConstraints_out{};
+  sub_.buildConstraints.run(buildConstraints_in, buildConstraints_out);
 
-  // 4. 聚合输出（无 return，自然合流）
-  output.localStartX = normOut.localStartX;
-  output.localStartY = normOut.localStartY;
-  output.localStartYaw = normOut.localStartYaw;
-  output.minTurningRadius = constrOut.minTurningRadius;
-  output.targetSlotKind = constrOut.targetSlotKind;
-  output.parkingAction = constrOut.parkingAction;
-
-  const Boolean overallSuccess = slotOut.isGeometryValid && normOut.isTransformValid && constrOut.constraintsReady;
+  /** @brief 逐级判定校验、变换与约束三项前提是否全部成立 */
+  const Boolean slotPassed = input.enabled && valSlot_out.isGeometryValid;
+  const Boolean framePassed = slotPassed && normFrame_out.isTransformValid;
+  const Boolean overallSuccess = framePassed && buildConstraints_out.constraintsReady;
+  const Boolean requestDisabled = !input.enabled;
+  const Boolean requestHasNoError = requestDisabled || overallSuccess;
+  const Boolean hasSlotError = valSlot_out.slotErrorCode != 0;
+  Integer resolvedError;
+  if (requestHasNoError) {
+    resolvedError = 0;
+  } else if (hasSlotError) {
+    resolvedError = valSlot_out.slotErrorCode;
+  } else {
+    resolvedError = 11;
+  }
+  /** @brief 映射归一化起点、约束参数与解析结果至输出端口 */
+  output.localStartX = normFrame_out.localStartX;
+  output.localStartY = normFrame_out.localStartY;
+  output.localStartYaw = normFrame_out.localStartYaw;
+  output.minTurningRadius = buildConstraints_out.minTurningRadius;
+  output.targetSlotKind = buildConstraints_out.targetSlotKind;
+  output.parkingAction = buildConstraints_out.parkingAction;
   output.isResolved = overallSuccess;
-  output.errorCode = overallSuccess ? 0 : slotOut.slotErrorCode != 0 ? slotOut.slotErrorCode : 11;
-  output.nativeRequest = constrOut.nativeRequest;
+  output.errorCode = resolvedError;
+  output.nativeRequest = buildConstraints_out.nativeRequest;
 }
 
 } // namespace apa

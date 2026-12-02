@@ -21,10 +21,31 @@
     "path_base": "component_root",
     "input": [
       {
-        "name": "nativeResult",
+        "name": "vtResult",
         "type": "NativeParkingResult",
         "unit": "-",
-        "description": "1112 原生采样点列与诊断",
+        "description": "垂直尾入候选的原生点列与诊断",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "htResult",
+        "type": "NativeParkingResult",
+        "unit": "-",
+        "description": "平行泊入候选的原生点列与诊断",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "dthResult",
+        "type": "NativeParkingResult",
+        "unit": "-",
+        "description": "斜列泊入候选的原生点列与诊断",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "vhResult",
+        "type": "NativeParkingResult",
+        "unit": "-",
+        "description": "垂直头入候选的原生点列与诊断",
         "cpp_initializer": "{}"
       },
       {
@@ -35,10 +56,17 @@
         "cpp_initializer": "{}"
       },
       {
-        "name": "fallbackInvalidSlot",
+        "name": "slotKind",
+        "type": "Integer",
+        "unit": "-",
+        "description": "当前选择的车位类型 (1:尾入, 2:平行, 3:斜列, 4:头入)",
+        "default": 1
+      },
+      {
+        "name": "geometryEnabled",
         "type": "Boolean",
         "unit": "-",
-        "description": "未命中有效分支时标记非法车位或动作",
+        "description": "是否接纳并装配当前几何求解结果",
         "default": false
       }
     ],
@@ -96,13 +124,14 @@
       "description": "Negative outgoing odometry selects Reverse, and the terminal sample remains in Reverse with zero target speed.",
       "evidence": {
         "kind": "source_contract",
-        "source": "DiscretizeParkingPath/src/mbd/DiscretizeParkingPath.cpp:17-28"
+        "source": "DiscretizeParkingPath/src/mbd/DiscretizeParkingPath.cpp:18-35"
       },
       "input": {
         "task": {
           "targetSlotKind": 1
         },
-        "nativeResult": {
+        "geometryEnabled": true,
+        "vtResult": {
           "path": {
             "count": 3,
             "x": [
@@ -149,14 +178,15 @@
       }
     },
     {
-      "id": "fallback_invalid_slot_sets_error_11",
-      "description": "Setting fallbackInvalidSlot marks resolvedResult.invalidSlot and emits errorCode 11.",
+      "id": "invalid_slot_sets_error_11",
+      "description": "An enabled request with an unsupported slotKind emits errorCode 11 and selects no result.",
       "evidence": {
         "kind": "source_contract",
-        "source": "DiscretizeParkingPath/src/mbd/DiscretizeParkingPath.cpp:17-28"
+        "source": "DiscretizeParkingPath/src/mbd/DiscretizeParkingPath.cpp:18-35"
       },
       "input": {
-        "fallbackInvalidSlot": true
+        "geometryEnabled": true,
+        "slotKind": 99
       },
       "output": {
         "discretizationSuccess": false,
@@ -164,6 +194,31 @@
         "errorCode": 11,
         "resolvedResult": {
           "invalidSlot": true
+        }
+      }
+    },
+    {
+      "id": "disabled_geometry_ignores_populated_result",
+      "description": "Disabled geometry ignores even a populated result on the selected input and reports no error.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "DiscretizeParkingPath/src/mbd/DiscretizeParkingPath.cpp:16-21"
+      },
+      "input": {
+        "geometryEnabled": false,
+        "slotKind": 4,
+        "vhResult": {
+          "plannerCase": 44,
+          "invalidSlot": true
+        }
+      },
+      "output": {
+        "discretizationSuccess": false,
+        "invalidSlot": false,
+        "errorCode": 0,
+        "resolvedResult": {
+          "plannerCase": 0,
+          "invalidSlot": false
         }
       }
     }

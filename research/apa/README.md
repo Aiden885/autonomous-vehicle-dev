@@ -1,14 +1,21 @@
 # APA 研究与 GAASD 架构
 
-这里保存 APA 当前代码基线（1112）、GAASD 架构与重构方案、首期 28 组件 MBD 源码实现（`apa_mbd/`）及阶段进展；当前尚未完成 GAASD 平台实际扫描导入与新版 `ApaSystem` 在 CARLA 上的闭环验证。
+这里保存 APA 原版代码基线（1112）、GAASD 架构及当前 26 组件 MBD 源码（`apa_mbd/`）。已做本地 C++ 回归与独立命令行扫描；尚未验证 GAASD 界面导入或新版 `ApaSystem` 的 CARLA 闭环。
 
-## 最新变更（2026-11-30）
+## 当前版本（2026-12-02）
+
+- `ApaSystem` 保留决策、规划和控制三段算法编排，输入校验、帧缓存、发布及后台 Worker 调度归外置宿主 `runtime/`。仓库保存开发源码布局；部署交付包另有宿主、Worker 和原生依赖分层，不在 Git 中保存 ZIP。
+- `GenerateGeometry` 保留原五个叶子和对外端口，VT、HT、DTH、VH 四路直连 `DiscretizeParkingPath`，由该元件选择结果、装配路径和处理非法或禁用状态；模型、规格及设计 PDF 同步。1112 生产文件未改。
+- 本地验证：Release CTest 22/22、规格回放 43/43、模型单测 33/33。独立扫描产出 26 个组件、28 个执行块。随包扫描器的分支代理端口缺失及反生成未通过的问题见 [扫描与反生成复测](docs/APA_20261202扫描与反生成复测.md)。
+- 当前参照 [FuncModule v3.9](FuncModule代码生成指南v3.9.md) 和 [C++ 代码规范](C++代码规范.md)，不声明全量合规。下一阶段按 [层级架构清单](APA_GAASD层级架构与模块功能清单_20261117.md) 优先展开决策判断，不重拆几何规划。
+
+## 阶段记录（2026-11-30）
 
 - `ApaSystem/include/mbd/ApaSystem.hpp` 仅保留 `run()` 声明，将后台 `planning::Worker` 生命周期与状态/参数同步辅助逻辑移出头文件至 `lib/src/system/ApaSystemWorkerSupport.cpp`。
 - 全部 28 个组件 `run()` 注释的 `@tag_level0/1/2` 统一对齐“XXX库 / XXX包 / XXX组”规范（修复 7 个规划/退泊组件），并在 `tests/check_apa_code_style.py` 与 `tests/test_apa_scan.py` 中补充自动校验。
 - 补充规范依据 [APA 代码规范问题](docs/APA代码规范问题.pdf)，并同步更新 [首期架构改造方案与交付审核清单](APA_GAASD首期架构改造方案与交付审核清单_20261120.md) 与 [首期组件源码提交状态](docs/APA_首期扫描提交状态_20261124.md)。
 
-## 最新变更（2026-11-26）
+## 阶段记录（2026-11-26）
 
 - [APA MBD 扫描适配与交付变更](docs/APA_MBD扫描适配与交付变更_20261126.md)：记录方案 A、规划分支与非法输入兜底修复、回归结果及 GAASD 验证边界。
 - `apa_mbd/` 已同步首期最终源码。内部端口有变化，需成套更新；1112 原版、独立 CARLA Bridge 和外部协议不变。
@@ -21,6 +28,8 @@
   done
   ```
 
+- `apa_mbd/tests/test_apa_scan.py` 的示例回归另外需要平台提供的 `QingMbdExample_1112/`，放在 `apa_mbd/` 同级；该样例不随本仓库提交。C++ 构建、CTest 与 APA 规格回放不依赖这个示例目录。
+
 ## 首期路线与历史进展（2026-11-25）
 
 - **路线与方案**：
@@ -29,7 +38,7 @@
   - [1112 组件调用链补齐计划](docs/APA_1112组件调用链补齐计划.md)：1112 原生能力接入 MBD 主链的逐项进度清单。
 - **首期实现与当前状态**：
   - [首期组件源码提交状态](docs/APA_首期扫描提交状态_20261124.md)：已接通能力、未完成功能与验证明细。
-  - [apa_mbd/](apa_mbd/)：首期 28 个 C++20 MBD 组件源码（7 个 `component` + 21 个 `element`）、`models/*.json`、`doc/mbd/*_spec.json` 及 1112 原生接入层（详见 [apa_mbd/native1112/README.md](apa_mbd/native1112/README.md)）。
+  - [apa_mbd/](apa_mbd/) 现已更新到本页顶部的 26 组件版本；历史 28 组件版本请查 Git 历史。1112 原生接入层见 [原版接入说明](apa_mbd/native1112/README.md)。
   - [泊车几何规划交互演示](docs/demos/apa_planning_visualizer.html)：离线可视化演示（VT / HT / DTH / VH 四场景几何原理，配套单测见 [tests/apa_planning_visualizer.test.cjs](tests/apa_planning_visualizer.test.cjs)）。
 - **2026-11-25 阶段快照**：
   - 本地验证：默认 Release CTest **22/22**、28 组件 Spec 行为回放 **41/41**、启用 1112 原生与 Bridge 构建 **40/42**（保留 2 项既有搜索断言，不改原包）、`vendor/apa/apa` **331/331** 生产文件逐字节一致、规划子树 6 个复合模型静态检查 **0 报错**；首期版本已打包提交平台方做首轮 GAASD 试扫描。

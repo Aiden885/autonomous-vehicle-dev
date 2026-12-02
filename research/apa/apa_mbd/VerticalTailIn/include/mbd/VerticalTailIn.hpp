@@ -5,7 +5,9 @@
 
 namespace apa {
 
+/** @brief VerticalTailInTraits 垂直尾入几何规划特征定义 */
 struct VerticalTailInTraits {
+  /** @brief 外部输入端口集合 */
   struct Input {
     NativeParkingRequest request{};     ///< 原版目标坐标系规划请求
     ParkingTaskData task{};              ///< 世界坐标系任务
@@ -13,15 +15,22 @@ struct VerticalTailInTraits {
     Boolean enabled = false;             ///< 分支有效
   };
 
+  /** @brief 外部输出端口集合 */
   struct Output {
     NativeParkingResult result{};      ///< 原生离散点列及诊断
   };
 
+  /** @brief 原子元件无配置参数 */
   struct Param {};
+
+  /** @brief 原子元件无跨帧状态 */
   struct State {};
+
+  /** @brief 原子元件无子模块 */
   struct Sub {};
 };
 
+/** @brief 垂直尾入 1112 原生几何求解原子组件 */
 class VerticalTailIn : public FuncModule<VerticalTailInTraits> {
  public:
   using FuncModule::FuncModule;

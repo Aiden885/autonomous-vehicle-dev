@@ -9,7 +9,8 @@
   "ports": {
     "Input": [
       "VehicleFeedbackData feedback{};",
-      "EnvironmentObstacleData environment{};"
+      "EnvironmentObstacleData environment{};",
+      "Boolean enabled = true;"
     ],
     "Output": [
       "VehicleFeedbackData preparedFeedback{};",
@@ -40,7 +41,8 @@
       "type": "InitializeScene",
       "inputs": {
         "feedback": "input.feedback",
-        "environment": "input.environment"
+        "environment": "input.environment",
+        "enabled": "input.enabled"
       }
     },
     {
@@ -48,15 +50,16 @@
       "type": "CheckSnapshotStart",
       "inputs": {
         "snapshotFeedback": "initSceneOut.snapshotFeedback",
-        "snapshotEnvironment": "initSceneOut.snapshotEnvironment"
+        "snapshotEnvironment": "initSceneOut.snapshotEnvironment",
+        "enabled": "input.enabled && initSceneOut.snapshotReady"
       }
     }
   ],
   "outputs": {
     "preparedFeedback": "initSceneOut.snapshotFeedback",
     "preparedEnvironment": "initSceneOut.snapshotEnvironment",
-    "readyForPlanning": "initSceneOut.snapshotReady && checkStartOut.isStartSafe",
-    "errorCode": "initSceneOut.snapshotReady ? checkStartOut.startErrorCode : initSceneOut.snapshotErrorCode"
+    "readyForPlanning": "input.enabled && initSceneOut.snapshotReady && checkStartOut.isStartSafe",
+    "errorCode": "!input.enabled ? 0 : (initSceneOut.snapshotReady ? checkStartOut.startErrorCode : initSceneOut.snapshotErrorCode)"
   },
   "parameter_bindings": {}
 }

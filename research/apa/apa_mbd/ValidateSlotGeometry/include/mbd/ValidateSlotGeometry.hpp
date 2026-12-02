@@ -1,16 +1,20 @@
 #pragma once
 
 #include "FuncModule.hpp"
+#include <cmath>
 #include "ApaTypes.hpp"
 
 namespace apa {
 
 /** @brief ValidateSlotGeometryTraits 车位几何校验特征定义 */
 struct ValidateSlotGeometryTraits {
+  /** @brief 外部输入端口集合 */
   struct Input {
     ParkingTaskData task{};               ///< 原始任务车位数据
+    Boolean enabled = true;               ///< 校验使能开关
   };
 
+  /** @brief 外部输出端口集合 */
   struct Output {
     Boolean isGeometryValid = false;      ///< 几何尺寸是否合规
     Real resolvedLength = 0.0;            ///< 计算实际车位深度 (m)
@@ -18,12 +22,16 @@ struct ValidateSlotGeometryTraits {
     Integer slotErrorCode = 0;            ///< 车位错误码
   };
 
+  /** @brief 车位几何最小尺寸参数集合 */
   struct Param {
     Real minLength = 3.8;                 ///< 最小有效泊入长度 (m)
     Real minWidth = 2.0;                  ///< 最小有效泊入宽度 (m)
   };
 
+  /** @brief 原子元件无跨帧状态 */
   struct State {};
+
+  /** @brief 原子元件无子模块 */
   struct Sub {};
 };
 

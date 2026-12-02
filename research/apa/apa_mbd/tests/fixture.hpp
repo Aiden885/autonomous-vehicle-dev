@@ -1,10 +1,10 @@
 #pragma once
 
-#include "ApaSystem.hpp"
+#include "ApaRuntimeHost.hpp"
 
 // Same clear slot used by the 1112 wire-level regression.
-inline apa::ApaSystemTraits::Input clearSlot() {
-  apa::ApaSystemTraits::Input in{};
+inline apa::runtime::ApaRuntimeHost::Input clearSlot() {
+  apa::runtime::ApaRuntimeHost::Input in{};
   in.feedback.valid = true;
   in.feedback.timestamp = 100.0;
   in.feedback.gear = 1;
