@@ -127,5 +127,19 @@ int main() {
   generator.run(input, output);
   if (output.result.invalidSlot || output.candidatePath.planOk || output.errorCode != 0) std::abort();
 
+  // Hybrid fusion runs candidate-pool competition even when geometry succeeded, preserving a valid path.
+  input.enabled = true;
+  input.parkingAction = 1;
+  input.slotKind = 1;
+  input.request.parkingAction = 1;
+  input.request.slotKind = 1;
+  input.request.lineCount = 0;
+  input.task.parkingAction = 1;
+  input.task.targetSlotKind = 1;
+  input.task.needHybridFusion = true;
+  generator.run(input, output);
+  if (!output.candidatePath.planOk || !output.result.searchAttempted ||
+      output.result.path.count < 2 || output.errorCode != 0) std::abort();
+
   std::cout << "Candidate stages reject invalid input and preserve VT/HT/DTH/VH native samples\n";
 }

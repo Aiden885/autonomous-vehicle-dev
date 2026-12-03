@@ -15,45 +15,53 @@ namespace apa {
  */
 void ResolvePlanningRequest::run(const Input& input, Output& output) {
   /** @brief 调度车位几何参数校验子模块，检查车位尺寸与关键角点完整性 */
-  ValidateSlotGeometryTraits::Input valSlot_in{};
+  ValidateSlotGeometryTraits::Input valSlot_in;
   valSlot_in.task = input.task;
   valSlot_in.enabled = input.enabled;
-  ValidateSlotGeometryTraits::Output valSlot_out{};
+  ValidateSlotGeometryTraits::Output valSlot_out;
   sub_.valSlot.run(valSlot_in, valSlot_out);
 
   /** @brief 调度规划坐标系归一化转换子模块，将世界位姿转换到车位局部系 */
-  NormalizePlanningFrameTraits::Input normFrame_in{};
+  NormalizePlanningFrameTraits::Input normFrame_in;
   normFrame_in.feedback = input.feedback;
   normFrame_in.task = input.task;
   normFrame_in.environment = input.environment;
   normFrame_in.enabled = input.enabled;
-  NormalizePlanningFrameTraits::Output normFrame_out{};
+  NormalizePlanningFrameTraits::Output normFrame_out;
   sub_.normFrame.run(normFrame_in, normFrame_out);
 
   /** @brief 调度目标约束边界构建子模块，组装运动学半径、车位类与原生请求 */
-  BuildTargetConstraintsTraits::Input buildConstraints_in{};
+  BuildTargetConstraintsTraits::Input buildConstraints_in;
   buildConstraints_in.task = input.task;
   buildConstraints_in.resolvedLength = valSlot_out.resolvedLength;
   buildConstraints_in.resolvedWidth = valSlot_out.resolvedWidth;
   buildConstraints_in.nativeRequest = normFrame_out.nativeRequest;
   buildConstraints_in.enabled = input.enabled;
-  BuildTargetConstraintsTraits::Output buildConstraints_out{};
+  BuildTargetConstraintsTraits::Output buildConstraints_out;
   sub_.buildConstraints.run(buildConstraints_in, buildConstraints_out);
 
   /** @brief 逐级判定校验、变换与约束三项前提是否全部成立 */
-  const Boolean slotPassed = input.enabled && valSlot_out.isGeometryValid;
-  const Boolean framePassed = slotPassed && normFrame_out.isTransformValid;
-  const Boolean overallSuccess = framePassed && buildConstraints_out.constraintsReady;
-  const Boolean requestDisabled = !input.enabled;
-  const Boolean requestHasNoError = requestDisabled || overallSuccess;
-  const Boolean hasSlotError = valSlot_out.slotErrorCode != 0;
-  Integer resolvedError;
-  if (requestHasNoError) {
-    resolvedError = 0;
-  } else if (hasSlotError) {
-    resolvedError = valSlot_out.slotErrorCode;
+  const Boolean geometryValid0 = valSlot_out.isGeometryValid;
+  const Boolean transformValid0 = normFrame_out.isTransformValid;
+  const Boolean constraintsReady0 = buildConstraints_out.constraintsReady;
+  const Boolean slotPassed0 = input.enabled && geometryValid0;
+  const Boolean framePassed0 = slotPassed0 && transformValid0;
+  const Boolean overallSuccess0 = framePassed0 && constraintsReady0;
+  const Boolean requestDisabled0 = !input.enabled;
+  const Boolean requestHasNoError0 = requestDisabled0 || overallSuccess0;
+  const Integer slotError0 = valSlot_out.slotErrorCode;
+  const Boolean hasSlotError0 = slotError0 != 0;
+  Integer resolvedError0;
+  if (hasSlotError0) {
+    resolvedError0 = slotError0;
   } else {
-    resolvedError = 11;
+    resolvedError0 = 11;
+  }
+  Integer resolvedError1;
+  if (requestHasNoError0) {
+    resolvedError1 = 0;
+  } else {
+    resolvedError1 = resolvedError0;
   }
   /** @brief 映射归一化起点、约束参数与解析结果至输出端口 */
   output.localStartX = normFrame_out.localStartX;
@@ -62,8 +70,8 @@ void ResolvePlanningRequest::run(const Input& input, Output& output) {
   output.minTurningRadius = buildConstraints_out.minTurningRadius;
   output.targetSlotKind = buildConstraints_out.targetSlotKind;
   output.parkingAction = buildConstraints_out.parkingAction;
-  output.isResolved = overallSuccess;
-  output.errorCode = resolvedError;
+  output.isResolved = overallSuccess0;
+  output.errorCode = resolvedError1;
   output.nativeRequest = buildConstraints_out.nativeRequest;
 }
 

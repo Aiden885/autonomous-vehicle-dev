@@ -2,13 +2,12 @@
 
 #include "FuncModule.hpp"
 #include <limits>
-#include <string_view>
 
 namespace apa::control {
 
 /** @brief 显式标识的 1112 车辆同帧实测反馈输入 */
 struct NativeLongitudinalFeedback {
-  std::string_view vehicleProfileId;     ///< 须与内置 1112 车辆标定配置标识一致
+  const char* vehicleProfileId = "";     ///< 须与内置 1112 车辆标定配置标识一致
   Real motionSpeed = std::numeric_limits<Real>::quiet_NaN(); ///< 非负三维合速度 (m/s)
   Real longitudinalAcceleration = std::numeric_limits<Real>::quiet_NaN(); ///< 车体前向轴纵向加速度 (m/s^2)
   Real gravityAlongVehicle = std::numeric_limits<Real>::quiet_NaN(); ///< 沿车身轴线投影的道路重力加速度 (m/s^2)

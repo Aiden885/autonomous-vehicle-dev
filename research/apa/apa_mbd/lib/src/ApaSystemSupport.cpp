@@ -11,7 +11,8 @@ Boolean sameTask(const ParkingTaskData& a, const ParkingTaskData& b) {
       a.slotPoint2X == b.slotPoint2X && a.slotPoint2Y == b.slotPoint2Y &&
       a.slotPoint3X == b.slotPoint3X && a.slotPoint3Y == b.slotPoint3Y &&
       a.slotPoint4X == b.slotPoint4X && a.slotPoint4Y == b.slotPoint4Y &&
-      a.slotEntranceEdge == b.slotEntranceEdge;
+      a.slotEntranceEdge == b.slotEntranceEdge &&
+      a.minTurningRadius == b.minTurningRadius && a.needHybridFusion == b.needHybridFusion;
 }
 
 Boolean sameFeedback(const VehicleFeedbackData& a, const VehicleFeedbackData& b) {

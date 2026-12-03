@@ -14,6 +14,7 @@ using pangu::modules::ApaInput;
 using apa::bridge1112::adaptInput;
 using apa::bridge1112::MeasuredFeedback;
 using apa::bridge1112::StandstillHistory;
+using Host = apa::runtime::ApaRuntimeHost;
 
 constexpr std::uint64_t frame = (std::uint64_t{1} << 40) + 17;
 constexpr MeasuredFeedback measured{frame, -0.125, 0.1875};
@@ -79,7 +80,7 @@ ApaInput snapshot() {
 
 void projectsWorldCoordinatesAndNativeFeedback() {
   auto source = snapshot();
-  apa::ApaSystem::Input typed;
+  Host::Input typed;
   StandstillHistory history;
   std::string error;
   assert(adaptInput(source, measured, history, typed, error));
@@ -100,6 +101,7 @@ void projectsWorldCoordinatesAndNativeFeedback() {
   assert(task.taskValid && task.taskId == 37 && task.parkingAction == 1 && task.targetSlotKind == 3);
   assert(task.targetX == 12.125 && task.targetY == -4.25 && task.targetYaw == -0.625);
   assert(task.slotEntranceEdge == 2 && task.slotWidth == 2.5 && task.slotLength == 6.0);
+  assert(task.minTurningRadius == 5.5 && !task.needHybridFusion);
   assert(task.slotPoint1X == 10.0 && task.slotPoint1Y == -8.0);
   assert(task.slotPoint2X == 10.0 && task.slotPoint2Y == -5.5);
   assert(task.slotPoint3X == 16.0 && task.slotPoint3Y == -5.5);
@@ -121,13 +123,12 @@ void projectsWorldCoordinatesAndNativeFeedback() {
 
   apa::ApaSystem system{};
   apa::ApaSystem::Output sysOutput{};
-  system.run(typed, sysOutput);
+  system.run({typed.feedback, typed.task, typed.environment}, sysOutput);
   assert(sysOutput.decisionContext.recoveryId == 1 && sysOutput.actuatorCmd.throttlePedal == 0.0);
 
-  apa::runtime::ApaRuntimeHost host{};
-  apa::runtime::ApaRuntimeHost::Input hostInput{typed.feedback, typed.task, typed.environment};
-  apa::runtime::ApaRuntimeHost::Output output{};
-  host.run(hostInput, output);
+  Host host{};
+  Host::Output output{};
+  host.run(typed, output);
   assert(host.getState().hasFrame && host.getState().latchedInputError == 0);
   assert(output.actuatorCmd.throttlePedal == 0.0);
 }
@@ -143,7 +144,7 @@ void preservesEmptyLiveSceneAndRecoveryStop() {
   recovery->mutable_stop()->set_state("stopped");
   recovery->mutable_stop()->set_reason("initial_plan");
   recovery->mutable_stop()->set_standstill_sec(0.25);
-  apa::ApaSystem::Input typed;
+  Host::Input typed;
   StandstillHistory history;
   std::string error;
   for (int gear = 0; gear < 4; ++gear) {
@@ -166,7 +167,7 @@ void measuresGeneralDwellWithoutARecoveryStop() {
   auto source = snapshot();
   source.set_vehicle_speed(0.0);
   source.set_vehicle_motion_speed(0.0);
-  apa::ApaSystem::Input typed;
+  Host::Input typed;
   StandstillHistory history;
   std::string error;
   const auto check = [&](std::uint64_t offset, double elapsed, bool stopped, double dwell) {
@@ -224,7 +225,7 @@ void copiesTheLastEntryAtEachSceneCapacity() {
     source.add_boundary_sep_point_x(9.0 + i);
     source.add_boundary_sep_point_y(-8.0);
   }
-  apa::ApaSystem::Input typed;
+  Host::Input typed;
   StandstillHistory history;
   std::string error;
   assert(adaptInput(source, measured, history, typed, error));
@@ -238,7 +239,7 @@ void copiesTheLastEntryAtEachSceneCapacity() {
 
 void rejectsWithoutKeepingAnEarlierValidSnapshot() {
   auto source = snapshot();
-  apa::ApaSystem::Input typed;
+  Host::Input typed;
   StandstillHistory history;
   std::string error;
   const auto rejects = [&](const MeasuredFeedback& sample = measured) {
@@ -279,7 +280,6 @@ void rejectsWithoutKeepingAnEarlierValidSnapshot() {
   source.set_stopper_point_num(1);
   source.add_stopper_point_x(0.0); source.add_stopper_point_y(0.0);
   rejects();
-  source.set_parking_enabled(false); rejects();
   source.set_planning_only(true); rejects();
   source.mutable_recovery()->set_recovery_id(1);
   auto* stop = source.mutable_recovery()->mutable_stop();
@@ -294,6 +294,68 @@ void rejectsWithoutKeepingAnEarlierValidSnapshot() {
   rejects();
 }
 
+void acceptsValidCancellationWithoutAPlanRequest() {
+  auto source = snapshot();
+  Host host;
+  Host::Input typed;
+  Host::Output output;
+  StandstillHistory history;
+  std::string error;
+  assert(adaptInput(source, measured, history, typed, error));
+  host.run(typed, output);
+  assert(output.systemActive && output.report.recoveryId == 1);
+
+  source.set_parking_enabled(false);
+  source.mutable_input_validation()->set_request_valid(false);
+  source.mutable_safety_state()->set_state("braking");
+  source.mutable_safety_state()->set_reason("cancelled");
+  source.mutable_safety_state()->set_event_id(1);
+  assert(adaptInput(source, measured, history, typed, error));
+  assert(error.empty() && typed.feedback.valid && !typed.parkingEnabled);
+  host.run(typed, output);
+  assert(!output.systemActive && output.report.systemState == 0 && output.report.errorCode == 0);
+  assert(output.actuatorCmd.throttlePedal == 0.0 && output.actuatorCmd.brakePedal == 1.0);
+  assert(output.actuatorCmd.gearCommand == source.gear_pos() && !output.actuatorCmd.handbrake);
+  assert(!host.workerRunning() && host.getState().latchedInputError == 0);
+  assert(!host.getState().hasNewPlan && host.getState().activeTaskId == 0);
+  assert(host.system().getSub().apaDecision.getState().recoveryId == 0);
+  assert(!host.system().getSub().apaControl.getState().clockInitialized);
+
+  source = snapshot();
+  source.set_carla_frame_id(frame + 1);
+  source.mutable_scene()->set_version(frame + 1);
+  source.set_sim_time_sec(source.sim_time_sec() + source.cycle_time());
+  assert(adaptInput(source, {frame + 1, measured.YawRate, measured.SteerAngle}, history, typed, error));
+  host.run(typed, output);
+  assert(output.systemActive && output.report.errorCode == 0 && output.report.recoveryId == 1);
+  assert(host.getState().activeTaskId == static_cast<apa::Integer>(source.task_id()));
+
+  source.set_parking_enabled(false);
+  source.mutable_safety_state()->set_state("braking");
+  source.mutable_safety_state()->set_reason("safety_fault");
+  source.mutable_safety_state()->set_event_id(2);
+  assert(!adaptInput(source, {frame + 1, measured.YawRate, measured.SteerAngle}, history, typed, error));
+  assert(error == "bridge_safety_stop");
+  host.run(typed, output);
+  assert(output.report.systemState == 6 && output.report.errorCode != 0);
+
+  source.mutable_safety_state()->set_reason("cancelled");
+  source.mutable_safety_state()->set_state("unconfirmed");
+  assert(!adaptInput(source, {frame + 1, measured.YawRate, measured.SteerAngle}, history, typed, error));
+  assert(error == "bridge_safety_stop");
+}
+
+void forwardsRequestedRadiusAndHybridFusionFlag() {
+  auto source = snapshot();
+  source.set_r_min(6.25);
+  source.set_need_hybrid_algorithm_fusion(true);
+  Host::Input typed;
+  StandstillHistory history;
+  std::string error;
+  assert(adaptInput(source, measured, history, typed, error));
+  assert(typed.task.minTurningRadius == 6.25 && typed.task.needHybridFusion);
+}
+
 } // namespace
 
 int main() {
@@ -302,4 +364,6 @@ int main() {
   measuresGeneralDwellWithoutARecoveryStop();
   copiesTheLastEntryAtEachSceneCapacity();
   rejectsWithoutKeepingAnEarlierValidSnapshot();
+  acceptsValidCancellationWithoutAPlanRequest();
+  forwardsRequestedRadiusAndHybridFusionFlag();
 }

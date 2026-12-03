@@ -11,6 +11,7 @@ extern "C" {
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <iostream>
 #include <limits>
 
@@ -130,7 +131,7 @@ void compareDirect(int gear, double speed) {
     auto standardInput = input;
     auto& feedback = standardInput.feedback.native;
     feedback.present = true;
-    std::copy_n(sample.vehicleProfileId.data(), sample.vehicleProfileId.size(),
+    std::copy_n(sample.vehicleProfileId, std::strlen(sample.vehicleProfileId),
         feedback.vehicleProfileId.data());
     feedback.frameId = static_cast<std::uint64_t>(i + 1);
     feedback.motionSpeed = sample.motionSpeed;
@@ -239,6 +240,58 @@ void verifyModeAndGearSafety() {
   expectHold(output, 302);
 }
 
+void verifySparseReverseProjection() {
+  Control control{};
+  auto input = straightInput(2, 0.50);
+  const auto sample = telemetry(0.50);
+  for (int i = 0; i < input.path.pointCount; ++i) input.path.pointX[i] = -0.38 * i;
+  Control::Output output{};
+  for (int i = 0; i <= 100; ++i) {
+    input.feedback.vehicleX = -0.01 * i;
+    input.feedback.timestamp = 1.0 + i * sample.cycleTime;
+    apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
+    expect(output.errorCode == 0 && output.committedProjectionValid &&
+        std::abs(output.committedSegmentProgressM - 0.01 * i) < 1.0e-6,
+        "sparse reverse route must use previous projection, not previous waypoint");
+  }
+  input.feedback.vehicleY = 1.0;
+  input.feedback.timestamp += sample.cycleTime;
+  apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
+  expectHold(output, 302);
+  input.feedback.vehicleY = 0.0;
+  input.feedback.vehicleX = -1.02;
+  input.feedback.timestamp += sample.cycleTime;
+  apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
+  expect(output.errorCode == 0 && output.committedProjectionValid,
+      "a rejected projection must not replace the previous committed progress");
+  control.resetState();
+  input.feedback.vehicleX = -0.31;
+  apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
+  expectHold(output, 302);
+}
+
+void verifySparseReverseCurveReference() {
+  Control control{};
+  auto input = straightInput(2, 0.50);
+  const auto sample = telemetry(0.50);
+  constexpr double radius = 4.8;
+  for (int i = 0; i < input.path.pointCount; ++i) {
+    const double yaw = 0.38 * i / radius;
+    input.path.pointX[i] = -radius * std::sin(yaw);
+    input.path.pointY[i] = radius * (std::cos(yaw) - 1.0);
+    input.path.pointYaw[i] = yaw;
+    input.path.curvature[i] = -1.0 / radius;
+  }
+  Control::Output output{};
+  for (int i = 0; i <= 20; ++i) {
+    input.feedback.timestamp = 1.0 + i * sample.cycleTime;
+    apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
+  }
+  expect(output.errorCode == 0 &&
+      std::abs(output.controlCmd.targetSteer + std::atan(APA_VEHICLE_WHEELBASE_M / radius)) < 1.0e-6,
+      "an on-path reverse pose must not treat preview curvature as lateral or heading error");
+}
+
 void verifyLivePrediction() {
   Control control{};
   auto input = straightInput(1, 0.35);
@@ -262,7 +315,7 @@ void verifyLivePrediction() {
 } // namespace
 
 int main(int argc, char* argv[]) {
-  if (argc == 2 && std::string_view(argv[1]) == "live") {
+  if (argc == 2 && std::strcmp(argv[1], "live") == 0) {
     verifyLivePrediction();
   } else {
     compareDirect(1, 0.35);
@@ -270,5 +323,7 @@ int main(int argc, char* argv[]) {
     compareDirect(1, 0.0);
     verifyRejections();
     verifyModeAndGearSafety();
+    verifySparseReverseProjection();
+    verifySparseReverseCurveReference();
   }
 }

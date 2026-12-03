@@ -14,8 +14,7 @@ Boolean operator==(const NativeExecutionFeedbackData& a, const NativeExecutionFe
        a.stopStandstillDuration == b.stopStandstillDuration));
 }
 
-Boolean operator==(const EnvironmentObstacleData::LiveObstacle& a,
-    const EnvironmentObstacleData::LiveObstacle& b) {
+Boolean operator==(const LiveObstacle& a, const LiveObstacle& b) {
   Boolean same = a.vertexCount == b.vertexCount && a.vertexCount >= 0 &&
       a.vertexCount <= static_cast<Integer>(a.vertexX.size()) &&
       a.velocityX == b.velocityX && a.velocityY == b.velocityY && a.sourceId == b.sourceId;
@@ -25,8 +24,7 @@ Boolean operator==(const EnvironmentObstacleData::LiveObstacle& a,
   return same;
 }
 
-Boolean operator==(const EnvironmentObstacleData::LiveScene& a,
-    const EnvironmentObstacleData::LiveScene& b) {
+Boolean operator==(const LiveScene& a, const LiveScene& b) {
   Boolean same = a.present == b.present;
   if (same && a.present) {
     same = a.version == b.version && a.obstacleCount == b.obstacleCount &&

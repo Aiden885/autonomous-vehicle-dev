@@ -10,6 +10,7 @@ extern "C" {
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <limits>
 
 namespace apa::control {
@@ -22,24 +23,20 @@ Boolean nativeReal(Real value) {
 
 /** @brief Project the vehicle onto the bounded active segment in rear-axle coordinates. */
 ApaMocoPathProjection_t projectSegment(const ApaControl::Input& input, Integer first,
-    Integer nearest, Integer last, const ApaMocoPathPointTransferV2Param_t& param) {
+    Integer last, const NativeState& history, const ApaMocoPathPointTransferV2Param_t& param) {
   std::array<::Real, 100> x{}, y{}, yaw{};
   const auto& path = input.path;
   const auto& feedback = input.feedback;
-  const Integer anchor = std::max(first, nearest - 1);
-  ::Real prefix = 0.0f;
   for (Integer i = first; i <= last; ++i) {
     const Integer j = i - first;
     x[j] = static_cast<::Real>(path.pointX[i] - feedback.vehicleX);
     y[j] = static_cast<::Real>(path.pointY[i] - feedback.vehicleY);
     yaw[j] = static_cast<::Real>(path.pointYaw[i]);
-    if (j > 0 && i <= anchor) {
-      prefix += std::hypot(x[j] - x[j - 1], y[j] - y[j - 1]);
-    }
   }
   ApaMocoPathProjection_t projection{};
   apaMocoProjectPath(x.data(), y.data(), yaw.data(), last - first + 1, 0.0f, 0.0f,
-      static_cast<::Real>(feedback.vehicleYaw), anchor - first, prefix,
+      static_cast<::Real>(feedback.vehicleYaw), history.projectionIndex,
+      static_cast<::Real>(history.projectionProgress),
       param.SearchBackSteps, param.SearchAheadSteps, param.MaxProgressAdvance,
       param.MaxReferenceDistance, param.MaxHeadingError, &projection);
   return projection;
@@ -79,7 +76,9 @@ ApaMocoParkingControlParam_t calibration(const Telemetry& measured, Real speedLi
 } // namespace
 
 Boolean validTelemetry(const VehicleFeedbackData& feedback, const Telemetry& measured) {
-  return measured.vehicleProfileId == APA_VEHICLE_PROFILE_ID && nativeReal(feedback.speed) &&
+  return measured.vehicleProfileId != nullptr &&
+      std::strcmp(measured.vehicleProfileId, APA_VEHICLE_PROFILE_ID) == 0 &&
+      nativeReal(feedback.speed) &&
       nativeReal(measured.motionSpeed) && measured.motionSpeed >= 0.0 &&
       measured.motionSpeed + 1.e-6 >= std::abs(feedback.speed) &&
       nativeReal(measured.longitudinalAcceleration) &&
@@ -95,7 +94,7 @@ std::array<Real, 5> sampleValues(const Telemetry& measured) {
 }
 
 LongitudinalProposal proposeLongitudinal(const ApaControl::Input& input, const Telemetry& measured,
-    const NativeState& history, Integer first, Integer nearest, Integer last,
+    const NativeState& history, Integer first, Integer last,
     Real speedLimit, Real speedReference) {
   LongitudinalProposal result{};
   result.state = history;
@@ -104,7 +103,7 @@ LongitudinalProposal proposeLongitudinal(const ApaControl::Input& input, const T
       input.path.pathType >= 1 && input.path.pathType <= 5;
   if (valid) {
     auto param = calibration(measured, speedLimit, speedReference);
-    const auto projection = projectSegment(input, first, nearest, last, param.Path);
+    const auto projection = projectSegment(input, first, last, history, param.Path);
     const ::Real speed = static_cast<::Real>(input.feedback.speed);
     const ::Real acceleration = static_cast<::Real>(measured.longitudinalAcceleration);
     const Integer gear = input.feedback.gear;
@@ -168,6 +167,11 @@ LongitudinalProposal proposeLongitudinal(const ApaControl::Input& input, const T
           std::isfinite(output.Throttle) && std::isfinite(output.Brake);
       result.remaining = projection.Remaining;
       result.progress = projection.Progress;
+      result.curvature = input.path.curvature[first + projection.Index];
+      result.longitudinalError = projection.X * std::cos(input.feedback.vehicleYaw) +
+          projection.Y * std::sin(input.feedback.vehicleYaw);
+      result.lateralError = projection.CrossTrackError;
+      result.headingError = projection.HeadingError;
       result.speed = std::abs(command.TargetSpeed);
       result.acceleration = command.TargetAcceleration;
       result.throttle = output.Throttle;
@@ -184,6 +188,8 @@ LongitudinalProposal proposeLongitudinal(const ApaControl::Input& input, const T
       result.state.overspeed = output.Overspeed;
       result.state.launchHold = actuator.LaunchHold;
       result.state.holdPending = false;
+      result.state.projectionIndex = projection.Index;
+      result.state.projectionProgress = projection.Progress;
     }
   }
   return result;

@@ -4,6 +4,8 @@
 #include "ApaSystemSupport.hpp"
 #include "EvaluateCandidates.hpp"
 
+#include <cmath>
+
 namespace apa::runtime {
 
 ApaRuntimeHost::~ApaRuntimeHost() {
@@ -20,6 +22,10 @@ void ApaRuntimeHost::resetState() {
   validator_.reset();
   publisher_.reset();
   system_.resetState();
+  auto& sub = system_.getSub();
+  sub.apaDecision.resetState();
+  sub.apaPlanning.resetState();
+  sub.apaControl.resetState();
   state_ = State{};
 }
 
@@ -103,6 +109,21 @@ void ApaRuntimeHost::advanceWorkerPlan(const ApaPlanning::Input& planIn,
 }
 
 void ApaRuntimeHost::run(const Input& input, Output& output) {
+  if (!input.parkingEnabled && input.feedback.valid) {
+    resetState();
+    output = Output{};
+    const auto& feedback = input.feedback;
+    const Boolean stopped = feedback.standstill && std::abs(feedback.speed) <= 0.02 &&
+        (!feedback.native.present || feedback.native.motionSpeed <= 0.02);
+    const auto gear = feedback.gear;
+    output.actuatorCmd.gearCommand = gear >= 0 && (gear <= 2 || (gear == 3 && stopped)) ? gear : 0;
+    output.actuatorCmd.brakePedal = 1.0;
+    output.actuatorCmd.handbrake = gear == 3 && stopped;
+    output.actuatorCmd.actuatorValid = true;
+    output.report.actuator = output.actuatorCmd;
+    return;
+  }
+
   const auto valOut = validator_.validate(
       input.feedback, input.task, input.environment, true);
 

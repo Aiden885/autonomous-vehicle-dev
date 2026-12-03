@@ -1,5 +1,5 @@
-if(NOT TARGET apa::ApaSystem OR NOT TARGET apa1112_runtime_core)
-  message(FATAL_ERROR "Register the 1112 adapter after ApaSystem with APA_BUILD_NATIVE_BRIDGE=ON")
+if(NOT TARGET apa::ApaRuntime OR NOT TARGET apa1112_runtime_core)
+  message(FATAL_ERROR "Register the 1112 adapter after ApaRuntime with APA_BUILD_NATIVE_BRIDGE=ON")
 endif()
 
 # The optional experiment loads more than one native DSO. A private copy of the
@@ -33,9 +33,11 @@ add_library(apa1112_input_adapter SHARED inputAdapter.cpp)
 add_library(apa::Apa1112InputAdapter ALIAS apa1112_input_adapter)
 target_include_directories(apa1112_input_adapter PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(apa1112_input_adapter
-  PRIVATE apa1112_runtime_core apa1112_adapter_proto
-  INTERFACE apa::ApaSystem apa1112_adapter_proto)
+  PUBLIC apa1112_adapter_proto
+  PRIVATE apa1112_runtime_core
+  INTERFACE apa::ApaRuntime)
 target_include_directories(apa1112_input_adapter PRIVATE
+  "$<TARGET_PROPERTY:ApaRuntime,INTERFACE_INCLUDE_DIRECTORIES>"
   "$<TARGET_PROPERTY:ApaSystem,INTERFACE_INCLUDE_DIRECTORIES>")
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 10)
   target_compile_options(apa1112_input_adapter PUBLIC -fconcepts)

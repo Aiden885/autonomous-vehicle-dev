@@ -54,9 +54,12 @@ InputValidator::Output InputValidator::validate(const VehicleFeedbackData& feedb
   const Boolean isSlotKindValid = (slotKind >= 1 && slotKind <= 4);
   const Boolean isSlotSizeValid = std::isfinite(slotLen) && std::isfinite(slotWid) &&
       slotLen >= param_.minSlotLength && slotWid >= param_.minSlotWidth;
+  const Boolean isRadiusValid = std::isfinite(task.minTurningRadius) &&
+      task.minTurningRadius >= 0.0 && task.minTurningRadius <= 1000.0;
   const Boolean isTargetValid = staticSweep::validPose(
       {task.targetX, task.targetY, task.targetYaw}) && input_detail::validSlotGeometry(task);
-  const Boolean isTaskGeometryValid = isActionValid && isSlotKindValid && isSlotSizeValid && isTargetValid;
+  const Boolean isTaskGeometryValid = isActionValid && isSlotKindValid && isSlotSizeValid &&
+      isRadiusValid && isTargetValid;
 
   const Boolean isEnvBounded = staticSweep::validScene(environment) &&
       input_detail::validLiveScene(environment.liveScene) && input_detail::validVirtualLines(environment);

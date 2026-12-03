@@ -1,6 +1,6 @@
 # Typed 1112 input experiment
 
-Register `add_subdirectory(native1112/bridge/adapter)` after ApaSystem,
+Register `add_subdirectory(native1112/bridge/adapter)` after ApaRuntime,
 inside the existing `APA_BUILD_NATIVE_BRIDGE` guard. Build with the stock
 `APA_1112_SDK_ROOT` setting:
 
@@ -23,12 +23,15 @@ task/session, or rejected feedback clear it. Recovery stop dwell is copied
 separately and never substitutes for general dwell. The acceleration cap comes
 from the compiled 1112 default, not a runtime configuration override.
 
-This is an input projection for an active-task experiment, not a wire
-runtime or a parity claim. The caller owns session boundaries, stop handling
-on rejection, and dispatch. On false, the destination is cleared: do not
-reuse an older input or actuator command. Disabled and planning-only modes,
-latched safety stops, and nonempty stopper geometry are rejected rather than
-mapped to a different meaning. Nonmatching planner knobs (e.g. turning radius,
+Pass the adapted value directly to `ApaRuntimeHost::run`. A valid disabled
+frame does not need an active parking request. It clears the work in progress
+and holds the brakes without latching a fault. A subsequent valid enabled
+frame begins a new planning cycle, even with the same task ID.
+This is not a wire runtime. The caller owns session boundaries and stop handling
+on rejection. On false, the destination is cleared: do not reuse an older
+input or actuator command. Planning-only mode, safety faults other than
+normal cancellation, and nonempty active stopper geometry remain unsupported.
+Nonmatching planner knobs (e.g. turning radius,
 tolerances, and shortcut policy) have no destination ports.
 
 The experiment's generated-message library is shared by the adapter and

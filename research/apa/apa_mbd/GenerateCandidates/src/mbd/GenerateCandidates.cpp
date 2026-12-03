@@ -15,78 +15,98 @@ namespace apa {
  */
 void GenerateCandidates::run(const Input& input, Output& output) {
   /** @brief 判定当前请求的泊入与泊出动作分支使能信号 */
-  const Boolean isParkOutAction = input.parkingAction == 2;
-  const Boolean parkOut = input.enabled && isParkOutAction;
-  const Boolean isParkInAction = input.parkingAction == 1;
-  const Boolean parkIn = input.enabled && isParkInAction;
+  const Boolean isParkOutAction0 = input.parkingAction == 2;
+  const Boolean parkOut0 = input.enabled && isParkOutAction0;
+  const Boolean isParkInAction0 = input.parkingAction == 1;
+  const Boolean parkIn0 = input.enabled && isParkInAction0;
 
   /** @brief 调度泊出候选轨迹生成子模块 */
-  ParkingExitTraits::Input parkingExit_in{};
+  ParkingExitTraits::Input parkingExit_in;
   parkingExit_in.request = input.request;
   parkingExit_in.task = input.task;
   parkingExit_in.environment = input.environment;
-  parkingExit_in.enabled = parkOut;
-  ParkingExitTraits::Output parkingExit_out{};
+  parkingExit_in.enabled = parkOut0;
+  ParkingExitTraits::Output parkingExit_out;
   sub_.parkingExit.run(parkingExit_in, parkingExit_out);
 
   /** @brief 非泊出模式时调度几何路径生成子模块，非法动作传入 0 号车位类以触发拦截 */
-  GenerateGeometryTraits::Input geometryGen_in{};
+  const Boolean notParkOut0 = !parkOut0;
+  const Boolean geometryEnabled0 = input.enabled && notParkOut0;
+  Integer geometrySlotKind0;
+  if (parkIn0) {
+    geometrySlotKind0 = input.slotKind;
+  } else {
+    geometrySlotKind0 = 0;
+  }
+  GenerateGeometryTraits::Input geometryGen_in;
   geometryGen_in.request = input.request;
   geometryGen_in.task = input.task;
   geometryGen_in.environment = input.environment;
-  const Boolean notParkOut = !parkOut;
-  const Boolean geometryEnabled = input.enabled && notParkOut;
-  geometryGen_in.enabled = geometryEnabled;
-  Integer geometrySlotKind;
-  if (parkIn) {
-    geometrySlotKind = input.slotKind;
-  } else {
-    geometrySlotKind = 0;
-  }
-  geometryGen_in.slotKind = geometrySlotKind;
-  GenerateGeometryTraits::Output geometryGen_out{};
+  geometryGen_in.enabled = geometryEnabled0;
+  geometryGen_in.slotKind = geometrySlotKind0;
+  GenerateGeometryTraits::Output geometryGen_out;
   sub_.geometryGen.run(geometryGen_in, geometryGen_out);
 
-  /** @brief 泊入几何无解、车位有效且在线安全后端可用（gateFault 不为 64）时回退路线搜索 */
-  const Boolean geometryNotSolved = !geometryGen_out.generationSuccess;
-  const Boolean slotIsValid = !geometryGen_out.invalidSlot;
-  const Boolean safetyBackendReady = geometryGen_out.gateFault != 64;
-  const Boolean needSearchAfterGeometry = parkIn && geometryNotSolved;
-  const Boolean searchSlotAllowed = needSearchAfterGeometry && slotIsValid;
-  const Boolean searchEnabled = searchSlotAllowed && safetyBackendReady;
-  SearchParkingRouteTraits::Input routeSearch_in{};
+  /** @brief 泊入几何无解或启用混合融合、车位有效且在线安全后端可用（gateFault 不为 64）时调度路线搜索 */
+  const Boolean geometrySuccess0 = geometryGen_out.generationSuccess;
+  const Boolean geometryNotSolved0 = !geometrySuccess0;
+  const Boolean hybridFusionEnabled0 = input.task.needHybridFusion;
+  const Boolean searchRequested0 = geometryNotSolved0 || hybridFusionEnabled0;
+  const Boolean invalidSlot0 = geometryGen_out.invalidSlot;
+  const Boolean slotIsValid0 = !invalidSlot0;
+  const Integer gateFault0 = geometryGen_out.gateFault;
+  const Boolean safetyBackendReady0 = gateFault0 != 64;
+  const Boolean needSearchAfterGeometry0 = parkIn0 && searchRequested0;
+  const Boolean searchSlotAllowed0 = needSearchAfterGeometry0 && slotIsValid0;
+  const Boolean searchEnabled0 = searchSlotAllowed0 && safetyBackendReady0;
+  SearchParkingRouteTraits::Input routeSearch_in;
   routeSearch_in.request = input.request;
   routeSearch_in.task = input.task;
   routeSearch_in.environment = input.environment;
   routeSearch_in.geometryResult = geometryGen_out.result;
-  routeSearch_in.enabled = searchEnabled;
-  SearchParkingRouteTraits::Output routeSearch_out{};
+  routeSearch_in.enabled = searchEnabled0;
+  SearchParkingRouteTraits::Output routeSearch_out;
   sub_.routeSearch.run(routeSearch_in, routeSearch_out);
 
-  /** @brief 显式合流泊出、搜索与几何分支的原生结果及候选轨迹至输出端口 */
-  Integer candidateError;
-  if (parkOut) {
+  /** @brief 标量级联二进制合流错误码并各自独立合流原生结果与候选轨迹端口 */
+  Integer candidateError0;
+  if (searchEnabled0) {
+    candidateError0 = routeSearch_out.errorCode;
+  } else {
+    candidateError0 = geometryGen_out.errorCode;
+  }
+  Integer candidateError1;
+  if (parkOut0) {
+    candidateError1 = parkingExit_out.errorCode;
+  } else {
+    candidateError1 = candidateError0;
+  }
+  const Boolean candidatesEnabled0 = input.enabled;
+  Integer generationError0;
+  if (candidatesEnabled0) {
+    generationError0 = candidateError1;
+  } else {
+    generationError0 = 0;
+  }
+  if (parkOut0) {
     output.result = parkingExit_out.result;
+  } else {
+    if (searchEnabled0) {
+      output.result = routeSearch_out.result;
+    } else {
+      output.result = geometryGen_out.result;
+    }
+  }
+  if (parkOut0) {
     output.candidatePath = parkingExit_out.candidatePath;
-    candidateError = parkingExit_out.errorCode;
-  } else if (searchEnabled) {
-    output.result = routeSearch_out.result;
-    output.candidatePath = routeSearch_out.candidatePath;
-    candidateError = routeSearch_out.errorCode;
   } else {
-    output.result = geometryGen_out.result;
-    output.candidatePath = geometryGen_out.geometricPath;
-    candidateError = geometryGen_out.errorCode;
+    if (searchEnabled0) {
+      output.candidatePath = routeSearch_out.candidatePath;
+    } else {
+      output.candidatePath = geometryGen_out.geometricPath;
+    }
   }
-  /** @brief 使能关闭时输出零错误码，否则透传所选分支错误码 */
-  const Boolean candidatesEnabled = input.enabled;
-  Integer generationError;
-  if (candidatesEnabled) {
-    generationError = candidateError;
-  } else {
-    generationError = 0;
-  }
-  output.errorCode = generationError;
+  output.errorCode = generationError0;
 }
 
 } // namespace apa

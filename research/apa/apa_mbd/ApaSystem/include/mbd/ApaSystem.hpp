@@ -298,6 +298,8 @@ class ApaSystem : public FuncModule<ApaSystemTraits> {
                   .direction = 0,
                   .overspeed = false,
                   .launchHold = false,
+                  .projectionIndex = 0,
+                  .projectionProgress = 0.0,
                 },
             }),
         }, std::move(param), std::move(state)} {}

@@ -40,6 +40,7 @@ Boolean sameControlFrame(const ApaControlTraits::Input& a, const ApaControlInput
       x.native == y.native &&
       a.decisionContext.allowTracking == b.decisionContext.allowTracking &&
       a.decisionContext.requestRecovery == b.decisionContext.requestRecovery &&
+      a.decisionContext.pathVersion == b.decisionContext.pathVersion &&
       p.planOk == q.planOk && p.candidateRejected == q.candidateRejected &&
       p.pointCount == q.pointCount && p.pointX == q.pointX && p.pointY == q.pointY &&
       p.pointYaw == q.pointYaw && p.curvature == q.curvature &&
@@ -178,6 +179,11 @@ void runControlFrame(const typename Traits::Input& input, const typename Traits:
     copyControlOutput(output, state.cachedOutput);
   } else {
     Boolean motionCommitted = false;
+    if (validFeedback && fresh &&
+        input.decisionContext.pathVersion != state.cachedInput.decisionContext.pathVersion) {
+      native.projectionIndex = 0;
+      native.projectionProgress = 0.0;
+    }
     output = ApaControlTraits::Output{};
     const Boolean motionStopped = !native.selected ||
         (cycleMatches && measured->motionSpeed <= 0.02);
@@ -245,7 +251,7 @@ void runControlFrame(const typename Traits::Input& input, const typename Traits:
         const Boolean nearGoal = segmentEnd == count - 1 &&
             distanceTo(path, count - 1, fb) <= 0.15;
         Real targetSpeed = std::min(limit, path.targetSpeed[nearest]);
-        const ApaMbdSteeringInput steering{
+        ApaMbdSteeringInput steering{
             .ReferenceCurvature = path.curvature[target],
             .LongitudinalError = dx * std::cos(fb.vehicleYaw) + dy * std::sin(fb.vehicleYaw),
             .LateralError = localY,
@@ -256,22 +262,30 @@ void runControlFrame(const typename Traits::Input& input, const typename Traits:
             .SteeringLimit = param.maxAllowedSteer,
             .PreviousSteer = state.lastSteerOutput,
             .Reverse = gear == 2};
-        Real limitedSteer = 0.0;
-        const Boolean steerValid = (!native.selected || std::isfinite(configuredLimit)) &&
-            apaMbdProposeSteering(&steering, &limitedSteer);
         if (nearGoal || waitingAtCusp) targetSpeed = 0.0;
         const Boolean mayDrive = gear == fb.gear && targetSpeed > 0.0 &&
             (stationary || (gear == 1 ? fb.speed >= 0.0 : fb.speed <= 0.0));
-        const Boolean proposeNative = native.selected && mayDrive && steerValid;
+        const Boolean proposeNative = native.selected && mayDrive;
         LongitudinalProposal proposal{};
         if (proposeNative) {
           proposal = proposeLongitudinal(input, *measured, native, segmentStart,
-              nearest, cusp, limit, targetSpeed);
+              cusp, limit, targetSpeed);
           native.overspeed = native.overspeed || proposal.state.overspeed;
           targetSpeed = proposal.speed;
+          if (proposal.valid) {
+            // The preview point is not a tracking error on a curved, sparse path.
+            steering.ReferenceCurvature = proposal.curvature;
+            steering.LongitudinalError = proposal.longitudinalError;
+            steering.LateralError = proposal.lateralError;
+            steering.HeadingError = proposal.headingError;
+            steering.ReferenceSpeedMagnitude = proposal.speed;
+          }
         } else if (native.selected) {
           targetSpeed = 0.0;
         }
+        Real limitedSteer = 0.0;
+        const Boolean steerValid = (!native.selected || std::isfinite(configuredLimit)) &&
+            apaMbdProposeSteering(&steering, &limitedSteer);
         Integer blocked = 0;
         if (native.overspeed) {
           blocked = 304;
@@ -290,8 +304,8 @@ void runControlFrame(const typename Traits::Input& input, const typename Traits:
           output.controlCmd.targetSteer = limitedSteer;
           output.controlCmd.targetSpeed = targetSpeed;
           output.controlCmd.targetGear = gear;
-          output.controlCmd.headingError = angle;
-          output.controlCmd.lateralError = -localY; // Keep the existing diagnostic sign.
+          output.controlCmd.headingError = steering.HeadingError;
+          output.controlCmd.lateralError = -steering.LateralError; // Keep the diagnostic sign.
           output.actuatorCmd.targetSteerWheelAngle = limitedSteer * 15.0;
           if (canShiftAtCusp) {
             output.actuatorCmd.gearCommand = path.gear[cusp];
@@ -300,6 +314,8 @@ void runControlFrame(const typename Traits::Input& input, const typename Traits:
               // Leave this cycle braked. The following frame can start the new segment.
               state.segmentStartIndex = cusp;
               state.currentTargetIndex = cusp;
+              native.projectionIndex = 0;
+              native.projectionProgress = 0.0;
             }
           } else if (gear != fb.gear && holdConfirmed && !nearGoal && !waitingAtCusp) {
             // Request the shift while stationary; wait for measured gear before traction.

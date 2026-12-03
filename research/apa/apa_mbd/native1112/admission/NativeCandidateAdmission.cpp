@@ -217,7 +217,8 @@ CandidateAdmission evaluateWorld(const ParkingPathData& path,
 
 NativeParkingResult runCandidateStage(const NativeParkingRequest& request,
     const ParkingTaskData& task, const EnvironmentObstacleData& environment,
-    NativeParkingStage stage, const NativeParkingPrelude& resolved) {
+    NativeParkingStage stage, const NativeParkingPrelude& resolved,
+    const NativeParkingResult* geometryIncumbent) {
   NativeParkingResult result{};
   const auto fingerprint = requestFingerprint(request);
   if (request.parkingAction != task.parkingAction || request.slotKind != task.targetSlotKind ||
@@ -268,9 +269,24 @@ NativeParkingResult runCandidateStage(const NativeParkingRequest& request,
       static_cast<float>(resolved.startY), static_cast<float>(resolved.startYaw),
       static_cast<float>(resolved.targetYaw), static_cast<float>(resolved.entranceX),
       static_cast<float>(resolved.entranceY), static_cast<float>(resolved.minRadius)};
+  Apa1112Candidate incumbent{};
+  const Boolean hasIncumbent = stage == NativeParkingStage::Search && geometryIncumbent != nullptr &&
+      geometryIncumbent->path.count >= 2 && geometryIncumbent->path.count <= Apa1112MaxPath;
+  if (hasIncumbent) {
+    incumbent.Count = geometryIncumbent->path.count;
+    for (Integer i = 0; i < incumbent.Count; ++i) {
+      incumbent.X[i] = static_cast<float>(geometryIncumbent->path.x[i]);
+      incumbent.Y[i] = static_cast<float>(geometryIncumbent->path.y[i]);
+      incumbent.Yaw[i] = static_cast<float>(geometryIncumbent->path.yaw[i]);
+      incumbent.Odo[i] = static_cast<float>(geometryIncumbent->path.odo[i]);
+    }
+  }
   static std::mutex nativeMutex;
   const std::lock_guard<std::mutex> lock(nativeMutex);
-  apaMbd1112PlanStage(&native, nativeStage, &nativeResolved, mbdCheckNativeCandidate, &gate, &raw);
+  apaMbd1112PlanStage(&native, nativeStage, &nativeResolved,
+      hasIncumbent ? &incumbent : nullptr,
+      hasIncumbent ? geometryIncumbent->plannerCase : 0,
+      mbdCheckNativeCandidate, &gate, &raw);
   result.path.count = raw.Path.Count;
   for (Integer i = 0; i < result.path.count; ++i) {
     result.path.x[i] = raw.Path.X[i];

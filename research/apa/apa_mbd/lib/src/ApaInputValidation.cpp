@@ -24,7 +24,7 @@ Boolean validSlotGeometry(const ParkingTaskData& task) {
   return valid;
 }
 
-Boolean validLiveObstacle(const EnvironmentObstacleData::LiveObstacle& obstacle) {
+Boolean validLiveObstacle(const LiveObstacle& obstacle) {
   const Integer count = obstacle.vertexCount;
   Boolean valid = count >= 3 && count <= static_cast<Integer>(obstacle.vertexX.size()) &&
       std::abs(obstacle.velocityX) <= 100.0 && std::abs(obstacle.velocityY) <= 100.0;
@@ -46,7 +46,7 @@ Boolean validLiveObstacle(const EnvironmentObstacleData::LiveObstacle& obstacle)
   return valid;
 }
 
-Boolean validLiveScene(const EnvironmentObstacleData::LiveScene& scene) {
+Boolean validLiveScene(const LiveScene& scene) {
   Boolean valid = true;
   if (scene.present) {
     valid = scene.version > 0 && scene.obstacleCount >= 0 &&
@@ -59,7 +59,7 @@ Boolean validLiveScene(const EnvironmentObstacleData::LiveScene& scene) {
 }
 
 Boolean validNativeFrame(const VehicleFeedbackData& feedback,
-    const EnvironmentObstacleData::LiveScene& scene) {
+    const LiveScene& scene) {
   const auto& native = feedback.native;
   const Real cycles = native.cycleTime >= 1.e-6 ? 0.02 / native.cycleTime : 0.0;
   const auto terminator = std::find(native.vehicleProfileId.begin(), native.vehicleProfileId.end(), '\0');

@@ -16,12 +16,12 @@ namespace apa {
 void ApaControl::run(const Input& input, Output& output) {
   const auto& measured = input.feedback.native;
   if (measured.present) {
-    const auto profileCapacity = std::size(measured.vehicleProfileId);
-    std::size_t profileLength = 0;
+    const Integer profileCapacity = 65;
+    Integer profileLength = 0;
     while (profileLength < profileCapacity && measured.vehicleProfileId[profileLength] != '\0') {
       ++profileLength;
     }
-    const auto yaw = input.feedback.vehicleYaw;
+    const Real yaw = input.feedback.vehicleYaw;
     const Boolean physicalFrameMatches = input.resetTaskState ||
         measured.frameId > state_.lastTypedNativeFrameId ||
         (measured.frameId == state_.lastTypedNativeFrameId &&
@@ -32,7 +32,7 @@ void ApaControl::run(const Input& input, Output& output) {
         std::hypot(measured.roadGravityX, measured.roadGravityY) <= 9.80665 &&
         measured.cycleTime <= 0.02 + 1.e-9;
     const control::NativeLongitudinalFeedback native{
-        sampleMatches ? std::string_view(&measured.vehicleProfileId[0], profileLength) : std::string_view{},
+        sampleMatches ? &measured.vehicleProfileId[0] : "",
         measured.motionSpeed, measured.longitudinalAcceleration,
         measured.roadGravityX * std::cos(yaw) + measured.roadGravityY * std::sin(yaw),
         measured.cycleTime, measured.maxAbsAcceleration};

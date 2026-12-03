@@ -16,7 +16,7 @@ constexpr Integer rejected = 65;
 static_assert(rejected == Apa1112RecoveryRejected);
 
 /** @brief Copy live obstacle views without rescanning or changing their source identities. */
-Boolean obstacleViews(const EnvironmentObstacleData::LiveScene& scene,
+Boolean obstacleViews(const LiveScene& scene,
     std::array<Apa1112RecoveryObstacle, 64>& obstacles) {
   Boolean valid = scene.obstacleCount >= 0 &&
       scene.obstacleCount <= static_cast<Integer>(obstacles.size());

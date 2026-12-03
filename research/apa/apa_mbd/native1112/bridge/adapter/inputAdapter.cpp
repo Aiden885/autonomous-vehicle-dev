@@ -26,7 +26,8 @@ bool fits(int count, const Arrays&... arrays) {
 }
 
 /** @brief Checks typed capacities, including NUL storage for the original IDs. */
-bool validateCapacity(const ApaInput& source, const ApaSystem::Input& output, std::string& error) {
+bool validateCapacity(const ApaInput& source, const runtime::ApaRuntimeHost::Input& output,
+    std::string& error) {
   const auto& env = output.environment;
   const auto& live = env.liveScene;
   const auto& profile = output.feedback.native.vehicleProfileId;
@@ -59,29 +60,33 @@ bool validateSource(const ApaInput& source, const MeasuredFeedback& measured,
     const ApaMocoParkingControlParam_t& defaults, std::string& error) {
   bool valid = false;
   if (!source.has_input_validation() || !source.input_validation().feedback_valid() ||
-      !source.input_validation().request_valid() || !source.input_validation().error().empty()) {
+      (source.parking_enabled() && !source.input_validation().request_valid()) ||
+      !source.input_validation().error().empty()) {
     error = "missing_or_rejected_input_validation";
-  } else if (!source.parking_enabled() || source.planning_only()) {
+  } else if (source.planning_only()) {
     error = "unsupported_control_mode";
   } else if (measured.FrameId == 0 || measured.FrameId != source.carla_frame_id() ||
       !std::isfinite(measured.YawRate) || !std::isfinite(measured.SteerAngle) ||
       std::abs(measured.SteerAngle) > APA_VEHICLE_MAX_STEER_RAD + 1.e-6) {
     error = "missing_or_invalid_same_frame_measurement";
-  } else if (pangu::modules::ValidateApaFeedback(source, &error) &&
-             pangu::modules::ValidateApaRequest(source, &error)) {
+  } else if (pangu::modules::ValidateApaFeedback(source, &error)) {
     const auto& stop = source.recovery().stop();
     const double standstillSpeed = defaults.Chart.StandstillSpeed;
-    if (source.safety_state().state() != "none") {
+    const bool disabled = !source.parking_enabled();
+    const auto& safety = source.safety_state();
+    const bool normalCancel = disabled && safety.reason() == "cancelled" &&
+        (safety.state() == "braking" || safety.state() == "stopped");
+    if (safety.state() != "none" && !normalCancel) {
       error = "bridge_safety_stop";
-    } else if (source.slot_track_stopper_num() != 0 || source.stopper_point_num() != 0) {
+    } else if (!disabled && (source.slot_track_stopper_num() != 0 || source.stopper_point_num() != 0)) {
       error = "unsupported_stopper_geometry";
     } else if (std::hypot(source.road_gravity_x(), source.road_gravity_y()) > 9.80665 ||
         (stop.state() == "stopped" &&
-         (source.vehicle_motion_speed() > standstillSpeed ||
+         !disabled && (source.vehicle_motion_speed() > standstillSpeed ||
           std::abs(source.vehicle_speed()) > standstillSpeed))) {
       error = "inconsistent_motion_feedback";
     } else {
-      valid = true;
+      valid = disabled || pangu::modules::ValidateApaRequest(source, &error);
     }
   }
   return valid;
@@ -137,6 +142,8 @@ void copyTask(const ApaInput& source, ParkingTaskData& task) {
   task.slotPoint4X = source.slot_point4_x();
   task.slotPoint4Y = source.slot_point4_y();
   task.slotEntranceEdge = source.slot_entry();
+  task.minTurningRadius = source.r_min();
+  task.needHybridFusion = source.need_hybrid_algorithm_fusion();
   task.slotWidth = std::hypot(task.slotPoint2X - task.slotPoint1X, task.slotPoint2Y - task.slotPoint1Y);
   task.slotLength = std::hypot(task.slotPoint3X - task.slotPoint2X, task.slotPoint3Y - task.slotPoint2Y);
   task.taskValid = true;
@@ -210,7 +217,7 @@ void StandstillHistory::observe(const ApaInput& source, Real speedLimit,
 }
 
 bool adaptInput(const ApaInput& source, const MeasuredFeedback& measured,
-    StandstillHistory& history, ApaSystem::Input& output, std::string& error) {
+    StandstillHistory& history, runtime::ApaRuntimeHost::Input& output, std::string& error) {
   output = {};
   error.clear();
   ApaMocoParkingControlParam_t defaults{};
@@ -219,12 +226,17 @@ bool adaptInput(const ApaInput& source, const MeasuredFeedback& measured,
       -defaults.Longi.AccelerationLowerLimit);
   const bool validLimit = std::isfinite(limit) && limit > 0.0;
   const bool valid = validLimit && validateSource(source, measured, defaults, error) &&
-      validateCapacity(source, output, error);
+      (!source.parking_enabled() || validateCapacity(source, output, error));
   if (valid) {
     copyFeedback(source, measured, limit, output.feedback);
     history.observe(source, defaults.Chart.StandstillSpeed, output.feedback);
-    copyTask(source, output.task);
-    copyEnvironment(source, output.environment);
+    output.parkingEnabled = source.parking_enabled();
+    if (output.parkingEnabled) {
+      copyTask(source, output.task);
+      copyEnvironment(source, output.environment);
+    } else {
+      history = {};
+    }
   } else {
     history = {};
     if (!validLimit) {

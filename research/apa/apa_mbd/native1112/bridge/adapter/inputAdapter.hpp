@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ApaSystem.hpp"
+#include "ApaRuntimeHost.hpp"
 
 #include <limits>
 #include <string>
@@ -19,7 +19,7 @@ struct MeasuredFeedback {
 /** @brief Per-consumer history of physically stopped simulation frames. */
 class StandstillHistory {
   friend bool adaptInput(const pangu::modules::ApaInput&, const MeasuredFeedback&,
-      StandstillHistory&, ApaSystem::Input&, std::string&);
+      StandstillHistory&, runtime::ApaRuntimeHost::Input&, std::string&);
 
   void observe(const pangu::modules::ApaInput& source, Real speedLimit,
       VehicleFeedbackData& feedback);
@@ -38,12 +38,12 @@ class StandstillHistory {
  * @en_name adaptInput
  * @cn_name 原版输入转换
  * @type module
- * @param source Assembled active-task input from the stock input contract.
+ * @param source Assembled input from the stock input contract.
  * @param measured Extra measurements for the same CARLA frame.
  * @param history Keep one per stream across calls; cleared on rejection.
  * @param output Fully converted input on success; cleared and invalid on failure.
  * @param error Empty on success; reason on failure.
- * @retval true Valid, representable active-task snapshot.
+ * @retval true Valid tracking or disabled snapshot.
  * @retval false Missing, invalid or unsupported input.
  * @granularity composite
  * @tag_level1 apa
@@ -53,6 +53,6 @@ class StandstillHistory {
  */
 [[nodiscard, gnu::visibility("default")]] bool adaptInput(const pangu::modules::ApaInput& source,
     const MeasuredFeedback& measured, StandstillHistory& history,
-    ApaSystem::Input& output, std::string& error);
+    runtime::ApaRuntimeHost::Input& output, std::string& error);
 
 } // namespace apa::bridge1112

@@ -59,7 +59,27 @@ struct ParkingTaskData {
   Real slotPoint4X = 0.0;                 ///< 车位角点4 X (m)
   Real slotPoint4Y = 0.0;                 ///< 车位角点4 Y (m)
   Integer slotEntranceEdge = 0;           ///< 车位入口边标识
+  Real minTurningRadius = 0.0;            ///< 请求最小转弯半径，<=0 时回退默认标称半径 (m)
+  Boolean needHybridFusion = false;       ///< 几何有解时是否继续启用混合A*候选融合择优
   Boolean taskValid = false;              ///< 任务有效性
+};
+
+/** @brief 用于原生在线安全检查的同帧世界坐标 XY 障碍物轮廓 */
+struct LiveObstacle {
+  Integer vertexCount = 0;                ///< 按边界序排列的严格凸多边形顶点数 (3..8)
+  std::array<Real, 8> vertexX{};           ///< 顶点世界坐标 X (m)
+  std::array<Real, 8> vertexY{};           ///< 顶点世界坐标 Y (m)
+  Real velocityX = 0.0;                   ///< 世界坐标系 X 向速度 (m/s)
+  Real velocityY = 0.0;                   ///< 世界坐标系 Y 向速度 (m/s)
+  std::array<char, 97> sourceId{};         ///< 原始障碍物身份标识（以 NUL 结尾）
+};
+
+/** @brief 同帧动态障碍物实时场景快照 */
+struct LiveScene {
+  Boolean present = false;                ///< false 选择离线安全检查，true 表示启用实时场景（可含 0 个障碍物）
+  std::uint64_t version = 0;               ///< 同一控制会话内随新物理帧严格递增的版本号
+  Integer obstacleCount = 0;              ///< obstacles 数组中已占用的有效障碍物条目数 (0..64)
+  std::array<LiveObstacle, 64> obstacles{}; ///< 障碍物轮廓集合（不含自车）
 };
 
 /** @brief 感知环境障碍物与边界数据（定长一维数组存储） */
@@ -79,23 +99,7 @@ struct EnvironmentObstacleData {
   std::array<Real, 64> virtualLineEndX{};  ///< 虚拟边界终点 X (m)
   std::array<Real, 64> virtualLineEndY{};  ///< 虚拟边界终点 Y (m)
 
-  /** @brief 用于原生在线安全检查的同帧世界坐标 XY 障碍物轮廓 */
-  struct LiveObstacle {
-    Integer vertexCount = 0;              ///< 按边界序排列的严格凸多边形顶点数 (3..8)
-    std::array<Real, 8> vertexX{};         ///< 顶点世界坐标 X (m)
-    std::array<Real, 8> vertexY{};         ///< 顶点世界坐标 Y (m)
-    Real velocityX = 0.0;                 ///< 世界坐标系 X 向速度 (m/s)
-    Real velocityY = 0.0;                 ///< 世界坐标系 Y 向速度 (m/s)
-    std::array<char, 97> sourceId{};       ///< 原始障碍物身份标识（以 NUL 结尾）
-  };
-
-  /** @brief 同帧动态障碍物实时场景快照 */
-  struct LiveScene {
-    Boolean present = false;              ///< false 选择离线安全检查，true 表示启用实时场景（可含 0 个障碍物）
-    std::uint64_t version = 0;             ///< 同一控制会话内随新物理帧严格递增的版本号
-    Integer obstacleCount = 0;            ///< obstacles 数组中已占用的有效障碍物条目数 (0..64)
-    std::array<LiveObstacle, 64> obstacles{}; ///< 障碍物轮廓集合（不含自车）
-  } liveScene{};  ///< 该物理帧用于动态安全检查的世界坐标场景
+  LiveScene liveScene{};  ///< 该物理帧用于动态安全检查的世界坐标场景
 };
 
 /** @brief 规划轨迹与点列数据 */
@@ -228,17 +232,17 @@ struct ApaNativeLongitudinalState {
   Integer direction = 0;                  ///< 当前行驶方向符号 (1: 前进, -1: 倒车, 0: 未知)
   Boolean overspeed = false;              ///< 超速故障是否已锁存
   Boolean launchHold = false;             ///< 是否需要起步制动保持
+  Integer projectionIndex = 0;            ///< 上次接纳的投影在线段内的索引
+  Real projectionProgress = 0.0;         ///< 上次接纳的投影沿当前挡位段的距离 (m)
 };
 
 /** @brief 比较两个有界 1112 执行反馈快照是否一致 */
 Boolean operator==(const NativeExecutionFeedbackData& a, const NativeExecutionFeedbackData& b);
 
 /** @brief 比较实时障碍物的有效顶点与速度，用于同帧重放校验 */
-Boolean operator==(const EnvironmentObstacleData::LiveObstacle& a,
-    const EnvironmentObstacleData::LiveObstacle& b);
+Boolean operator==(const LiveObstacle& a, const LiveObstacle& b);
 
 /** @brief 比较实时动态场景有效载荷，忽略未占用条目及缺席场景 */
-Boolean operator==(const EnvironmentObstacleData::LiveScene& a,
-    const EnvironmentObstacleData::LiveScene& b);
+Boolean operator==(const LiveScene& a, const LiveScene& b);
 
 } // namespace apa

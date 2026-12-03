@@ -17,7 +17,8 @@ void SearchParkingRoute::run(const Input& input, Output& output) {
   output = {};
   if (input.enabled) {
     output.result = planning::runCandidateStage(input.request, input.task,
-        input.environment, planning::NativeParkingStage::Search, input.geometryResult.resolved);
+        input.environment, planning::NativeParkingStage::Search, input.geometryResult.resolved,
+        &input.geometryResult);
     output.result.geometryFault = input.geometryResult.geometryFault;
     output.result.collision = output.result.collision || input.geometryResult.collision;
     if (output.result.path.count == 0 && input.geometryResult.gateFault != 0 &&

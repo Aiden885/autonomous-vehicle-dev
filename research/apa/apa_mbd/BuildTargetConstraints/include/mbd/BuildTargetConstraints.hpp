@@ -3,6 +3,7 @@
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
 #include "ApaNativePlanningTypes.hpp"
+#include <cmath>
 
 namespace apa {
 

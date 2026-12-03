@@ -59,6 +59,47 @@ static void copyCandidate(Integer count, const Real *x, const Real *y, const Rea
   }
 }
 
+/** @brief Seed a verified MBD geometry path into 1112 candidate-pool competition. */
+static void seedIncumbentPath(const Apa1112Candidate *incumbent, int32_t incumbentCase,
+                              Integer slotKind, ApaParkingPathPlanningOutput_t *path) {
+  const size_t bytes = (size_t)incumbent->Count * sizeof(Real);
+  *path = (ApaParkingPathPlanningOutput_t){0};
+  path->PlanFlg = 1;
+  path->ErrorType = 0;
+  path->SelectedSlotKind = slotKind;
+  path->PlannerCase = incumbentCase;
+  path->PtCount = incumbent->Count;
+  memcpy(path->PthPtX, incumbent->X, bytes);
+  memcpy(path->PthPtY, incumbent->Y, bytes);
+  memcpy(path->PthPtTht, incumbent->Yaw, bytes);
+  memcpy(path->PthPtOdo, incumbent->Odo, bytes);
+  Real totalLength = 0.0f;
+  Integer segments = 1;
+  Integer lastSign = 0;
+  for (Integer i = 0; i + 1 < path->PtCount; ++i) {
+    const Real odo = path->PthPtOdo[i];
+    totalLength += fabsf(odo);
+    if (fabsf(odo) > 1.0e-6f) {
+      const Integer sign = odo > 0.0f ? 1 : -1;
+      if (lastSign != 0 && sign != lastSign) {
+        ++segments;
+      }
+      lastSign = sign;
+    }
+  }
+  path->PathLen = totalLength;
+  path->SegNum = segments;
+  path->StpN = segments;
+  path->StepCount = segments;
+}
+
+static Boolean sameCandidatePath(const Apa1112Candidate *a, const Apa1112Candidate *b) {
+  const size_t bytes = (size_t)a->Count * sizeof(Real);
+  return a->Count == b->Count && memcmp(a->X, b->X, bytes) == 0 &&
+         memcmp(a->Y, b->Y, bytes) == 0 && memcmp(a->Yaw, b->Yaw, bytes) == 0 &&
+         memcmp(a->Odo, b->Odo, bytes) == 0;
+}
+
 /** @brief Feed native search candidates to the MBD admission gate. */
 static Boolean checkExecution(Integer count, const Real *x, const Real *y, const Real *yaw,
                               const Real *odo, void *context) {
@@ -117,6 +158,8 @@ static void applyPrelude(const Apa1112PlanningPrelude *resolved, ApaParkingPathP
 void apaMbd1112PlanStage(const Apa1112PlanningRequest *request,
                     Apa1112PlanningStage stage,
                     const Apa1112PlanningPrelude *resolved,
+                    const Apa1112Candidate *incumbent,
+                    int32_t incumbentCase,
                     Apa1112CandidateCheck check,
                     void *context,
                     Apa1112PlanningResult *result) {
@@ -144,11 +187,16 @@ void apaMbd1112PlanStage(const Apa1112PlanningRequest *request,
     const Boolean parkOut = stage == Apa1112StageParkOut;
     // The native park-out branch invokes search directly; park-in tries geometry first.
     result->SearchAttempted = parkOut;
+    const Boolean hasIncumbent = stage == Apa1112StageSearch && incumbent != NULL &&
+        incumbent->Count >= 2 && incumbent->Count <= Apa1112MaxPath;
     if (stage == Apa1112StageSearch) {
       result->SearchAttempted = true;
       applyPrelude(resolved, &input.PlannerInput);
       param.PlannerParam.NeedHybridAlgFusion = 1;
       param.PlannerParam.Diagnostics = &search;
+      if (hasIncumbent) {
+        seedIncumbentPath(incumbent, incumbentCase, input.PlannerInput.TargetSlotKind, &native.Path);
+      }
       (void)apaParkingSelectCandidate(&input.PlannerInput, &param.PlannerParam, &native.Path);
       result->Resolved = *resolved;
     } else {
@@ -176,8 +224,13 @@ void apaMbd1112PlanStage(const Apa1112PlanningRequest *request,
     if (native.Path.PlanFlg) {
       copyCandidate(native.Path.PtCount, native.Path.PthPtX, native.Path.PthPtY,
                     native.Path.PthPtTht, native.Path.PthPtOdo, &result->Path);
-      if (result->Path.Count != 0)
-        result->Source = result->SearchAttempted ? Apa1112SourceSearch : Apa1112SourceGeometry;
+      if (result->Path.Count != 0) {
+        if (hasIncumbent && sameCandidatePath(&result->Path, incumbent)) {
+          result->Source = Apa1112SourceGeometry;
+        } else {
+          result->Source = result->SearchAttempted ? Apa1112SourceSearch : Apa1112SourceGeometry;
+        }
+      }
     }
   } else {
     result->InvalidSlot = true;

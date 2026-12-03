@@ -18,9 +18,13 @@ void BuildTargetConstraints::run(const Input& input, Output& output) {
   if (!input.enabled) {
     return;
   }
+  const Real resolvedMinRadius = (std::isfinite(input.task.minTurningRadius) &&
+      input.task.minTurningRadius > 0.0)
+      ? input.task.minTurningRadius
+      : param_.defaultMinRadius;
   output.nativeRequest = input.nativeRequest;
-  output.nativeRequest.minRadius = param_.defaultMinRadius;
-  output.minTurningRadius = param_.defaultMinRadius;
+  output.nativeRequest.minRadius = resolvedMinRadius;
+  output.minTurningRadius = resolvedMinRadius;
   output.goalPosTolerance = param_.defaultPosTol;
   output.goalYawTolerance = param_.defaultYawTol;
   output.targetSlotKind = input.task.targetSlotKind;

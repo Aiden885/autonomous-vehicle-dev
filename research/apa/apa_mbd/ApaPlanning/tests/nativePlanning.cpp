@@ -188,4 +188,32 @@ int main() {
             exit.segmentCount == 2 && exit.gear[0] == 2 &&
             exit.gear[exit.pointCount - 1] == 1,
         "park-out must use native search and keep the native execution direction");
+
+  // Requested r_min overrides default 4.8 when positive and falls back to 4.8 when 0.
+  apa::BuildTargetConstraints constraints;
+  apa::BuildTargetConstraintsTraits::Input cIn{};
+  apa::BuildTargetConstraintsTraits::Output cOut{};
+  cIn.task = lifecycleScene().task;
+  cIn.resolvedLength = 7.0;
+  cIn.resolvedWidth = 4.0;
+  cIn.enabled = true;
+  cIn.task.minTurningRadius = 5.5;
+  constraints.run(cIn, cOut);
+  check(cOut.minTurningRadius == 5.5 && cOut.nativeRequest.minRadius == 5.5,
+        "positive task.minTurningRadius must override defaultMinRadius");
+  cIn.task.minTurningRadius = 0.0;
+  constraints.run(cIn, cOut);
+  check(cOut.minTurningRadius == 4.8 && cOut.nativeRequest.minRadius == 4.8,
+        "non-positive task.minTurningRadius must fall back to defaultMinRadius");
+
+  // Full ApaPlanning with r_min=5.5 and needHybridFusion=true selects a hybrid/search-capable plan.
+  input = lifecycleScene();
+  input.task.targetYaw = std::acos(-1.0);
+  input.task.minTurningRadius = 5.5;
+  input.task.needHybridFusion = true;
+  planner.run(input, output);
+  checkTrajectory(input, output);
+  check(output.planningSuccess && output.diagnostics.nativeSearchAttempted &&
+            output.plannedPath.totalLength < 25.0,
+        "VT planning with r_min=5.5 and needHybridFusion=true must enable hybrid search");
 }

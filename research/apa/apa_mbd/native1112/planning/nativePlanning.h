@@ -95,6 +95,8 @@ typedef enum {
 void apaMbd1112PlanStage(const Apa1112PlanningRequest *request,
                     Apa1112PlanningStage stage,
                     const Apa1112PlanningPrelude *resolved,
+                    const Apa1112Candidate *incumbent,
+                    int32_t incumbentCase,
                     Apa1112CandidateCheck check,
                     void *context,
                     Apa1112PlanningResult *result);

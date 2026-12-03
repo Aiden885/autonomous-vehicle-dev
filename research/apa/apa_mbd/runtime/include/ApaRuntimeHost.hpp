@@ -16,6 +16,7 @@ class ApaRuntimeHost {
     VehicleFeedbackData feedback{};
     ParkingTaskData task{};
     EnvironmentObstacleData environment{};
+    Boolean parkingEnabled = true;  ///< 显式启用泊车，不把正常取消送入故障校验。
   };
 
   struct Output {

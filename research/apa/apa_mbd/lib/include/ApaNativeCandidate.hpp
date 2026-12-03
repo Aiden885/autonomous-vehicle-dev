@@ -28,7 +28,8 @@ enum class NativeParkingStage { Geometry, Search, ParkOut };
 /// @brief 结合 MBD 世界坐标系接纳门控执行单支 1112 原生规划分支
 NativeParkingResult runCandidateStage(const NativeParkingRequest& request,
     const ParkingTaskData& task, const EnvironmentObstacleData& environment,
-    NativeParkingStage stage, const NativeParkingPrelude& resolved = {});
+    NativeParkingStage stage, const NativeParkingPrelude& resolved = {},
+    const NativeParkingResult* geometryIncumbent = nullptr);
 
 /// @brief 在发布前将局部候选路径转换至世界坐标系并执行安全检查
 CandidateAdmission evaluateLocal(const ParkingPathData& path,
