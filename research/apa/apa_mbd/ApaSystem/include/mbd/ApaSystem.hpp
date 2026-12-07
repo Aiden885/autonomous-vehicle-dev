@@ -70,8 +70,8 @@ class ApaSystem : public FuncModule<ApaSystemTraits> {
                 .standstillThreshold = 0.2,
                 .maxRecoveryDuration = 15.0,
                 .recoverySpeedLimit = 0.15,
-                .goalDistTolerance = 0.15,
-                .goalYawTolerance = 0.05,
+                .goalDistTolerance = 0.10,
+                .goalYawTolerance = 0.03490658503988659,
             }, ApaDecisionTraits::State{
                 .currentState = 0,
                 .activeTaskId = 0,
@@ -142,7 +142,7 @@ class ApaSystem : public FuncModule<ApaSystemTraits> {
             }),
             ApaPlanning(ApaPlanningTraits::Param{}, ApaPlanningTraits::State{}),
             ApaControl(ApaControlTraits::Param{
-                .maxAllowedSteer = 0.55,
+                .maxAllowedSteer = 0.6598714414429312,
                 .maxSpeedNormal = 0.8,
                 .recoverySpeed = 0.15,
                 .lateralKp = 1.2,

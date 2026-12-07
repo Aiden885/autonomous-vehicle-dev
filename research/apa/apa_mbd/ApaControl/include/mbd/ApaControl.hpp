@@ -34,7 +34,7 @@ struct ApaControlTraits {
 
   /** @brief 原型跟踪控制与静态安全防护参数配置 */
   struct Param {
-    Real maxAllowedSteer = 0.55;          ///< 最大前轮转角限幅 (rad)
+    Real maxAllowedSteer = 0.6598714414429312; ///< 最大前轮转角限幅 (rad)
     Real maxSpeedNormal = 0.8;            ///< 正常泊车限速 (m/s)
     Real recoverySpeed = 0.15;            ///< 恢复前缀限速红线 (m/s)
     Real lateralKp = 1.2;                 ///< 横向误差比例增益

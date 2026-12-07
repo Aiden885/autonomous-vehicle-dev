@@ -33,8 +33,8 @@ struct ApaDecisionTraits {
     Real standstillThreshold = 0.2;       ///< 停稳确认计时门限 (s)
     Real maxRecoveryDuration = 15.0;      ///< 净距恢复最大超时 (s) - 严格标定自 apaTrackingPolicy.h
     Real recoverySpeedLimit = 0.15;       ///< 净距恢复最高限速 (m/s) - 严格标定自 apaTrackingPolicy.h
-    Real goalDistTolerance = 0.15;        ///< 到位停车距离容差 (m)
-    Real goalYawTolerance = 0.05;         ///< 到位停正角度容差 (rad)
+    Real goalDistTolerance = 0.10;        ///< 到位停车距离容差 (m)
+    Real goalYawTolerance = 0.03490658503988659; ///< 到位停正角度容差 (rad)
   };
 
   /** @brief 跨周期状态记忆 */

@@ -62,6 +62,7 @@ class ResolvePlanningRequest : public FuncModule<ResolvePlanningRequestTraits> {
                 .defaultMinRadius = 4.8,
                 .defaultPosTol = 0.15,
                 .defaultYawTol = 0.05,
+                .controlSteerLimitRad = 0.6598714414429312,
             }, BuildTargetConstraintsTraits::State{}),
         }, std::move(param), std::move(state)} {}
 

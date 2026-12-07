@@ -2,6 +2,7 @@
 #include "ApaStaticSweep.hpp"
 #include "NativeLongitudinal.hpp"
 #include "nativeSteering.h"
+#include "apaVehicleDefaults.h"
 #include <algorithm>
 #include <cmath>
 #ifdef APA_CONTROL_HAS_1112_PREDICTION
@@ -248,8 +249,10 @@ void runControlFrame(const typename Traits::Input& input, const typename Traits:
         const Real limit = recovery ? std::min(0.15, configuredLimit) : configuredLimit;
         const Real endpointYaw = std::remainder(path.pointYaw[count - 1] - fb.vehicleYaw,
             2.0 * 3.141592653589793);
-        const Boolean nearGoal = segmentEnd == count - 1 &&
-            distanceTo(path, count - 1, fb) <= 0.15;
+        const Real endpointDistance = distanceTo(path, count - 1, fb);
+        const Boolean poseReached = !gearBoundary && endpointDistance <= 0.10 &&
+            std::abs(endpointYaw) <= 0.03490658503988659;
+        const Boolean stopAtGoal = poseReached && (stationary || endpointDistance <= 0.08);
         Real targetSpeed = std::min(limit, path.targetSpeed[nearest]);
         ApaMbdSteeringInput steering{
             .ReferenceCurvature = path.curvature[target],
@@ -262,7 +265,7 @@ void runControlFrame(const typename Traits::Input& input, const typename Traits:
             .SteeringLimit = param.maxAllowedSteer,
             .PreviousSteer = state.lastSteerOutput,
             .Reverse = gear == 2};
-        if (nearGoal || waitingAtCusp) targetSpeed = 0.0;
+        if (stopAtGoal || waitingAtCusp) targetSpeed = 0.0;
         const Boolean mayDrive = gear == fb.gear && targetSpeed > 0.0 &&
             (stationary || (gear == 1 ? fb.speed >= 0.0 : fb.speed <= 0.0));
         const Boolean proposeNative = native.selected && mayDrive;
@@ -279,6 +282,13 @@ void runControlFrame(const typename Traits::Input& input, const typename Traits:
             steering.LateralError = proposal.lateralError;
             steering.HeadingError = proposal.headingError;
             steering.ReferenceSpeedMagnitude = proposal.speed;
+            if (!gearBoundary && !recovery) {
+              // Match LatCtrlV2's terminal lateral taper without replacing the steering or safety pipeline.
+              const Real terminalLookahead = std::max(0.4, 0.2 * APA_VEHICLE_WHEELBASE_M);
+              const Real ratio = std::clamp(proposal.remaining / terminalLookahead, 0.0, 1.0);
+              const Real weight = std::max(0.15, ratio * ratio * (3.0 - 2.0 * ratio));
+              steering.LateralGain *= weight;
+            }
           }
         } else if (native.selected) {
           targetSpeed = 0.0;
@@ -299,7 +309,7 @@ void runControlFrame(const typename Traits::Input& input, const typename Traits:
           stopForSafety(output, blocked);
         } else {
           state.currentTargetIndex = nearest;
-          output.trackingFinished = nearGoal && holdConfirmed && std::abs(endpointYaw) <= 0.05;
+          output.trackingFinished = poseReached && holdConfirmed;
           output.controlCmd.controlActive = true;
           output.controlCmd.targetSteer = limitedSteer;
           output.controlCmd.targetSpeed = targetSpeed;
@@ -317,7 +327,7 @@ void runControlFrame(const typename Traits::Input& input, const typename Traits:
               native.projectionIndex = 0;
               native.projectionProgress = 0.0;
             }
-          } else if (gear != fb.gear && holdConfirmed && !nearGoal && !waitingAtCusp) {
+          } else if (gear != fb.gear && holdConfirmed && !stopAtGoal && !waitingAtCusp) {
             // Request the shift while stationary; wait for measured gear before traction.
             output.actuatorCmd.gearCommand = gear;
             output.actuatorCmd.handbrake = false;

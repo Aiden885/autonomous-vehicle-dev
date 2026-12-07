@@ -292,6 +292,44 @@ void verifySparseReverseCurveReference() {
       "an on-path reverse pose must not treat preview curvature as lateral or heading error");
 }
 
+void verifyTerminalStop() {
+  const auto stepAt = [](double distance, double yaw, double speed, double stoppedTime, double lateral = 0.0) {
+    Control control{};
+    auto input = straightInput(2, speed);
+    input.feedback.vehicleX = -5.0 + distance;
+    input.feedback.vehicleY = lateral;
+    input.feedback.vehicleYaw = yaw;
+    input.feedback.standstillDuration = stoppedTime;
+    auto state = control.getState();
+    state.currentTargetIndex = 24;
+    state.nativeLongitudinal.projectionIndex = 24;
+    state.nativeLongitudinal.projectionProgress = 4.8;
+    control.setState(state);
+    Control::Output output{};
+    apa::control::runControlWithNativeLongitudinal(control, input, telemetry(speed), output);
+    expect(output.errorCode == 0, "terminal fixture must pass normal projection and safety checks");
+    return output;
+  };
+  const auto approaching = stepAt(0.14, 0.02, 0.08, 0.0);
+  expect(!approaching.trackingFinished && approaching.controlCmd.targetSpeed > 0.0,
+      "14 cm away must continue creeping instead of commanding a terminal stop");
+  const auto insidePose = stepAt(0.09, 0.02, 0.08, 0.0);
+  expect(!insidePose.trackingFinished && insidePose.controlCmd.targetSpeed > 0.0,
+      "a moving car at 9 cm is inside the acceptance zone but not yet in the brake zone");
+  const auto braking = stepAt(0.079, 0.02, 0.08, 0.0);
+  expect(!braking.trackingFinished && braking.controlCmd.targetSpeed == 0.0 &&
+      braking.actuatorCmd.brakePedal == 1.0, "valid pose below 8 cm must command braking, not completion");
+  expect(!stepAt(0.079, 0.02, 0.0, 0.19).trackingFinished,
+      "the vehicle must hold still for the required dwell");
+  expect(stepAt(0.079, 0.02, 0.0, 0.2).trackingFinished,
+      "an in-tolerance pose held for 200 ms must complete");
+  expect(!stepAt(0.079, 0.036, 0.0, 0.3).trackingFinished,
+      "a yaw error above two degrees must not complete");
+  const auto yawCorrection = stepAt(0.11, 0.033, 0.08, 0.0, 0.040);
+  expect(yawCorrection.controlCmd.targetSpeed > 0.0 && yawCorrection.controlCmd.targetSteer > 0.0,
+      "terminal reverse steering must correct positive yaw instead of chasing four centimeters of cross track");
+}
+
 void verifyLivePrediction() {
   Control control{};
   auto input = straightInput(1, 0.35);
@@ -325,5 +363,6 @@ int main(int argc, char* argv[]) {
     verifyModeAndGearSafety();
     verifySparseReverseProjection();
     verifySparseReverseCurveReference();
+    verifyTerminalStop();
   }
 }

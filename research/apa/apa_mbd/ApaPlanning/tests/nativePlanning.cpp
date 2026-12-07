@@ -205,6 +205,23 @@ int main() {
   constraints.run(cIn, cOut);
   check(cOut.minTurningRadius == 4.8 && cOut.nativeRequest.minRadius == 4.8,
         "non-positive task.minTurningRadius must fall back to defaultMinRadius");
+  cIn.task.minTurningRadius = 3.0;
+  constraints.run(cIn, cOut);
+  check(cOut.constraintsReady && cOut.minTurningRadius == 3.8 && cOut.nativeRequest.minRadius == 3.8,
+        "a small request must not relax the Prius minimum turning radius");
+  auto limited = constraints.getParam();
+  limited.controlSteerLimitRad = 0.55;
+  constraints.setParam(limited);
+  cIn.task.minTurningRadius = 3.8;
+  constraints.run(cIn, cOut);
+  const double controlMinRadius = 2.81919 / std::tan(0.55);
+  check(cOut.constraintsReady && std::abs(cOut.minTurningRadius - controlMinRadius) < 1e-9 &&
+            cOut.nativeRequest.minRadius == cOut.minTurningRadius,
+        "a lower configured steering limit must increase the planning radius");
+  limited.controlSteerLimitRad = 0.0;
+  constraints.setParam(limited);
+  constraints.run(cIn, cOut);
+  check(!cOut.constraintsReady, "a zero steering limit must not admit a parking plan");
 
   // Full ApaPlanning with r_min=5.5 and needHybridFusion=true selects a hybrid/search-capable plan.
   input = lifecycleScene();

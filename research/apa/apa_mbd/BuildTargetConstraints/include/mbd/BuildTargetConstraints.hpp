@@ -34,6 +34,7 @@ struct BuildTargetConstraintsTraits {
     Real defaultMinRadius = 4.8;          ///< 标称最小转弯半径 (m)
     Real defaultPosTol = 0.15;            ///< 标称位置容差 (m)
     Real defaultYawTol = 0.05;            ///< 标称航向容差 (rad)
+    Real controlSteerLimitRad = 0.6598714414429312; ///< 与控制组件一致的有效前轮转角上限 (rad)
   };
 
   /** @brief 原子元件无跨帧状态 */

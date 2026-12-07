@@ -128,6 +128,13 @@
         "unit": "rad",
         "description": "标称航向容差 (rad)",
         "default": 0.05
+      },
+      {
+        "name": "controlSteerLimitRad",
+        "type": "Real",
+        "unit": "rad",
+        "description": "与控制组件一致的有效前轮转角上限 (rad)",
+        "default": 0.6598714414429312
       }
     ],
     "state": [],
@@ -136,7 +143,7 @@
   "test_cases": [
     {
       "id": "calibrates_radius_and_keeps_request",
-      "description": "Apply the default turning radius and preserve the supplied target-frame geometry.",
+      "description": "Apply the default turning radius subject to the vehicle and steering limits, and preserve the target-frame geometry.",
       "evidence": {
         "kind": "source_contract",
         "source": "BuildTargetConstraints/src/mbd/BuildTargetConstraints.cpp:16-25"
