@@ -24,6 +24,10 @@ if(NOT TARGET apa::GenerateCandidates)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../GenerateCandidates"
                    "${CMAKE_CURRENT_BINARY_DIR}/_deps/GenerateCandidates")
 endif()
+if(NOT TARGET apa::SelectPlanOutput)
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../SelectPlanOutput"
+                   "${CMAKE_CURRENT_BINARY_DIR}/_deps/SelectPlanOutput")
+endif()
 
 add_library(ApaPlanning SHARED src/mbd/ApaPlanning.cpp)
 add_library(apa::ApaPlanning ALIAS ApaPlanning)
@@ -34,7 +38,8 @@ target_link_libraries(ApaPlanning PUBLIC
   apa::EvaluateCandidates
   apa::ClearanceRecoveryPlan
   apa::BuildPlanResult
-  apa::GenerateCandidates)
+  apa::GenerateCandidates
+  apa::SelectPlanOutput)
 target_compile_features(ApaPlanning PUBLIC cxx_std_20)
 target_include_directories(ApaPlanning PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/mbd>

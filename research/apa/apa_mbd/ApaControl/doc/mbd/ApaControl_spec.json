@@ -1,13 +1,14 @@
 {
   "project_name": "APA_MBD",
   "module_name": "ApaControl",
-  "chinese_name": "安全运动控制与执行元件",
-  "version": "1.0",
+  "chinese_name": "安全运动控制",
+  "version": "2.0.0",
+  "author": "赵煜坤",
   "paradigm": "MBD",
-  "architecture_type": "Element",
+  "architecture_type": "CompositeComponent",
   "category": {
-    "level_0": "自动泊车库",
-    "level_1": "控制包",
+    "level_0": "应用模块库",
+    "level_1": "APA包",
     "level_2": "跟踪控制组"
   },
   "interface": {
@@ -15,34 +16,31 @@
     "header_path": "include/mbd/ApaControl.hpp",
     "source_path": "src/mbd/ApaControl.cpp",
     "path_base": "component_root",
+    "model_path": "models/ApaControl.json",
     "input": [
       {
         "name": "feedback",
         "type": "VehicleFeedbackData",
         "unit": "-",
-        "description": "经校验的后轴底盘反馈，含带符号车速与前轮转角",
-        "cpp_initializer": "{}"
+        "description": "经校验的后轴底盘反馈，含带符号车速与前轮转角"
       },
       {
         "name": "path",
         "type": "ParkingPathData",
         "unit": "-",
-        "description": "已接纳的执行路径",
-        "cpp_initializer": "{}"
+        "description": "已接纳的执行路径"
       },
       {
         "name": "environment",
         "type": "EnvironmentObstacleData",
         "unit": "-",
-        "description": "环境障碍物",
-        "cpp_initializer": "{}"
+        "description": "环境障碍物"
       },
       {
         "name": "decisionContext",
         "type": "DecisionContextData",
         "unit": "-",
-        "description": "决策状态机上下文",
-        "cpp_initializer": "{}"
+        "description": "决策状态机上下文"
       },
       {
         "name": "resetTaskState",
@@ -57,15 +55,13 @@
         "name": "controlCmd",
         "type": "MotionControlCommand",
         "unit": "-",
-        "description": "跟踪控制指令",
-        "cpp_initializer": "{}"
+        "description": "跟踪控制指令"
       },
       {
         "name": "actuatorCmd",
         "type": "ActuatorCommand",
         "unit": "-",
-        "description": "底层执行器油门/刹车/转向指令",
-        "cpp_initializer": "{}"
+        "description": "底层执行器油门/刹车/转向指令"
       },
       {
         "name": "trackingFinished",
@@ -117,165 +113,34 @@
         "default": 0.0
       }
     ],
-    "param": [
+    "param": [],
+    "state": [],
+    "sub_modules": [
       {
-        "name": "maxAllowedSteer",
-        "type": "Real",
-        "unit": "rad",
-        "description": "最大前轮转角限幅 (rad)",
-        "default": 0.6598714414429312
+        "instance_name": "prepareFrame",
+        "class_name": "PrepareControlFrame",
+        "type": "LeafElement",
+        "header_path": "../PrepareControlFrame/include/mbd/PrepareControlFrame.hpp",
+        "source_path": "../PrepareControlFrame/src/mbd/PrepareControlFrame.cpp",
+        "description": "控制帧准备"
       },
       {
-        "name": "maxSpeedNormal",
-        "type": "Real",
-        "unit": "m/s",
-        "description": "正常泊车限速 (m/s)",
-        "default": 0.8
+        "instance_name": "executeTracking",
+        "class_name": "ExecuteSafeTracking",
+        "type": "LeafElement",
+        "header_path": "../ExecuteSafeTracking/include/mbd/ExecuteSafeTracking.hpp",
+        "source_path": "../ExecuteSafeTracking/src/mbd/ExecuteSafeTracking.cpp",
+        "description": "安全轨迹跟踪"
       },
       {
-        "name": "recoverySpeed",
-        "type": "Real",
-        "unit": "m/s",
-        "description": "恢复前缀限速红线 (m/s)",
-        "default": 0.15
-      },
-      {
-        "name": "lateralKp",
-        "type": "Real",
-        "unit": "-",
-        "description": "横向误差比例增益",
-        "default": 1.2
-      },
-      {
-        "name": "headingKp",
-        "type": "Real",
-        "unit": "-",
-        "description": "航向误差比例增益",
-        "default": 1.5
-      },
-      {
-        "name": "safetyBrakeDist",
-        "type": "Real",
-        "unit": "m",
-        "description": "预留，兼容历史安全制动距离配置",
-        "default": 0.3
-      },
-      {
-        "name": "lookaheadDistance",
-        "type": "Real",
-        "unit": "m",
-        "description": "前视距离 (m)",
-        "default": 0.8
+        "instance_name": "arbitrateOutput",
+        "class_name": "ArbitrateControlOutput",
+        "type": "LeafElement",
+        "header_path": "../ArbitrateControlOutput/include/mbd/ArbitrateControlOutput.hpp",
+        "source_path": "../ArbitrateControlOutput/src/mbd/ArbitrateControlOutput.cpp",
+        "description": "控制输出仲裁"
       }
-    ],
-    "state": [
-      {
-        "name": "currentTargetIndex",
-        "type": "Integer",
-        "unit": "-",
-        "description": "当前追踪的离散轨迹点索引",
-        "default": 0
-      },
-      {
-        "name": "segmentStartIndex",
-        "type": "Integer",
-        "unit": "-",
-        "description": "最近一次已确认挡位段的起点索引",
-        "default": 0
-      },
-      {
-        "name": "lastTimestamp",
-        "type": "Real",
-        "unit": "s",
-        "description": "上一物理反馈时间戳（用于幂等防重放）",
-        "default": 0.0
-      },
-      {
-        "name": "lateralIntegral",
-        "type": "Real",
-        "unit": "-",
-        "description": "预留，兼容历史横向积分状态",
-        "default": 0.0
-      },
-      {
-        "name": "lastSteerOutput",
-        "type": "Real",
-        "unit": "rad",
-        "description": "上一时刻转向输出（用于平滑滤波）",
-        "default": 0.0
-      },
-      {
-        "name": "lastThrottleOutput",
-        "type": "Real",
-        "unit": "-",
-        "description": "预留，兼容历史油门状态",
-        "default": 0.0
-      },
-      {
-        "name": "lastBrakeOutput",
-        "type": "Real",
-        "unit": "-",
-        "description": "预留，兼容历史制动状态",
-        "default": 0.0
-      },
-      {
-        "name": "clockInitialized",
-        "type": "Boolean",
-        "unit": "-",
-        "description": "是否已有供时序校验的物理帧",
-        "default": false
-      },
-      {
-        "name": "replayInvalid",
-        "type": "Boolean",
-        "unit": "-",
-        "description": "当前重放输入是否已被判定不一致",
-        "default": false
-      },
-      {
-        "name": "liveSceneSeen",
-        "type": "Boolean",
-        "unit": "-",
-        "description": "已接收实时动态场景的会话不可在途中回退离线模式",
-        "default": false
-      },
-      {
-        "name": "lastLiveSceneVersion",
-        "type": "std::uint64_t",
-        "unit": "-",
-        "description": "已处理最新实时物理帧的版本高水位标记",
-        "default": 0
-      },
-      {
-        "name": "lastTypedNativeFrameId",
-        "type": "std::uint64_t",
-        "unit": "-",
-        "description": "用于防止重复物理帧推进踏板执行器",
-        "default": 0
-      },
-      {
-        "name": "cachedInput",
-        "type": "ApaControlInputCache",
-        "unit": "-",
-        "description": "上一已处理帧的输入快照",
-        "cpp_initializer": "{}"
-      },
-      {
-        "name": "cachedOutput",
-        "type": "ApaControlOutputCache",
-        "unit": "-",
-        "description": "上次处理的输出，供同帧重放",
-        "cpp_initializer": "{}"
-      },
-      {
-        "name": "nativeLongitudinal",
-        "type": "ApaNativeLongitudinalState",
-        "unit": "-",
-        "description": "原版纵向控制和踏板执行器的跨帧状态",
-        "cpp_initializer": "{}"
-      }
-    ],
-    "sub_modules": []
+    ]
   },
   "expected_hierarchy": {
     "parent": "ApaSystem",

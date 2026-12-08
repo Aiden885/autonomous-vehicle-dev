@@ -1,5 +1,5 @@
 #include "ApaControl.hpp"
-#include "ApaControlSupport.hpp"
+#include "nativeLongitudinalAdapter.hpp"
 
 extern "C" {
 #include "apaMocoActuator.h"
@@ -9,6 +9,7 @@ extern "C" {
 #include "apaVehicleDefaults.h"
 
 #include <algorithm>
+#include <cfenv>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -159,7 +160,7 @@ void compareDirect(int gear, double speed) {
   input.feedback.timestamp += sample.cycleTime;
   standardEntry.run(input, output);
   expectHold(output, 302);
-  standardEntry.resetState();
+  standardEntry.getSub().executeTracking.resetState();
   input.path.recoveryPrefixLength = 0.3;
   standardEntry.run(input, output);
   expectHold(output, 305);
@@ -191,7 +192,7 @@ void verifyRejections() {
   apa::control::runControlWithNativeLongitudinal(control, input, invalid, output);
   expectHold(output, 302);
 
-  control.resetState();
+  control.getSub().executeTracking.resetState();
   input = straightInput(1, 1.2);
   sample = telemetry(1.2);
   apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
@@ -221,7 +222,7 @@ void verifyModeAndGearSafety() {
   apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
   expectHold(output, 302);
 
-  control.resetState();
+  control.getSub().executeTracking.resetState();
   input = straightInput(1, 0.0);
   input.feedback.gear = 3;
   sample = telemetry(0.10);
@@ -264,7 +265,7 @@ void verifySparseReverseProjection() {
   apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
   expect(output.errorCode == 0 && output.committedProjectionValid,
       "a rejected projection must not replace the previous committed progress");
-  control.resetState();
+  control.getSub().executeTracking.resetState();
   input.feedback.vehicleX = -0.31;
   apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
   expectHold(output, 302);
@@ -300,11 +301,11 @@ void verifyTerminalStop() {
     input.feedback.vehicleY = lateral;
     input.feedback.vehicleYaw = yaw;
     input.feedback.standstillDuration = stoppedTime;
-    auto state = control.getState();
+    auto state = control.getSub().executeTracking.getState();
     state.currentTargetIndex = 24;
     state.nativeLongitudinal.projectionIndex = 24;
     state.nativeLongitudinal.projectionProgress = 4.8;
-    control.setState(state);
+    control.getSub().executeTracking.setState(state);
     Control::Output output{};
     apa::control::runControlWithNativeLongitudinal(control, input, telemetry(speed), output);
     expect(output.errorCode == 0, "terminal fixture must pass normal projection and safety checks");
@@ -340,15 +341,40 @@ void verifyLivePrediction() {
   apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
   expect(output.errorCode == 0 && output.actuatorCmd.throttlePedal > 0.0,
       "live safety must admit the clear native actuator proposal");
-  const double throttle = control.getState().nativeLongitudinal.throttle;
+  const double throttle = control.getSub().executeTracking.getState().nativeLongitudinal.throttle;
   input.feedback.timestamp += sample.cycleTime;
   ++input.environment.liveScene.version;
   input.environment.obstaclePointCount = 1;
   input.environment.pointX[0] = 2.0;
   apa::control::runControlWithNativeLongitudinal(control, input, sample, output);
   expectHold(output, 301);
-  expect(control.getState().nativeLongitudinal.throttle == throttle,
+  expect(control.getSub().executeTracking.getState().nativeLongitudinal.throttle == throttle,
       "live safety rejection must not commit native pedal history");
+}
+void verifyNonfiniteTypedFeedback() {
+  Control control;
+  auto input = straightInput(1, 0.35);
+  auto& measured = input.feedback.native;
+  measured.present = true;
+  std::copy_n(APA_VEHICLE_PROFILE_ID, std::strlen(APA_VEHICLE_PROFILE_ID), measured.vehicleProfileId.begin());
+  measured.frameId = 1;
+  measured.motionSpeed = 0.35;
+  measured.cycleTime = 0.02;
+  measured.maxAbsAcceleration = 0.9;
+  Control::Output output;
+  input.feedback.vehicleYaw = std::numeric_limits<double>::infinity();
+  std::feclearexcept(FE_ALL_EXCEPT);
+  control.run(input, output);
+  expect(std::fetestexcept(FE_INVALID) == 0, "infinite yaw must not reach gravity projection");
+  expectHold(output, 5);
+
+  control.getSub().executeTracking.resetState();
+  input.feedback.vehicleYaw = 0.0;
+  measured.roadGravityY = std::numeric_limits<double>::infinity();
+  std::feclearexcept(FE_ALL_EXCEPT);
+  control.run(input, output);
+  expect(std::fetestexcept(FE_INVALID) == 0, "nonfinite slope must not reach gravity projection");
+  expectHold(output, 302);
 }
 } // namespace
 
@@ -364,5 +390,6 @@ int main(int argc, char* argv[]) {
     verifySparseReverseProjection();
     verifySparseReverseCurveReference();
     verifyTerminalStop();
+    verifyNonfiniteTypedFeedback();
   }
 }

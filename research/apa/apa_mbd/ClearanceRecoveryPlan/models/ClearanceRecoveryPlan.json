@@ -1,0 +1,89 @@
+{
+  "name": "ClearanceRecoveryPlan",
+  "includes": [
+    "FuncModule.hpp",
+    "ApaTypes.hpp",
+    "CheckRecoveryEligibility.hpp",
+    "PlanRecoveryTrajectory.hpp",
+    "AssembleRecoveryPath.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "Real startX = 0.0;",
+      "Real startY = 0.0;",
+      "Real startYaw = 0.0;",
+      "Boolean requestRecovery = false;",
+      "DecisionContextData decisionContext{};",
+      "VehicleFeedbackData feedback{};",
+      "ParkingTaskData task{};",
+      "EnvironmentObstacleData environment{};",
+      "Boolean enabled = true;"
+    ],
+    "Output": [
+      "ParkingPathData recoveryPrefix{};",
+      "Boolean recoveryReady = false;",
+      "Integer errorCode = 0;"
+    ],
+    "Param": [],
+    "State": [],
+    "Sub": [
+      "CheckRecoveryEligibility checkEligibility;",
+      "PlanRecoveryTrajectory planTrajectory;",
+      "AssembleRecoveryPath assemblePath;"
+    ]
+  },
+  "nodes": [
+    {
+      "name": "checkEligibility",
+      "type": "CheckRecoveryEligibility"
+    },
+    {
+      "name": "planTrajectory",
+      "type": "PlanRecoveryTrajectory"
+    },
+    {
+      "name": "assemblePath",
+      "type": "AssembleRecoveryPath"
+    }
+  ],
+  "execution_sequence": [
+    {
+      "node": "checkEligibility",
+      "type": "CheckRecoveryEligibility",
+      "inputs": {
+        "enabled": "input.enabled",
+        "requestRecovery": "input.requestRecovery",
+        "decisionContext": "input.decisionContext",
+        "feedback": "input.feedback",
+        "task": "input.task",
+        "environment": "input.environment"
+      }
+    },
+    {
+      "node": "planTrajectory",
+      "type": "PlanRecoveryTrajectory",
+      "inputs": {
+        "snapshot": "checkEligibilityOut.snapshot",
+        "requested": "checkEligibilityOut.requested",
+        "eligible": "checkEligibilityOut.eligible",
+        "preflightError": "checkEligibilityOut.errorCode"
+      }
+    },
+    {
+      "node": "assemblePath",
+      "type": "AssembleRecoveryPath",
+      "inputs": {
+        "requested": "checkEligibilityOut.requested",
+        "task": "input.task",
+        "nativeResult": "planTrajectoryOut.nativeResult",
+        "planError": "planTrajectoryOut.errorCode"
+      }
+    }
+  ],
+  "outputs": {
+    "recoveryPrefix": "assemblePathOut.recoveryPrefix",
+    "recoveryReady": "assemblePathOut.recoveryReady",
+    "errorCode": "assemblePathOut.errorCode"
+  },
+  "parameter_bindings": {}
+}

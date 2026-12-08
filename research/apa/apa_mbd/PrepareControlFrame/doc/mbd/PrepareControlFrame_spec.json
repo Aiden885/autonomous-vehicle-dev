@@ -1,0 +1,109 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "PrepareControlFrame",
+  "chinese_name": "控制帧准备",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "跟踪控制组"
+  },
+  "expected_hierarchy": {
+    "parent": "ApaControl",
+    "depth": 2
+  },
+  "interface": {
+    "traits_name": "PrepareControlFrameTraits",
+    "header_path": "include/mbd/PrepareControlFrame.hpp",
+    "source_path": "src/mbd/PrepareControlFrame.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "feedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "经校验的后轴底盘反馈，含带符号车速与前轮转角"
+      },
+      {
+        "name": "environment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "环境障碍物"
+      }
+    ],
+    "output": [
+      {
+        "name": "prepared",
+        "type": "ControlFramePreparationData",
+        "unit": "-",
+        "description": "原生反馈的无状态校核结果"
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "absent_native_feedback",
+      "description": "没有原生实测时不启用同帧物理采样。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "PrepareControlFrame/src/mbd/PrepareControlFrame.cpp:16-66"
+      },
+      "input": {
+        "feedback": {
+          "native": {
+            "present": false
+          }
+        },
+        "environment": {
+          "environmentValid": true
+        }
+      },
+      "output": {
+        "prepared": {
+          "nativePresent": false,
+          "sampleMatches": false,
+          "roadGravityAlongHeading": 0
+        }
+      }
+    },
+    {
+      "id": "native_frame_with_projected_gravity",
+      "description": "有界同帧实测在零航向下将世界 X 重力投影为纵向分量。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "PrepareControlFrame/src/mbd/PrepareControlFrame.cpp:20-65"
+      },
+      "input": {
+        "feedback": {
+          "vehicleYaw": 0,
+          "native": {
+            "present": true,
+            "frameId": 17,
+            "cycleTime": 0.02,
+            "roadGravityX": 0.5,
+            "roadGravityY": 0.12
+          }
+        },
+        "environment": {
+          "liveScene": {
+            "present": true,
+            "version": 17
+          }
+        }
+      },
+      "output": {
+        "prepared": {
+          "nativePresent": true,
+          "sampleMatches": true,
+          "roadGravityAlongHeading": 0.5
+        }
+      }
+    }
+  ]
+}

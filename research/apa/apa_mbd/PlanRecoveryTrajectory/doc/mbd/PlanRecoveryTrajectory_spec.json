@@ -1,0 +1,124 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "PlanRecoveryTrajectory",
+  "chinese_name": "恢复轨迹规划",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "恢复组"
+  },
+  "expected_hierarchy": {
+    "parent": "ClearanceRecoveryPlan",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "PlanRecoveryTrajectoryTraits",
+    "header_path": "include/mbd/PlanRecoveryTrajectory.hpp",
+    "source_path": "src/mbd/PlanRecoveryTrajectory.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "snapshot",
+        "type": "RecoveryPlanningSnapshot",
+        "unit": "-",
+        "description": "世界坐标系停稳恢复快照"
+      },
+      {
+        "name": "requested",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "本帧存在启用的恢复请求",
+        "default": false
+      },
+      {
+        "name": "eligible",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "允许发起原生规划",
+        "default": false
+      },
+      {
+        "name": "preflightError",
+        "type": "Integer",
+        "unit": "-",
+        "description": "资格校验错误码",
+        "default": 0
+      }
+    ],
+    "output": [
+      {
+        "name": "nativeResult",
+        "type": "NativeRecoveryTrajectory",
+        "unit": "-",
+        "description": "原生恢复结果的有符号里程采样"
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "恢复阶段错误码",
+        "default": 0
+      }
+    ],
+    "param": [
+      {
+        "name": "prefixLength",
+        "type": "Real",
+        "unit": "m",
+        "description": "前缀最大脱困行程 (m)",
+        "default": 0.8
+      },
+      {
+        "name": "recoverySpeed",
+        "type": "Real",
+        "unit": "m/s",
+        "description": "恢复前缀最高限速 (m/s)",
+        "default": 0.15
+      },
+      {
+        "name": "maxRecoveryTimeout",
+        "type": "Real",
+        "unit": "s",
+        "description": "恢复最大允许耗时 (s)",
+        "default": 15.0
+      }
+    ],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "idle",
+      "description": "未请求时不调用原生规划。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "PlanRecoveryTrajectory/src/mbd/PlanRecoveryTrajectory.cpp:16-37"
+      },
+      "input": {
+        "requested": false
+      },
+      "output": {
+        "errorCode": 0
+      }
+    },
+    {
+      "id": "preflight_timeout",
+      "description": "前置已超时时保持错误 67，不调用原生规划。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "PlanRecoveryTrajectory/src/mbd/PlanRecoveryTrajectory.cpp:16-37"
+      },
+      "input": {
+        "requested": true,
+        "preflightError": 67
+      },
+      "output": {
+        "errorCode": 67
+      }
+    }
+  ]
+}

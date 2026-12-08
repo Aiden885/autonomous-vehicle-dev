@@ -51,12 +51,12 @@ class NormalizePlanningFrame : public FuncModule<NormalizePlanningFrameTraits> {
    * @brief 执行逆齐次变换，将当前自车位姿投影至车位入口规划基准系
    * @cn_name 规划坐标归一化转换元件
    * @type element
-   * @tag_level0 自动泊车库
-   * @tag_level1 规划包
+   * @tag_level0 应用模块库
+   * @tag_level1 APA包
    * @tag_level2 解析组
-   * @version 1.0
+   * @version 2.0.0
    * @date 2026-11-20
-   * @author aide
+   * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;
 };

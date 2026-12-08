@@ -2,12 +2,13 @@
   "project_name": "APA_MBD",
   "module_name": "GenerateCandidates",
   "chinese_name": "泊车候选生成调度组件",
-  "version": "1.0",
+  "version": "2.0.0",
+  "author": "赵煜坤",
   "paradigm": "MBD",
   "architecture_type": "CompositeComponent",
   "category": {
-    "level_0": "自动泊车库",
-    "level_1": "规划包",
+    "level_0": "应用模块库",
+    "level_1": "APA包",
     "level_2": "候选生成组"
   },
   "expected_hierarchy": {
@@ -113,6 +114,14 @@
         "header_path": "../SearchParkingRoute/include/mbd/SearchParkingRoute.hpp",
         "source_path": "../SearchParkingRoute/src/mbd/SearchParkingRoute.cpp",
         "description": "搜索泊车路线"
+      },
+      {
+        "instance_name": "selectResult",
+        "class_name": "SelectCandidateResult",
+        "type": "LeafElement",
+        "header_path": "../SelectCandidateResult/include/mbd/SelectCandidateResult.hpp",
+        "source_path": "../SelectCandidateResult/src/mbd/SelectCandidateResult.cpp",
+        "description": "候选结果选择"
       }
     ]
   },
@@ -122,7 +131,7 @@
       "description": "Select the unmodified native geometry candidate and preserve its sample count.",
       "evidence": {
         "kind": "existing_regression",
-        "source": "ApaPlanning/tests/candidateStages.cpp:32-56"
+        "source": "ApaPlanning/tests/candidateStages.cpp:125-151"
       },
       "input": {
         "request": {
@@ -171,7 +180,7 @@
       "description": "Select the unmodified native geometry candidate and preserve its sample count.",
       "evidence": {
         "kind": "existing_regression",
-        "source": "ApaPlanning/tests/candidateStages.cpp:32-56"
+        "source": "ApaPlanning/tests/candidateStages.cpp:125-151"
       },
       "input": {
         "request": {
@@ -220,7 +229,7 @@
       "description": "Select the unmodified native geometry candidate and preserve its sample count.",
       "evidence": {
         "kind": "existing_regression",
-        "source": "ApaPlanning/tests/candidateStages.cpp:32-56"
+        "source": "ApaPlanning/tests/candidateStages.cpp:125-151"
       },
       "input": {
         "request": {
@@ -269,7 +278,7 @@
       "description": "Select the unmodified native geometry candidate and preserve its sample count.",
       "evidence": {
         "kind": "existing_regression",
-        "source": "ApaPlanning/tests/candidateStages.cpp:32-56"
+        "source": "ApaPlanning/tests/candidateStages.cpp:125-151"
       },
       "input": {
         "request": {
@@ -318,7 +327,7 @@
       "description": "An oversized request cannot reach search.",
       "evidence": {
         "kind": "existing_regression",
-        "source": "ApaPlanning/tests/candidateStages.cpp:26-30"
+        "source": "ApaPlanning/tests/candidateStages.cpp:117-123"
       },
       "input": {
         "request": {
@@ -363,7 +372,7 @@
       "description": "When enabled with an unknown parkingAction, GenerateCandidates delegates fallback handling to GenerateGeometry/DiscretizeParkingPath and reports invalidSlot with errorCode 11.",
       "evidence": {
         "kind": "source_contract",
-        "source": "GenerateCandidates/src/mbd/GenerateCandidates.cpp:16-56"
+        "source": "GenerateCandidates/src/mbd/GenerateCandidates.cpp:16-90"
       },
       "input": {
         "enabled": true,

@@ -2,12 +2,13 @@
   "project_name": "APA_MBD",
   "module_name": "ApaPlanning",
   "chinese_name": "异步路径规划主干组件",
-  "version": "1.0",
+  "version": "2.0.0",
+  "author": "赵煜坤",
   "paradigm": "MBD",
   "architecture_type": "CompositeComponent",
   "category": {
-    "level_0": "自动泊车库",
-    "level_1": "规划包",
+    "level_0": "应用模块库",
+    "level_1": "APA包",
     "level_2": "规划总控组"
   },
   "expected_hierarchy": {
@@ -137,6 +138,14 @@
         "header_path": "../EvaluateCandidates/include/mbd/EvaluateCandidates.hpp",
         "source_path": "../EvaluateCandidates/src/mbd/EvaluateCandidates.cpp",
         "description": "候选路径综合筛选组件"
+      },
+      {
+        "instance_name": "selectOutput",
+        "class_name": "SelectPlanOutput",
+        "type": "LeafElement",
+        "header_path": "../SelectPlanOutput/include/mbd/SelectPlanOutput.hpp",
+        "source_path": "../SelectPlanOutput/src/mbd/SelectPlanOutput.cpp",
+        "description": "规划结果选择"
       }
     ]
   },

@@ -46,6 +46,27 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(status, 0, log)
         self.assertIn("components=4 models=1 specs=4 errors=0", log)
 
+    def test_apa_decision_step_one_contract(self):
+        status, log = self.run_tool("check", profile="apa", root=ROOT)
+        self.assertEqual(status, 0, log)
+        self.assertIn("components=37 models=10 specs=37 errors=0", log)
+
+        folder = ROOT / "ApaDecision"
+        model = json.loads((folder / "models/ApaDecision.json").read_text(encoding="utf-8"))
+        self.assertEqual([node["type"] for node in model["nodes"]],
+                         ["ValidateDecisionInput", "AdvanceDecisionState", "BuildDecisionOutput"])
+        self.assertEqual(model["ports"]["Param"], [])
+        self.assertEqual(model["ports"]["State"], [])
+        self.assertEqual(set(model["outputs"]), {"allowPlanning", "context", "acceptedPath", "errorCode"})
+        for leaf in ("ValidateDecisionInput", "AdvanceDecisionState", "BuildDecisionOutput"):
+            spec = json.loads((ROOT / leaf / f"doc/mbd/{leaf}_spec.json").read_text(encoding="utf-8"))
+            fields = spec["interface"]["state"]
+            if leaf == "AdvanceDecisionState":
+                self.assertEqual(len(fields), 16)
+                self.assertIn("cachedOutput", {entry["name"] for entry in fields})
+            else:
+                self.assertEqual(fields, [])
+
     def test_checks_sources_targets_and_types(self):
         def change(model):
             inputs = model["execution_sequence"][0]["inputs"]
@@ -60,6 +81,66 @@ class ScanTest(unittest.TestCase):
         for message in ("unknown field 'radiuz'", "unknown target 'bogus'",
                         "expected Boolean, got Real", "parameter binding must read param"):
             self.assertIn(message, log)
+
+    def test_apa_control_step_two_contract(self):
+        leaves = ("PrepareControlFrame", "ExecuteSafeTracking", "ArbitrateControlOutput")
+        model_path = ROOT / "ApaControl/models/ApaControl.json"
+        self.assertTrue(model_path.is_file(), "ApaControl must have a composite model")
+        model = json.loads(model_path.read_text(encoding="utf-8"))
+        self.assertEqual([node["type"] for node in model["nodes"]], list(leaves))
+        self.assertEqual(model["ports"]["Param"], [])
+        self.assertEqual(model["ports"]["State"], [])
+        self.assertEqual(len(model["ports"]["Input"]), 5)
+        self.assertEqual(set(model["outputs"]), {
+            "controlCmd", "actuatorCmd", "trackingFinished", "emergencyTriggered", "errorCode",
+            "committedProjectionValid", "committedSegmentStartIndex",
+            "committedSegmentEndIndex", "committedSegmentProgressM",
+        })
+        for leaf in leaves:
+            path = ROOT / leaf / f"doc/mbd/{leaf}_spec.json"
+            spec = json.loads(path.read_text(encoding="utf-8"))
+            owns_state = leaf == "ExecuteSafeTracking"
+            self.assertEqual(len(spec["interface"]["state"]), 15 if owns_state else 0)
+            self.assertEqual(len(spec["interface"]["param"]), 7 if owns_state else 0)
+
+    def test_apa_step_three_selectors_are_last_and_stateless(self):
+        for owner, tail, leaf, group in (
+                ("GenerateCandidates", "selectResult", "SelectCandidateResult", "候选生成组"),
+                ("ApaPlanning", "selectOutput", "SelectPlanOutput", "规划总控组")):
+            model = json.loads((ROOT / owner / f"models/{owner}.json").read_text(encoding="utf-8"))
+            self.assertEqual(model["nodes"][-1], {"name": tail, "type": leaf})
+            self.assertEqual(model["execution_sequence"][-1]["node"], tail)
+            for port, connection in model["outputs"].items():
+                if port != "diagnostics":
+                    self.assertEqual(connection, f"{tail}Out.{port}")
+            spec = json.loads((ROOT / leaf / f"doc/mbd/{leaf}_spec.json").read_text(encoding="utf-8"))
+            self.assertEqual(spec["interface"]["param"], [])
+            self.assertEqual(spec["interface"]["state"], [])
+            self.assertEqual(spec["category"]["level_2"], group)
+
+    def test_apa_step_four_recovery_pipeline_contract(self):
+        owner = "ClearanceRecoveryPlan"
+        folder = ROOT / owner
+        model_path = folder / "models/ClearanceRecoveryPlan.json"
+        self.assertTrue(model_path.is_file(), "recovery must be an expandable component")
+        model = json.loads(model_path.read_text(encoding="utf-8"))
+        leaves = ("CheckRecoveryEligibility", "PlanRecoveryTrajectory", "AssembleRecoveryPath")
+        self.assertEqual([node["type"] for node in model["nodes"]], list(leaves))
+        self.assertEqual(len(model["ports"]["Input"]), 9)
+        self.assertEqual(set(model["outputs"]), {"recoveryPrefix", "recoveryReady", "errorCode"})
+        self.assertEqual(model["ports"]["Param"], [])
+        self.assertEqual(model["ports"]["State"], [])
+        expected_defaults = (
+            {"maxRecoveryTimeout": 15.0},
+            {"prefixLength": 0.8, "recoverySpeed": 0.15, "maxRecoveryTimeout": 15.0},
+            {"prefixLength": 0.8, "recoverySpeed": 0.15},
+        )
+        for leaf, defaults in zip(leaves, expected_defaults):
+            spec_file = ROOT / leaf / "doc/mbd" / f"{leaf}_spec.json"
+            spec = json.loads(spec_file.read_text(encoding="utf-8"))
+            self.assertEqual(spec["interface"]["state"], [])
+            self.assertEqual({k["name"]: k["default"] for k in spec["interface"]["param"]}, defaults)
+            self.assertEqual(spec["category"]["level_2"], "恢复组")
 
     def test_checks_order_condition_and_missing_inputs(self):
         def change(model):
@@ -489,7 +570,7 @@ void ApaPlanning::run(const Input&, Output&) {{
         self.assertEqual(status, 1, log)
         self.assertIn("@cn_name mismatch", log)
         self.assertIn("expected @type component in source", log)
-        self.assertIn("effective lines (limit 120)", log)
+        self.assertIn("effective lines (limit 100)", log)
 
     def test_checks_tags_in_comments_not_literals(self):
         self.source.write_text(
@@ -517,7 +598,7 @@ void ApaPlanning::run(const Input&, Output&) {{
         code = self.source.read_text().replace("    auto local = [] { return 1; };", """\
     /** @brief 执行条件分支合流 */
     // A comment with a question mark: ready?
-    const char* label = "ready?";
+    const char label = '?';
     const bool enabled = input.enabled;
     int merged;
     if (enabled) {
@@ -779,7 +860,10 @@ namespace apa {
  * @version 1.0
  */
 void ApaPlanning::run(const Input& input, Output&) {
-  ParkingPathData localPath{};
+  ApaControl localModule{};
+  ParkingPathData localPath0;
+  const apa::ParkingPathData& referencedPath0 = input.path;
+  const auto inferredPath0 = input.path;
   const bool badExpr = input.a && input.b && input.c;
   if (!badExpr) {
     sub_.second.run(secIn, secOut);
@@ -793,9 +877,13 @@ void ApaPlanning::run(const Input& input, Output&) {
         self.assertIn("CMT-009/010", log)
         self.assertIn("CMT-026/035", log)
         self.assertIn("BODY-022", log)
+        self.assertIn("ParkingPathData localPath0", log)
+        self.assertIn("apa::ParkingPathData referencedPath0", log)
+        self.assertIn("auto inferredPath0", log)
         self.assertIn("BODY-031/033/041", log)
         self.assertIn("BODY-041", log)
         self.assertIn("BODY-025/026", log)
+        self.assertIn("execute branch must not access structure members", log)
         self.assertIn("v3.9 Sub order mismatch", log)
 
     def test_accepts_evidence_in_relocated_helper_source(self):

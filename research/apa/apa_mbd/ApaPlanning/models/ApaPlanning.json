@@ -9,7 +9,8 @@
     "GenerateCandidates.hpp",
     "BuildPlanResult.hpp",
     "EvaluateCandidates.hpp",
-    "ApaPlanningDiagnostics.hpp"
+    "ApaPlanningDiagnostics.hpp",
+    "SelectPlanOutput.hpp"
   ],
   "ports": {
     "Input": [
@@ -33,7 +34,8 @@
       "ClearanceRecoveryPlan recoveryPlan;",
       "GenerateCandidates generateCandidates;",
       "BuildPlanResult buildResult;",
-      "EvaluateCandidates evaluateCandidates;"
+      "EvaluateCandidates evaluateCandidates;",
+      "SelectPlanOutput selectOutput;"
     ]
   },
   "nodes": [
@@ -60,6 +62,10 @@
     {
       "name": "evaluateCandidates",
       "type": "EvaluateCandidates"
+    },
+    {
+      "name": "selectOutput",
+      "type": "SelectPlanOutput"
     }
   ],
   "execution_sequence": [
@@ -128,12 +134,29 @@
         "environment": "prepareSceneOut.preparedEnvironment",
         "enabled": "input.enabled && !(input.decisionContext.requestRecovery || (input.decisionContext.recoveryState == 4 && !input.feedback.native.present)) && buildResultOut.resultValid"
       }
+    },
+    {
+      "node": "selectOutput",
+      "type": "SelectPlanOutput",
+      "inputs": {
+        "enabled": "input.enabled",
+        "recoveryRequested": "input.enabled && (input.decisionContext.requestRecovery || (input.decisionContext.recoveryState == 4 && !input.feedback.native.present))",
+        "resultValid": "buildResultOut.resultValid",
+        "recoveryReady": "recoveryPlanOut.recoveryReady",
+        "recoveryError": "recoveryPlanOut.errorCode",
+        "recoveryPath": "recoveryPlanOut.recoveryPrefix",
+        "regularSuccess": "buildResultOut.resultValid && evaluateCandidatesOut.passedSafetyGate",
+        "evaluateError": "evaluateCandidatesOut.errorCode",
+        "evaluatedPath": "evaluateCandidatesOut.evaluatedPath",
+        "buildError": "buildResultOut.errorCode",
+        "finalPath": "buildResultOut.finalPath"
+      }
     }
   ],
   "outputs": {
-    "plannedPath": "(input.enabled && (input.decisionContext.requestRecovery || (input.decisionContext.recoveryState == 4 && !input.feedback.native.present))) ? recoveryPlanOut.recoveryPrefix : (buildResultOut.resultValid ? evaluateCandidatesOut.evaluatedPath : buildResultOut.finalPath)",
-    "planningSuccess": "!input.enabled ? false : ((input.decisionContext.requestRecovery || (input.decisionContext.recoveryState == 4 && !input.feedback.native.present)) ? recoveryPlanOut.recoveryReady : (buildResultOut.resultValid && evaluateCandidatesOut.passedSafetyGate))",
-    "errorCode": "!input.enabled ? 0 : ((input.decisionContext.requestRecovery || (input.decisionContext.recoveryState == 4 && !input.feedback.native.present)) ? recoveryPlanOut.errorCode : (buildResultOut.resultValid ? evaluateCandidatesOut.errorCode : buildResultOut.errorCode))",
+    "plannedPath": "selectOutputOut.plannedPath",
+    "planningSuccess": "selectOutputOut.planningSuccess",
+    "errorCode": "selectOutputOut.errorCode",
     "diagnostics": "buildResultOut.diagnostics"
   },
   "parameter_bindings": {}

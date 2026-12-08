@@ -1,13 +1,14 @@
 {
   "project_name": "APA_MBD",
   "module_name": "ApaDecision",
-  "chinese_name": "任务与恢复决策元件",
-  "version": "1.0",
+  "chinese_name": "任务与恢复决策",
+  "version": "2.0.0",
+  "author": "赵煜坤",
   "paradigm": "MBD",
-  "architecture_type": "Element",
+  "architecture_type": "CompositeComponent",
   "category": {
-    "level_0": "自动泊车库",
-    "level_1": "决策包",
+    "level_0": "应用模块库",
+    "level_1": "APA包",
     "level_2": "状态机组"
   },
   "interface": {
@@ -15,27 +16,25 @@
     "header_path": "include/mbd/ApaDecision.hpp",
     "source_path": "src/mbd/ApaDecision.cpp",
     "path_base": "component_root",
+    "model_path": "models/ApaDecision.json",
     "input": [
       {
         "name": "feedback",
         "type": "VehicleFeedbackData",
         "unit": "-",
-        "description": "校验后的底盘状态",
-        "cpp_initializer": "{}"
+        "description": "校验后的底盘状态"
       },
       {
         "name": "task",
         "type": "ParkingTaskData",
         "unit": "-",
-        "description": "校验后的任务数据",
-        "cpp_initializer": "{}"
+        "description": "校验后的任务数据"
       },
       {
         "name": "plannedPath",
         "type": "ParkingPathData",
         "unit": "-",
-        "description": "规划模块产出的候选轨迹",
-        "cpp_initializer": "{}"
+        "description": "规划模块产出的候选轨迹"
       },
       {
         "name": "pathReceived",
@@ -78,15 +77,13 @@
         "name": "context",
         "type": "DecisionContextData",
         "unit": "-",
-        "description": "决策状态机上下文",
-        "cpp_initializer": "{}"
+        "description": "决策状态机上下文"
       },
       {
         "name": "acceptedPath",
         "type": "ParkingPathData",
         "unit": "-",
-        "description": "接纳并确认有效的执行路径",
-        "cpp_initializer": "{}"
+        "description": "接纳并确认有效的执行路径"
       },
       {
         "name": "errorCode",
@@ -96,158 +93,34 @@
         "default": 0
       }
     ],
-    "param": [
+    "param": [],
+    "state": [],
+    "sub_modules": [
       {
-        "name": "standstillThreshold",
-        "type": "Real",
-        "unit": "s",
-        "description": "停稳确认计时门限 (s)",
-        "default": 0.2
+        "instance_name": "validateInput",
+        "class_name": "ValidateDecisionInput",
+        "type": "LeafElement",
+        "header_path": "../ValidateDecisionInput/include/mbd/ValidateDecisionInput.hpp",
+        "source_path": "../ValidateDecisionInput/src/mbd/ValidateDecisionInput.cpp",
+        "description": "决策输入校验"
       },
       {
-        "name": "maxRecoveryDuration",
-        "type": "Real",
-        "unit": "s",
-        "description": "净距恢复最大超时 (s) - 严格标定自 apaTrackingPolicy.h",
-        "default": 15.0
+        "instance_name": "advanceState",
+        "class_name": "AdvanceDecisionState",
+        "type": "LeafElement",
+        "header_path": "../AdvanceDecisionState/include/mbd/AdvanceDecisionState.hpp",
+        "source_path": "../AdvanceDecisionState/src/mbd/AdvanceDecisionState.cpp",
+        "description": "推进决策状态"
       },
       {
-        "name": "recoverySpeedLimit",
-        "type": "Real",
-        "unit": "m/s",
-        "description": "净距恢复最高限速 (m/s) - 严格标定自 apaTrackingPolicy.h",
-        "default": 0.15
-      },
-      {
-        "name": "goalDistTolerance",
-        "type": "Real",
-        "unit": "m",
-        "description": "到位停车距离容差 (m)",
-        "default": 0.1
-      },
-      {
-        "name": "goalYawTolerance",
-        "type": "Real",
-        "unit": "rad",
-        "description": "到位停正角度容差 (rad)",
-        "default": 0.03490658503988659
+        "instance_name": "buildOutput",
+        "class_name": "BuildDecisionOutput",
+        "type": "LeafElement",
+        "header_path": "../BuildDecisionOutput/include/mbd/BuildDecisionOutput.hpp",
+        "source_path": "../BuildDecisionOutput/src/mbd/BuildDecisionOutput.cpp",
+        "description": "装配决策输出"
       }
-    ],
-    "state": [
-      {
-        "name": "currentState",
-        "type": "Integer",
-        "unit": "-",
-        "description": "内部主状态 (0:Standby, 1:Planning, 2:Controlling, 3:Recovery, 4:Completed, 5:Failed)",
-        "default": 0
-      },
-      {
-        "name": "activeTaskId",
-        "type": "Integer",
-        "unit": "-",
-        "description": "当前活跃任务ID",
-        "default": 0
-      },
-      {
-        "name": "standstillTimer",
-        "type": "Real",
-        "unit": "s",
-        "description": "车辆连续静止累计时间 (s)",
-        "default": 0.0
-      },
-      {
-        "name": "recoveryTimer",
-        "type": "Real",
-        "unit": "s",
-        "description": "恢复动作累计耗时 (s)",
-        "default": 0.0
-      },
-      {
-        "name": "pathAccepted",
-        "type": "Boolean",
-        "unit": "-",
-        "description": "是否已接纳有效路径",
-        "default": false
-      },
-      {
-        "name": "storedPath",
-        "type": "ParkingPathData",
-        "unit": "-",
-        "description": "锁存的执行路径",
-        "cpp_initializer": "{}"
-      },
-      {
-        "name": "lastTimestamp",
-        "type": "Real",
-        "unit": "s",
-        "description": "上一周期时间戳",
-        "default": 0.0
-      },
-      {
-        "name": "clockInitialized",
-        "type": "Boolean",
-        "unit": "-",
-        "description": "是否已有供时序校验的物理帧",
-        "default": false
-      },
-      {
-        "name": "nativeMode",
-        "type": "Boolean",
-        "unit": "-",
-        "description": "当前任务所接受的反馈契约模式已锁定",
-        "default": false
-      },
-      {
-        "name": "latchedError",
-        "type": "Integer",
-        "unit": "-",
-        "description": "当前任务锁存的决策错误码 (0: 无错误)",
-        "default": 0
-      },
-      {
-        "name": "recoveryId",
-        "type": "std::uint64_t",
-        "unit": "-",
-        "description": "当前恢复流程的编号 (0: 未建立)",
-        "default": 0
-      },
-      {
-        "name": "pathVersion",
-        "type": "std::uint64_t",
-        "unit": "-",
-        "description": "当前任务已接纳路径的版本号",
-        "default": 0
-      },
-      {
-        "name": "recoveryRequestFrame",
-        "type": "std::uint64_t",
-        "unit": "-",
-        "description": "发出恢复停稳请求时的物理帧号",
-        "default": 0
-      },
-      {
-        "name": "nextRecoveryAttempt",
-        "type": "Real",
-        "unit": "s",
-        "description": "允许下一次重试的仿真时间 (s)",
-        "default": 0.0
-      },
-      {
-        "name": "failedRecoveryAttempts",
-        "type": "Integer",
-        "unit": "-",
-        "description": "本次恢复中已失败的规划次数",
-        "default": 0
-      },
-      {
-        "name": "cachedOutput",
-        "type": "ApaDecisionOutputCache",
-        "unit": "-",
-        "description": "上次处理的输出，供同帧重放",
-        "cpp_initializer": "{}"
-      }
-    ],
-    "sub_modules": []
+    ]
   },
   "expected_hierarchy": {
     "parent": "ApaSystem",
@@ -259,7 +132,7 @@
       "description": "A stopped vehicle with a new valid task requests planning before tracking.",
       "evidence": {
         "kind": "source_contract",
-        "source": "ApaDecision/src/mbd/ApaDecision.cpp:44-63"
+        "source": "AdvanceDecisionState/src/mbd/AdvanceDecisionState.cpp:74-91"
       },
       "input": {
         "feedback": {

@@ -4,14 +4,19 @@ project(ApaControl VERSION 1.0.0 LANGUAGES C CXX)
 if(NOT TARGET apa::FuncModule)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../lib" "${CMAKE_CURRENT_BINARY_DIR}/_deps/lib")
 endif()
-if(NOT TARGET apa::ControlSupport)
-  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../lib/src/control"
-                   "${CMAKE_CURRENT_BINARY_DIR}/_deps/apa_control_support")
-endif()
+foreach(child IN ITEMS PrepareControlFrame ExecuteSafeTracking ArbitrateControlOutput)
+  if(NOT TARGET apa::${child})
+    add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../${child}" "${CMAKE_CURRENT_BINARY_DIR}/_deps/${child}")
+  endif()
+endforeach()
 
 add_library(ApaControl SHARED src/mbd/ApaControl.cpp)
 add_library(apa::ApaControl ALIAS ApaControl)
-target_link_libraries(ApaControl PUBLIC apa::FuncModule apa::ControlSupport)
+target_link_libraries(ApaControl PUBLIC
+  apa::FuncModule
+  apa::PrepareControlFrame
+  apa::ExecuteSafeTracking
+  apa::ArbitrateControlOutput)
 target_compile_features(ApaControl PUBLIC cxx_std_20)
 target_include_directories(ApaControl PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/mbd>

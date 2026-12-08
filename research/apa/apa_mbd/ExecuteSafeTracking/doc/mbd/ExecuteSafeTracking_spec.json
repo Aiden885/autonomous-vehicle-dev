@@ -1,0 +1,258 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "ExecuteSafeTracking",
+  "chinese_name": "安全轨迹跟踪",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "跟踪控制组"
+  },
+  "expected_hierarchy": {
+    "parent": "ApaControl",
+    "depth": 2
+  },
+  "interface": {
+    "traits_name": "ExecuteSafeTrackingTraits",
+    "header_path": "include/mbd/ExecuteSafeTracking.hpp",
+    "source_path": "src/mbd/ExecuteSafeTracking.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "feedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "经校验的后轴底盘反馈，含带符号车速与前轮转角"
+      },
+      {
+        "name": "path",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "已接纳的执行路径"
+      },
+      {
+        "name": "environment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "环境障碍物"
+      },
+      {
+        "name": "decisionContext",
+        "type": "DecisionContextData",
+        "unit": "-",
+        "description": "决策状态机上下文"
+      },
+      {
+        "name": "resetTaskState",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "处理本帧前复位控制器状态",
+        "default": false
+      },
+      {
+        "name": "prepared",
+        "type": "ControlFramePreparationData",
+        "unit": "-",
+        "description": "原生反馈的无状态校核结果"
+      }
+    ],
+    "output": [
+      {
+        "name": "result",
+        "type": "ApaControlOutputCache",
+        "unit": "-",
+        "description": "本帧最终执行结果和已提交投影信息"
+      }
+    ],
+    "param": [
+      {
+        "name": "maxAllowedSteer",
+        "type": "Real",
+        "unit": "rad",
+        "description": "最大前轮转角限幅 (rad)",
+        "default": 0.6598714414429312
+      },
+      {
+        "name": "maxSpeedNormal",
+        "type": "Real",
+        "unit": "m/s",
+        "description": "正常泊车限速 (m/s)",
+        "default": 0.8
+      },
+      {
+        "name": "recoverySpeed",
+        "type": "Real",
+        "unit": "m/s",
+        "description": "恢复前缀限速红线 (m/s)",
+        "default": 0.15
+      },
+      {
+        "name": "lateralKp",
+        "type": "Real",
+        "unit": "-",
+        "description": "横向误差比例增益",
+        "default": 1.2
+      },
+      {
+        "name": "headingKp",
+        "type": "Real",
+        "unit": "-",
+        "description": "航向误差比例增益",
+        "default": 1.5
+      },
+      {
+        "name": "safetyBrakeDist",
+        "type": "Real",
+        "unit": "-",
+        "description": "预留，兼容历史安全制动距离配置",
+        "default": 0.3
+      },
+      {
+        "name": "lookaheadDistance",
+        "type": "Real",
+        "unit": "m",
+        "description": "前视距离 (m)",
+        "default": 0.8
+      }
+    ],
+    "state": [
+      {
+        "name": "currentTargetIndex",
+        "type": "Integer",
+        "unit": "-",
+        "description": "当前追踪的离散轨迹点索引",
+        "default": 0
+      },
+      {
+        "name": "segmentStartIndex",
+        "type": "Integer",
+        "unit": "-",
+        "description": "最近一次已确认挡位段的起点索引",
+        "default": 0
+      },
+      {
+        "name": "lastTimestamp",
+        "type": "Real",
+        "unit": "-",
+        "description": "上一物理反馈时间戳（用于幂等防重放）",
+        "default": 0.0
+      },
+      {
+        "name": "lateralIntegral",
+        "type": "Real",
+        "unit": "-",
+        "description": "预留，兼容历史横向积分状态",
+        "default": 0.0
+      },
+      {
+        "name": "lastSteerOutput",
+        "type": "Real",
+        "unit": "-",
+        "description": "上一时刻转向输出（用于平滑滤波）",
+        "default": 0.0
+      },
+      {
+        "name": "lastThrottleOutput",
+        "type": "Real",
+        "unit": "-",
+        "description": "预留，兼容历史油门状态",
+        "default": 0.0
+      },
+      {
+        "name": "lastBrakeOutput",
+        "type": "Real",
+        "unit": "-",
+        "description": "预留，兼容历史制动状态",
+        "default": 0.0
+      },
+      {
+        "name": "clockInitialized",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "是否已有供时序校验的物理帧",
+        "default": false
+      },
+      {
+        "name": "replayInvalid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "当前重放输入是否已被判定不一致",
+        "default": false
+      },
+      {
+        "name": "liveSceneSeen",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "已接收实时动态场景的会话不可在途中回退离线模式",
+        "default": false
+      },
+      {
+        "name": "lastLiveSceneVersion",
+        "type": "std::uint64_t",
+        "unit": "-",
+        "description": "已处理最新实时物理帧的版本高水位标记",
+        "default": 0
+      },
+      {
+        "name": "lastTypedNativeFrameId",
+        "type": "std::uint64_t",
+        "unit": "-",
+        "description": "用于防止重复物理帧推进踏板执行器",
+        "default": 0
+      },
+      {
+        "name": "cachedInput",
+        "type": "ApaControlInputCache",
+        "unit": "-",
+        "description": "上一已处理帧的输入快照"
+      },
+      {
+        "name": "cachedOutput",
+        "type": "ApaControlOutputCache",
+        "unit": "-",
+        "description": "上次处理的输出，供同帧重放"
+      },
+      {
+        "name": "nativeLongitudinal",
+        "type": "ApaNativeLongitudinalState",
+        "unit": "-",
+        "description": "原版纵向控制和踏板执行器的跨帧状态"
+      }
+    ],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "invalid_feedback_stops_tracking",
+      "description": "输入无效时保持制动，不给出已提交投影。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ExecuteSafeTracking/src/mbd/ExecuteSafeTracking.cpp:16-19"
+      },
+      "input": {
+        "feedback": {
+          "valid": false
+        },
+        "decisionContext": {
+          "allowTracking": true
+        }
+      },
+      "output": {
+        "result": {
+          "errorCode": 5,
+          "controlCmd": {
+            "controlActive": false
+          },
+          "actuatorCmd": {
+            "throttlePedal": 0,
+            "brakePedal": 1
+          },
+          "committedProjectionValid": false
+        }
+      }
+    }
+  ]
+}

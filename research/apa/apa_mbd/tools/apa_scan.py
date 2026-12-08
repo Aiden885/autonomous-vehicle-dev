@@ -14,14 +14,17 @@ from apa_scan_fixtures import fixture_frames, fixture_values
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[1]
 CATEGORY_LEVELS = {"apa": range(3), "qing": range(4)}
-# Exact direct children from the 20261120 checklist, sections II.1 and II.2.
+# Direct children from the 20261120 checklist and subsequent component splits.
 APA_CHILDREN = {
     "ApaSystem": ("ApaDecision", "ApaPlanning", "ApaControl"),
+    "ApaDecision": ("ValidateDecisionInput", "AdvanceDecisionState", "BuildDecisionOutput"),
+    "ApaControl": ("PrepareControlFrame", "ExecuteSafeTracking", "ArbitrateControlOutput"),
     "ApaPlanning": ("PreparePlanningScene", "ResolvePlanningRequest", "ClearanceRecoveryPlan",
-                    "GenerateCandidates", "BuildPlanResult", "EvaluateCandidates"),
+                    "GenerateCandidates", "BuildPlanResult", "EvaluateCandidates", "SelectPlanOutput"),
+    "ClearanceRecoveryPlan": ("CheckRecoveryEligibility", "PlanRecoveryTrajectory", "AssembleRecoveryPath"),
     "PreparePlanningScene": ("InitializeScene", "CheckSnapshotStart"),
     "ResolvePlanningRequest": ("ValidateSlotGeometry", "NormalizePlanningFrame", "BuildTargetConstraints"),
-    "GenerateCandidates": ("ParkingExit", "GenerateGeometry", "SearchParkingRoute"),
+    "GenerateCandidates": ("ParkingExit", "GenerateGeometry", "SearchParkingRoute", "SelectCandidateResult"),
     "GenerateGeometry": ("VerticalTailIn", "ParallelParking", "DiagonalParking", "VerticalHeadIn",
                          "DiscretizeParkingPath"),
     "EvaluateCandidates": ("CheckPathStructure", "CheckCandidateSweep", "CompareCandidateQuality"),
@@ -335,6 +338,8 @@ class Project:
         spec = {"project_name": "APA_MBD" if self.profile == "apa" else "QingMbdExample_1112",
                 "module_name": name, "chinese_name": tags["cn_name"], "version": tags["version"],
                 "paradigm": "MBD", "architecture_type": architecture(component), "category": categories}
+        if self.profile == "apa" and "author" in tags:
+            spec["author"] = tags["author"]
         if name in self.layout:
             spec["expected_hierarchy"] = self.layout[name]
         spec.update(interface=interface, test_cases=[])
@@ -363,6 +368,8 @@ class Project:
             if not isinstance(value, str) or not value.strip():
                 self.error(f"{where}.category.{key}", "missing category label")
         if self.profile == "apa":
+            if "author" in raw and raw["author"] != component.tags.get("author"):
+                self.error(f"{where}.author", "differs from the source @author")
             for key in sorted(set(category) - required):
                 if re.fullmatch(r"level_\d+", key):
                     self.error(f"{where}.category.{key}", "unexpected category level")

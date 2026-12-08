@@ -55,12 +55,12 @@ class BuildTargetConstraints : public FuncModule<BuildTargetConstraintsTraits> {
    * @brief 提取车位物理约束并绑定运动学转弯能力极值
    * @cn_name 目标约束边界构建元件
    * @type element
-   * @tag_level0 自动泊车库
-   * @tag_level1 规划包
+   * @tag_level0 应用模块库
+   * @tag_level1 APA包
    * @tag_level2 解析组
-   * @version 1.0
+   * @version 2.0.0
    * @date 2026-11-20
-   * @author aide
+   * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;
 };

@@ -55,12 +55,12 @@ class PreparePlanningScene : public FuncModule<PreparePlanningSceneTraits> {
    * @brief 调度场景深拷贝与起点安全检查
    * @cn_name 规划场景准备组件
    * @type component
-   * @tag_level0 自动泊车库
-   * @tag_level1 规划包
+   * @tag_level0 应用模块库
+   * @tag_level1 APA包
    * @tag_level2 准备组
-   * @version 1.0
+   * @version 2.0.0
    * @date 2026-11-20
-   * @author aide
+   * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;
 };

@@ -13,6 +13,10 @@ endif()
 if(NOT TARGET apa::ParkingExit)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../ParkingExit" "${CMAKE_CURRENT_BINARY_DIR}/_deps/ParkingExit")
 endif()
+if(NOT TARGET apa::SelectCandidateResult)
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../SelectCandidateResult"
+                   "${CMAKE_CURRENT_BINARY_DIR}/_deps/SelectCandidateResult")
+endif()
 
 add_library(GenerateCandidates SHARED src/mbd/GenerateCandidates.cpp)
 add_library(apa::GenerateCandidates ALIAS GenerateCandidates)
@@ -20,7 +24,8 @@ target_link_libraries(GenerateCandidates PUBLIC
   apa::FuncModule
   apa::GenerateGeometry
   apa::SearchParkingRoute
-  apa::ParkingExit)
+  apa::ParkingExit
+  apa::SelectCandidateResult)
 target_compile_features(GenerateCandidates PUBLIC cxx_std_20)
 target_include_directories(GenerateCandidates PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/mbd>

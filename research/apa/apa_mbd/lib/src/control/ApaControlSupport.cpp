@@ -1,4 +1,4 @@
-#include "ApaControlSupport.hpp"
+#include "ExecuteSafeTracking.hpp"
 #include "ApaStaticSweep.hpp"
 #include "NativeLongitudinal.hpp"
 #include "nativeSteering.h"
@@ -28,7 +28,7 @@ ActuatorCommand hold(const VehicleFeedbackData& feedback, Boolean trustFeedback,
   return out;
 }
 
-Boolean sameControlFrame(const ApaControlTraits::Input& a, const ApaControlInputCache& b) {
+Boolean sameControlFrame(const ExecuteSafeTrackingTraits::Input& a, const ApaControlInputCache& b) {
   const auto& x = a.feedback;
   const auto& y = b.feedback;
   const auto& p = a.path;
@@ -60,14 +60,14 @@ Boolean sameControlFrame(const ApaControlTraits::Input& a, const ApaControlInput
 }
 
 /** @brief Keeps the preinitialized full brake hold and publishes an emergency reason. */
-void stopForSafety(ApaControlTraits::Output& output, Integer errorCode) {
+void stopForSafety(ApaControlOutputCache& output, Integer errorCode) {
   output.errorCode = errorCode;
   output.emergencyTriggered = true;
   output.controlCmd.emergencyBrake = true;
 }
 
 /** @brief Dispatches same-frame safety without substituting offline safety for live input. */
-Integer safetyError(const ApaControlTraits::Input& input, const ApaControlTraits::State& state,
+Integer safetyError(const ExecuteSafeTrackingTraits::Input& input, const ExecuteSafeTrackingTraits::State& state,
     Integer retained, Integer segmentStart, Integer segmentLast, Integer nearest,
     Real commandSteer, Real targetSpeed, const Telemetry* measured) {
   const auto& environment = input.environment;
@@ -134,7 +134,7 @@ void copyControlOutput(Dst& dst, const Src& src) {
   dst.committedSegmentProgressM = src.committedSegmentProgressM;
 }
 
-ApaControlInputCache cacheControlInput(const ApaControlTraits::Input& src) {
+ApaControlInputCache cacheControlInput(const ExecuteSafeTrackingTraits::Input& src) {
   ApaControlInputCache dst{};
   dst.feedback = src.feedback;
   dst.path = src.path;
@@ -143,20 +143,11 @@ ApaControlInputCache cacheControlInput(const ApaControlTraits::Input& src) {
   dst.resetTaskState = src.resetTaskState;
   return dst;
 }
-} // namespace
 
-void runControlWithNativeLongitudinal(ApaControl& control, const ApaControlTraits::Input& input,
-    const NativeLongitudinalFeedback& feedback, ApaControlTraits::Output& output) {
-  auto state = control.getState();
-  runControlFrame<ApaControlTraits>(input, control.getParam(), state, &feedback, output);
-  control.setState(state);
-}
-
-template <typename Traits>
-void runControlFrame(const typename Traits::Input& input, const typename Traits::Param& param,
-    typename Traits::State& state, const NativeLongitudinalFeedback* measured,
-    typename Traits::Output& output) {
-  if (input.resetTaskState) state = ApaControlTraits::State{};
+void runControlFrame(const ExecuteSafeTrackingTraits::Input& input, const ExecuteSafeTrackingTraits::Param& param,
+    ExecuteSafeTrackingTraits::State& state, const NativeLongitudinalFeedback* measured,
+    ApaControlOutputCache& output) {
+  if (input.resetTaskState) state = ExecuteSafeTrackingTraits::State{};
   const auto& fb = input.feedback;
   auto& native = state.nativeLongitudinal;
   const staticSweep::Pose current{fb.vehicleX, fb.vehicleY, fb.vehicleYaw};
@@ -185,7 +176,7 @@ void runControlFrame(const typename Traits::Input& input, const typename Traits:
       native.projectionIndex = 0;
       native.projectionProgress = 0.0;
     }
-    output = ApaControlTraits::Output{};
+    output = ApaControlOutputCache{};
     const Boolean motionStopped = !native.selected ||
         (cycleMatches && measured->motionSpeed <= 0.02);
     output.actuatorCmd = hold(fb, validFeedback && fresh, state.cachedInput.feedback.gear, motionStopped);
@@ -378,8 +369,33 @@ void runControlFrame(const typename Traits::Input& input, const typename Traits:
   }
 }
 
-template void runControlFrame<ApaControlTraits>(const ApaControlTraits::Input&,
-    const ApaControlTraits::Param&, ApaControlTraits::State&,
-    const NativeLongitudinalFeedback*, ApaControlTraits::Output&);
+} // namespace
+
+template <typename Traits>
+void runPreparedControlFrame(const typename Traits::Input& input, const typename Traits::Param& param,
+    typename Traits::State& state, const NativeLongitudinalFeedback* injected,
+    ApaControlOutputCache& output) {
+  if (injected) {
+    runControlFrame(input, param, state, injected, output);
+  } else if (input.prepared.nativePresent) {
+    const auto& measured = input.feedback.native;
+    const Boolean physicalFrameMatches = input.resetTaskState ||
+        measured.frameId > state.lastTypedNativeFrameId ||
+        (measured.frameId == state.lastTypedNativeFrameId &&
+         input.feedback.timestamp == state.lastTimestamp);
+    const Boolean sampleMatches = input.prepared.sampleMatches && physicalFrameMatches;
+    const NativeLongitudinalFeedback native{
+        sampleMatches ? &measured.vehicleProfileId[0] : "",
+        measured.motionSpeed, measured.longitudinalAcceleration,
+        input.prepared.roadGravityAlongHeading, measured.cycleTime, measured.maxAbsAcceleration};
+    runControlFrame(input, param, state, &native, output);
+  } else {
+    runControlFrame(input, param, state, nullptr, output);
+  }
+}
+
+template void runPreparedControlFrame<ExecuteSafeTrackingTraits>(const ExecuteSafeTrackingTraits::Input&,
+    const ExecuteSafeTrackingTraits::Param&, ExecuteSafeTrackingTraits::State&,
+    const NativeLongitudinalFeedback*, ApaControlOutputCache&);
 
 } // namespace apa::control

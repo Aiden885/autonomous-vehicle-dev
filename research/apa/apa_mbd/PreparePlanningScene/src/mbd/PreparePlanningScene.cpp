@@ -6,12 +6,12 @@ namespace apa {
  * @brief 调度场景深拷贝与起点安全检查
  * @cn_name 规划场景准备组件
  * @type component
- * @tag_level0 自动泊车库
- * @tag_level1 规划包
+ * @tag_level0 应用模块库
+ * @tag_level1 APA包
  * @tag_level2 准备组
- * @version 1.0
+ * @version 2.0.0
  * @date 2026-11-20
- * @author aide
+ * @author 赵煜坤
  */
 void PreparePlanningScene::run(const Input& input, Output& output) {
   /** @brief 调度快照初始化子模块，冻结当前车辆位姿与感知环境 */
@@ -36,11 +36,13 @@ void PreparePlanningScene::run(const Input& input, Output& output) {
   const Boolean startSafe0 = checkStart_out.isStartSafe;
   const Boolean ready0 = checkStartEnabled0 && startSafe0;
   const Boolean sceneDisabled0 = !input.enabled;
+  const Integer startError0 = checkStart_out.startErrorCode;
+  const Integer snapshotError0 = initScene_out.snapshotErrorCode;
   Integer sceneError0;
   if (snapshotReady0) {
-    sceneError0 = checkStart_out.startErrorCode;
+    sceneError0 = startError0;
   } else {
-    sceneError0 = initScene_out.snapshotErrorCode;
+    sceneError0 = snapshotError0;
   }
   Integer sceneError1;
   if (sceneDisabled0) {

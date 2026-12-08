@@ -66,12 +66,12 @@ class GenerateGeometry : public FuncModule<GenerateGeometryTraits> {
    * @brief 根据车位类型分派 VT/HT/DTH/VH 场景求解，并统一调度离散化装配
    * @cn_name 几何路径生成组合组件
    * @type component
-   * @tag_level0 自动泊车库
-   * @tag_level1 规划包
+   * @tag_level0 应用模块库
+   * @tag_level1 APA包
    * @tag_level2 候选生成组
-   * @version 1.0
+   * @version 2.0.0
    * @date 2026-11-20
-   * @author aide
+   * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;
 };

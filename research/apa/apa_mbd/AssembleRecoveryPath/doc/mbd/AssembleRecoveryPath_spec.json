@@ -1,0 +1,180 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "AssembleRecoveryPath",
+  "chinese_name": "恢复路径装配",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "恢复组"
+  },
+  "expected_hierarchy": {
+    "parent": "ClearanceRecoveryPlan",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "AssembleRecoveryPathTraits",
+    "header_path": "include/mbd/AssembleRecoveryPath.hpp",
+    "source_path": "src/mbd/AssembleRecoveryPath.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "requested",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "本帧存在启用的恢复请求",
+        "default": false
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "世界坐标系泊车任务"
+      },
+      {
+        "name": "nativeResult",
+        "type": "NativeRecoveryTrajectory",
+        "unit": "-",
+        "description": "原生恢复结果的有符号里程采样"
+      },
+      {
+        "name": "planError",
+        "type": "Integer",
+        "unit": "-",
+        "description": "上游恢复错误码",
+        "default": 0
+      }
+    ],
+    "output": [
+      {
+        "name": "recoveryPrefix",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "经校验的世界坐标完整轨迹"
+      },
+      {
+        "name": "recoveryReady",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "恢复规划就绪",
+        "default": false
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "恢复阶段错误码",
+        "default": 0
+      }
+    ],
+    "param": [
+      {
+        "name": "prefixLength",
+        "type": "Real",
+        "unit": "m",
+        "description": "前缀最大脱困行程 (m)",
+        "default": 0.8
+      },
+      {
+        "name": "recoverySpeed",
+        "type": "Real",
+        "unit": "m/s",
+        "description": "恢复前缀最高限速 (m/s)",
+        "default": 0.15
+      }
+    ],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "idle",
+      "description": "未请求时返回空输出。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "AssembleRecoveryPath/src/mbd/AssembleRecoveryPath.cpp:16-42"
+      },
+      "input": {
+        "requested": false
+      },
+      "output": {
+        "recoveryReady": false,
+        "errorCode": 0,
+        "recoveryPrefix": {
+          "planOk": false,
+          "candidateRejected": false,
+          "pointCount": 0
+        }
+      }
+    },
+    {
+      "id": "reject_65",
+      "description": "失败 65 保留原错误码并标记拒绝。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "AssembleRecoveryPath/src/mbd/AssembleRecoveryPath.cpp:16-42"
+      },
+      "input": {
+        "requested": true,
+        "planError": 65
+      },
+      "output": {
+        "recoveryReady": false,
+        "errorCode": 65,
+        "recoveryPrefix": {
+          "planOk": false,
+          "candidateRejected": true,
+          "pointCount": 0,
+          "errorType": 65
+        }
+      }
+    },
+    {
+      "id": "reject_66",
+      "description": "失败 66 保留原错误码并标记拒绝。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "AssembleRecoveryPath/src/mbd/AssembleRecoveryPath.cpp:16-42"
+      },
+      "input": {
+        "requested": true,
+        "planError": 66
+      },
+      "output": {
+        "recoveryReady": false,
+        "errorCode": 66,
+        "recoveryPrefix": {
+          "planOk": false,
+          "candidateRejected": true,
+          "pointCount": 0,
+          "errorType": 66
+        }
+      }
+    },
+    {
+      "id": "reject_67",
+      "description": "失败 67 保留原错误码并标记拒绝。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "AssembleRecoveryPath/src/mbd/AssembleRecoveryPath.cpp:16-42"
+      },
+      "input": {
+        "requested": true,
+        "planError": 67
+      },
+      "output": {
+        "recoveryReady": false,
+        "errorCode": 67,
+        "recoveryPrefix": {
+          "planOk": false,
+          "candidateRejected": true,
+          "pointCount": 0,
+          "errorType": 67
+        }
+      }
+    }
+  ]
+}

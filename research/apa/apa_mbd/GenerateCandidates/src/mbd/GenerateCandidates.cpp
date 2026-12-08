@@ -6,12 +6,12 @@ namespace apa {
  * @brief 协调几何解析、混合A*启发式搜索与泊出分支，产出初步候选轨迹
  * @cn_name 泊车候选生成调度组件
  * @type component
- * @tag_level0 自动泊车库
- * @tag_level1 规划包
+ * @tag_level0 应用模块库
+ * @tag_level1 APA包
  * @tag_level2 候选生成组
- * @version 1.0
+ * @version 2.0.0
  * @date 2026-11-20
- * @author aide
+ * @author 赵煜坤
  */
 void GenerateCandidates::run(const Input& input, Output& output) {
   /** @brief 判定当前请求的泊入与泊出动作分支使能信号 */
@@ -32,9 +32,10 @@ void GenerateCandidates::run(const Input& input, Output& output) {
   /** @brief 非泊出模式时调度几何路径生成子模块，非法动作传入 0 号车位类以触发拦截 */
   const Boolean notParkOut0 = !parkOut0;
   const Boolean geometryEnabled0 = input.enabled && notParkOut0;
+  const Integer inputSlotKind0 = input.slotKind;
   Integer geometrySlotKind0;
   if (parkIn0) {
-    geometrySlotKind0 = input.slotKind;
+    geometrySlotKind0 = inputSlotKind0;
   } else {
     geometrySlotKind0 = 0;
   }
@@ -68,45 +69,25 @@ void GenerateCandidates::run(const Input& input, Output& output) {
   SearchParkingRouteTraits::Output routeSearch_out;
   sub_.routeSearch.run(routeSearch_in, routeSearch_out);
 
-  /** @brief 标量级联二进制合流错误码并各自独立合流原生结果与候选轨迹端口 */
-  Integer candidateError0;
-  if (searchEnabled0) {
-    candidateError0 = routeSearch_out.errorCode;
-  } else {
-    candidateError0 = geometryGen_out.errorCode;
-  }
-  Integer candidateError1;
-  if (parkOut0) {
-    candidateError1 = parkingExit_out.errorCode;
-  } else {
-    candidateError1 = candidateError0;
-  }
-  const Boolean candidatesEnabled0 = input.enabled;
-  Integer generationError0;
-  if (candidatesEnabled0) {
-    generationError0 = candidateError1;
-  } else {
-    generationError0 = 0;
-  }
-  if (parkOut0) {
-    output.result = parkingExit_out.result;
-  } else {
-    if (searchEnabled0) {
-      output.result = routeSearch_out.result;
-    } else {
-      output.result = geometryGen_out.result;
-    }
-  }
-  if (parkOut0) {
-    output.candidatePath = parkingExit_out.candidatePath;
-  } else {
-    if (searchEnabled0) {
-      output.candidatePath = routeSearch_out.candidatePath;
-    } else {
-      output.candidatePath = geometryGen_out.geometricPath;
-    }
-  }
-  output.errorCode = generationError0;
+  /** @brief 将同源的原生结果、候选路径与诊断交给选择元件 */
+  SelectCandidateResultTraits::Input selectResult_in;
+  selectResult_in.enabled = input.enabled;
+  selectResult_in.parkOut = parkOut0;
+  selectResult_in.searchEnabled = searchEnabled0;
+  selectResult_in.exitResult = parkingExit_out.result;
+  selectResult_in.exitPath = parkingExit_out.candidatePath;
+  selectResult_in.exitError = parkingExit_out.errorCode;
+  selectResult_in.searchResult = routeSearch_out.result;
+  selectResult_in.searchPath = routeSearch_out.candidatePath;
+  selectResult_in.searchError = routeSearch_out.errorCode;
+  selectResult_in.geometryResult = geometryGen_out.result;
+  selectResult_in.geometryPath = geometryGen_out.geometricPath;
+  selectResult_in.geometryError = geometryGen_out.errorCode;
+  SelectCandidateResultTraits::Output selectResult_out;
+  sub_.selectResult.run(selectResult_in, selectResult_out);
+  output.result = selectResult_out.result;
+  output.candidatePath = selectResult_out.candidatePath;
+  output.errorCode = selectResult_out.errorCode;
 }
 
 } // namespace apa

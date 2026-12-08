@@ -164,7 +164,7 @@ void continuityCase(bool withdrawn) {
   input.environment.liveScene.version += 2;
   control.run(input, output);
   expectDrive(output, "newer live version may resume the typed controller");
-  control.resetState();
+  control.getSub().executeTracking.resetState();
   input.environment.liveScene.present = false;
   control.run(input, output);
   expectDrive(output, "explicit controller reset may start a new offline session");

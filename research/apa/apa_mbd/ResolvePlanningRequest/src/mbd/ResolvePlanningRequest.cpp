@@ -6,12 +6,12 @@ namespace apa {
  * @brief 调度车位校验、坐标归一化与目标约束构造流水线
  * @cn_name 规划请求解析组件
  * @type component
- * @tag_level0 自动泊车库
- * @tag_level1 规划包
+ * @tag_level0 应用模块库
+ * @tag_level1 APA包
  * @tag_level2 解析组
- * @version 1.0
+ * @version 2.0.0
  * @date 2026-11-20
- * @author aide
+ * @author 赵煜坤
  */
 void ResolvePlanningRequest::run(const Input& input, Output& output) {
   /** @brief 调度车位几何参数校验子模块，检查车位尺寸与关键角点完整性 */

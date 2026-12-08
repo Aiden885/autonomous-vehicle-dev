@@ -1,0 +1,94 @@
+{
+  "name": "ApaDecision",
+  "includes": [
+    "FuncModule.hpp",
+    "ApaTypes.hpp",
+    "ValidateDecisionInput.hpp",
+    "AdvanceDecisionState.hpp",
+    "BuildDecisionOutput.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "VehicleFeedbackData feedback;       ",
+      "ParkingTaskData task;               ",
+      "ParkingPathData plannedPath;        ",
+      "Boolean pathReceived = false;       ",
+      "Boolean trackingFinished = false;   ",
+      "Boolean emergencyTriggered = false; ",
+      "Boolean resetTaskState = false;      "
+    ],
+    "Output": [
+      "Boolean allowPlanning = false;      ",
+      "DecisionContextData context;        ",
+      "ParkingPathData acceptedPath;       ",
+      "Integer errorCode = 0;               "
+    ],
+    "Param": [],
+    "State": [],
+    "Sub": [
+      "ValidateDecisionInput validateInput;",
+      "AdvanceDecisionState advanceState;",
+      "BuildDecisionOutput buildOutput;"
+    ]
+  },
+  "nodes": [
+    {
+      "name": "validateInput",
+      "type": "ValidateDecisionInput"
+    },
+    {
+      "name": "advanceState",
+      "type": "AdvanceDecisionState"
+    },
+    {
+      "name": "buildOutput",
+      "type": "BuildDecisionOutput"
+    }
+  ],
+  "execution_sequence": [
+    {
+      "node": "validateInput",
+      "type": "ValidateDecisionInput",
+      "inputs": {
+        "feedback": "input.feedback",
+        "task": "input.task",
+        "plannedPath": "input.plannedPath",
+        "pathReceived": "input.pathReceived"
+      }
+    },
+    {
+      "node": "advanceState",
+      "type": "AdvanceDecisionState",
+      "inputs": {
+        "feedback": "input.feedback",
+        "task": "input.task",
+        "plannedPath": "input.plannedPath",
+        "pathReceived": "input.pathReceived",
+        "trackingFinished": "input.trackingFinished",
+        "emergencyTriggered": "input.emergencyTriggered",
+        "resetTaskState": "input.resetTaskState",
+        "clockValid": "validateInputOut.clockValid",
+        "inputsValid": "validateInputOut.inputsValid",
+        "stopped": "validateInputOut.stopped",
+        "planValid": "validateInputOut.planValid",
+        "pathStartMatches": "validateInputOut.pathStartMatches",
+        "atGoal": "validateInputOut.atGoal",
+        "planErrorCode": "validateInputOut.planErrorCode"
+      }
+    },
+    {
+      "node": "buildOutput",
+      "type": "BuildDecisionOutput",
+      "inputs": {
+        "result": "advanceStateOut.result"
+      }
+    }
+  ],
+  "outputs": {
+    "allowPlanning": "buildOutputOut.allowPlanning",
+    "context": "buildOutputOut.context",
+    "acceptedPath": "buildOutputOut.acceptedPath",
+    "errorCode": "buildOutputOut.errorCode"
+  },
+  "parameter_bindings": {}
+}

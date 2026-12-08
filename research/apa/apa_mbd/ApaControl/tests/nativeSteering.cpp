@@ -46,7 +46,7 @@ Control::Input pathInput(int gear, double curvature, double yaw = 0.0) {
 /** @brief Verify native feedforward, state replay and commit after the MBD safety gate. */
 void verifyFeedforwardAndSafety() {
   Control control;
-  control.setParam({.lateralKp = 0.0, .headingKp = 0.0});
+  control.getSub().executeTracking.setParam({.lateralKp = 0.0, .headingKp = 0.0});
   auto input = pathInput(1, 0.04);
   Control::Output output{};
   control.run(input, output);
@@ -64,7 +64,7 @@ void verifyFeedforwardAndSafety() {
   control.run(input, output);
   expect(output.errorCode == 301 && output.emergencyTriggered &&
       output.actuatorCmd.brakePedal == 1.0 && output.actuatorCmd.throttlePedal == 0.0 &&
-      control.getState().lastSteerOutput == first, "blocked frame must not commit steering state");
+      control.getSub().executeTracking.getState().lastSteerOutput == first, "blocked frame must not commit steering state");
 
   input.feedback.timestamp += 0.02;
   input.environment.obstaclePointCount = 0;
@@ -89,7 +89,7 @@ void verifyFeedforwardAndSafety() {
 /** @brief Check signed reference-speed mapping without changing the pedal or gear owner. */
 void verifyReverseHeading() {
   Control control;
-  control.setParam({.lateralKp = 0.0});
+  control.getSub().executeTracking.setParam({.lateralKp = 0.0});
   auto input = pathInput(2, 0.0, 0.02);
   Control::Output output{};
   control.run(input, output);

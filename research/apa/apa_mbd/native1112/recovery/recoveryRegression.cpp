@@ -107,7 +107,7 @@ void accept(Plan& plan, const Plan::Input& input, Plan::Output& output, bool joi
 bool revalidate(const Plan& plan, const Plan::Input& frozen,
     const apa::VehicleFeedbackData& latestFeedback,
     const apa::EnvironmentObstacleData& latestEnvironment, const apa::ParkingPathData& path) {
-  const auto& p = plan.getParam();
+  const auto& p = plan.getSub().planTrajectory.getParam();
   return apa::recovery_support::revalidateRecovery(
       {frozen.decisionContext, frozen.feedback, frozen.task, frozen.environment},
       latestFeedback, latestEnvironment,
@@ -204,11 +204,29 @@ int main(int argc, char** argv) {
   addBox(invalid, originX + 6.0);
   reject(plan, invalid, output, "a feasible prefix cannot replace a blocked continuation");
 
-  auto params = plan.getParam();
+  auto& recovery = plan.getSub();
+  auto params = recovery.planTrajectory.getParam();
+  recovery.checkEligibility.setParam({.maxRecoveryTimeout = 1.e-6});
   params.maxRecoveryTimeout = 1.e-6;
-  plan.setParam(params);
+  recovery.planTrajectory.setParam(params);
   reject(plan, input, output, "worker deadline", 67);
 
+  auto expired = input;
+  expired.decisionContext.recoveryElapsedTime = 2.0;
+  reject(plan, expired, output, "expired eligible request", 67);
+  auto badCalibration = params;
+  badCalibration.prefixLength = 0.81;
+  recovery.planTrajectory.setParam(badCalibration);
+  reject(plan, expired, output, "invalid planner calibration takes precedence over timeout", 65);
+  recovery.planTrajectory.setParam(params);
+  expired.feedback.native.stopConfirmed = false;
+  reject(plan, expired, output, "invalid stop confirmation takes precedence over timeout", 65);
+
+  invalid = input;
+  invalid.enabled = false;
+  plan.run(invalid, output);
+  check(output.errorCode == 0 && !output.recoveryReady && !output.recoveryPrefix.candidateRejected,
+      "disabled recovery stays idle even when a request is pending", output.errorCode);
   invalid = input;
   invalid.decisionContext = {};
   plan.run(invalid, output);

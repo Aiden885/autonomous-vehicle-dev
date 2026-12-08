@@ -160,6 +160,14 @@ struct DecisionContextData {
   std::uint64_t pathVersion = 0;           ///< 当前任务内单调递增的路径版本号
 };
 
+/** @brief 已校验的世界坐标恢复规划快照，不携带进程或原生指针 */
+struct RecoveryPlanningSnapshot {
+  DecisionContextData decisionContext;  ///< 恢复事务与已用时间
+  VehicleFeedbackData feedback;        ///< 同帧原生停稳反馈
+  ParkingTaskData task;                 ///< 当前泊车任务及目标
+  EnvironmentObstacleData environment; ///< 同帧世界坐标场景
+};
+
 /** @brief 顶层输出与诊断发布数据 */
 struct PublishReportData {
   Integer systemState = 0;                ///< 对外发布系统状态
@@ -191,6 +199,13 @@ struct ApaDecisionOutputCache {
   DecisionContextData context{};          ///< 决策状态机上下文
   ParkingPathData acceptedPath{};         ///< 接纳并确认有效的执行路径
   Integer errorCode = 0;                  ///< 决策错误诊断码
+};
+
+/** @brief 无状态预处理输出，帧序与提交仍由跟踪状态所有者判断 */
+struct ControlFramePreparationData {
+  Boolean nativePresent = false;        ///< 输入携带原生执行反馈
+  Boolean sampleMatches = false;        ///< 样本满足标识、帧号、周期及坡度约束
+  Real roadGravityAlongHeading = 0.0;    ///< 沿车辆航向投影的重力加速度 (m/s^2)
 };
 
 /** @brief 控制模块同帧重放比对输入快照 */

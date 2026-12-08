@@ -6,12 +6,12 @@ namespace apa {
  * @brief 编排场景准备、请求解析、1112几何及搜索、恢复前缀与世界坐标系安全门
  * @cn_name 异步路径规划主干组件
  * @type component
- * @tag_level0 自动泊车库
- * @tag_level1 规划包
+ * @tag_level0 应用模块库
+ * @tag_level1 APA包
  * @tag_level2 规划总控组
- * @version 1.0
+ * @version 2.0.0
  * @date 2026-11-20
- * @author aide
+ * @author 赵煜坤
  */
 void ApaPlanning::run(const Input& input, Output& output) {
   /** @brief 调度规划场景准备子模块，完成输入快照冻结与起点安全检查 */
@@ -71,20 +71,20 @@ void ApaPlanning::run(const Input& input, Output& output) {
 
   /** @brief 汇总上游故障码并调度规划结果装配子模块 */
   const Boolean buildEnabled0 = input.enabled && regularMode0;
-  const Boolean planningDisabled0 = !input.enabled;
-  const Boolean sceneRejected0 = !snapshotReady0;
-  const Boolean requestRejected0 = !requestResolved0;
+  const Integer resolveError0 = resolveRequest_out.errorCode;
+  const Integer candidateError0 = generateCandidates_out.errorCode;
+  const Integer prepareError0 = prepareScene_out.errorCode;
   Integer upstreamError0;
-  if (requestRejected0) {
-    upstreamError0 = resolveRequest_out.errorCode;
+  if (requestResolved0) {
+    upstreamError0 = candidateError0;
   } else {
-    upstreamError0 = generateCandidates_out.errorCode;
+    upstreamError0 = resolveError0;
   }
   Integer upstreamError1;
-  if (sceneRejected0) {
-    upstreamError1 = prepareScene_out.errorCode;
-  } else {
+  if (snapshotReady0) {
     upstreamError1 = upstreamError0;
+  } else {
+    upstreamError1 = prepareError0;
   }
   BuildPlanResultTraits::Input buildResult_in;
   buildResult_in.localPath = generateCandidates_out.candidatePath;
@@ -105,45 +105,26 @@ void ApaPlanning::run(const Input& input, Output& output) {
   EvaluateCandidatesTraits::Output evaluateCandidates_out;
   sub_.evaluateCandidates.run(evaluateCandidates_in, evaluateCandidates_out);
 
-  /** @brief 显式合流恢复分支、通过安全门路径与失败兜底结果至顶层输出 */
+  /** @brief 按恢复或常规评估结果选择最终路径和诊断 */
   const Boolean evaluationPassed0 = evaluateCandidates_out.passedSafetyGate;
   const Boolean regularSuccess0 = resultValid0 && evaluationPassed0;
-  Integer regularError0;
-  if (resultValid0) {
-    regularError0 = evaluateCandidates_out.errorCode;
-  } else {
-    regularError0 = buildResult_out.errorCode;
-  }
-  const Boolean recoveryReady0 = recoveryPlan_out.recoveryReady;
-  const Integer recoveryError0 = recoveryPlan_out.errorCode;
-  Boolean selectedSuccess0;
-  Integer selectedError0;
-  if (recoveryRequested0) {
-    selectedSuccess0 = recoveryReady0;
-    selectedError0 = recoveryError0;
-  } else {
-    selectedSuccess0 = regularSuccess0;
-    selectedError0 = regularError0;
-  }
-  if (recoveryRequested0) {
-    output.plannedPath = recoveryPlan_out.recoveryPrefix;
-  } else {
-    if (resultValid0) {
-      output.plannedPath = evaluateCandidates_out.evaluatedPath;
-    } else {
-      output.plannedPath = buildResult_out.finalPath;
-    }
-  }
-  /** @brief 归并规划使能关闭时的零错误码并映射成功标志与诊断明细 */
-  Integer outError0;
-  if (planningDisabled0) {
-    outError0 = 0;
-  } else {
-    outError0 = selectedError0;
-  }
-  const Boolean planningSuccess0 = input.enabled && selectedSuccess0;
-  output.planningSuccess = planningSuccess0;
-  output.errorCode = outError0;
+  SelectPlanOutputTraits::Input selectOutput_in;
+  selectOutput_in.enabled = input.enabled;
+  selectOutput_in.recoveryRequested = recoveryRequested0;
+  selectOutput_in.resultValid = resultValid0;
+  selectOutput_in.recoveryReady = recoveryPlan_out.recoveryReady;
+  selectOutput_in.recoveryError = recoveryPlan_out.errorCode;
+  selectOutput_in.recoveryPath = recoveryPlan_out.recoveryPrefix;
+  selectOutput_in.regularSuccess = regularSuccess0;
+  selectOutput_in.evaluateError = evaluateCandidates_out.errorCode;
+  selectOutput_in.evaluatedPath = evaluateCandidates_out.evaluatedPath;
+  selectOutput_in.buildError = buildResult_out.errorCode;
+  selectOutput_in.finalPath = buildResult_out.finalPath;
+  SelectPlanOutputTraits::Output selectOutput_out;
+  sub_.selectOutput.run(selectOutput_in, selectOutput_out);
+  output.plannedPath = selectOutput_out.plannedPath;
+  output.planningSuccess = selectOutput_out.planningSuccess;
+  output.errorCode = selectOutput_out.errorCode;
   output.diagnostics = buildResult_out.diagnostics;
 }
 

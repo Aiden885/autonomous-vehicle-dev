@@ -4,10 +4,19 @@ project(ApaDecision VERSION 1.0.0 LANGUAGES CXX)
 if(NOT TARGET apa::FuncModule)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../lib" "${CMAKE_CURRENT_BINARY_DIR}/_deps/lib")
 endif()
+foreach(child IN ITEMS ValidateDecisionInput AdvanceDecisionState BuildDecisionOutput)
+  if(NOT TARGET apa::${child})
+    add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../${child}" "${CMAKE_CURRENT_BINARY_DIR}/_deps/${child}")
+  endif()
+endforeach()
 
 add_library(ApaDecision SHARED src/mbd/ApaDecision.cpp)
 add_library(apa::ApaDecision ALIAS ApaDecision)
-target_link_libraries(ApaDecision PUBLIC apa::FuncModule)
+target_link_libraries(ApaDecision PUBLIC
+  apa::FuncModule
+  apa::ValidateDecisionInput
+  apa::AdvanceDecisionState
+  apa::BuildDecisionOutput)
 target_compile_features(ApaDecision PUBLIC cxx_std_20)
 target_include_directories(ApaDecision PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/mbd>

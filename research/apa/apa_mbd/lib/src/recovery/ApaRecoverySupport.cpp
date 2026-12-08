@@ -1,16 +1,20 @@
 #include "ApaRecoverySupport.hpp"
+#include "ApaNativePathAssembly.hpp"
+#include <cmath>
 
 #ifdef APA_HAS_NATIVE_CLEARANCE_RECOVERY
-#include "ApaNativePathAssembly.hpp"
 #include "typedRecovery.h"
 #include <algorithm>
-#include <cmath>
 #endif
 
 namespace apa::recovery_support {
 namespace {
 
 constexpr Integer rejected = 65;
+
+Boolean validTimeout(Real timeout) {
+  return std::isfinite(timeout) && timeout > 0.0 && timeout <= 15.0;
+}
 
 #ifdef APA_HAS_NATIVE_CLEARANCE_RECOVERY
 static_assert(rejected == Apa1112RecoveryRejected);
@@ -56,31 +60,6 @@ Apa1112RecoveryRequest makeRequest(const RecoverySnapshot& input,
       environment.liveScene.obstacleCount, obstacles.data(), maxPrefix, timeout};
 }
 
-/** @brief Preserve signed native distances and cap only the recovery portion. */
-ParkingPathData assembleWorldPath(const Apa1112RecoveryResult& result,
-    const ParkingTaskData& task, Real recoverySpeed) {
-  NativeParkingSamples samples{};
-  if (result.Count >= 2 && result.Count <= Apa1112RecoveryMaxSamples) {
-    samples.count = result.Count;
-    std::copy_n(result.X, samples.count, samples.x.begin());
-    std::copy_n(result.Y, samples.count, samples.y.begin());
-    std::copy_n(result.Yaw, samples.count, samples.yaw.begin());
-    std::copy_n(result.SignedOdo, samples.count, samples.odo.begin());
-  }
-  auto path = planning::assembleNativePath(samples, task);
-  if (path.planOk) {
-    path.recoveryPrefixLength = result.PrefixLength;
-    Real traveled = 0.0;
-    for (Integer i = 0; i + 1 < path.pointCount; ++i) {
-      if (traveled < path.recoveryPrefixLength - 1.e-5) {
-        path.targetSpeed[i] = recoverySpeed;
-      }
-      traveled += std::abs(path.signedIntervalDistance[i]);
-    }
-  }
-  return path;
-}
-
 /** @brief Check that the typed inputs carry an acknowledged recovery transaction. */
 Boolean eligible(const RecoverySnapshot& input) {
   const auto& native = input.feedback.native;
@@ -92,41 +71,102 @@ Boolean eligible(const RecoverySnapshot& input) {
       terminator != native.vehicleProfileId.end();
   return valid;
 }
+
+Integer preflight(const RecoverySnapshot& input, Real maxRecoveryTimeout,
+    std::array<Apa1112RecoveryObstacle, 64>& obstacles) {
+  const Real elapsed = input.decisionContext.recoveryElapsedTime;
+  Integer status = rejected;
+  if (eligible(input) && std::isfinite(elapsed) && elapsed >= 0.0 &&
+      validTimeout(maxRecoveryTimeout) && obstacleViews(input.environment.liveScene, obstacles)) {
+    status = elapsed < maxRecoveryTimeout ? 0 : Apa1112RecoveryTimeout;
+  }
+  return status;
+}
 #endif
 
 } // namespace
 
-Integer planRecovery(const RecoverySnapshot& input, const RecoveryParams& params,
-    ParkingPathData& path) {
+Boolean validRecoveryParams(const RecoveryParams& params) {
+  return validTimeout(params.maxRecoveryTimeout) &&
+      std::isfinite(params.prefixLength) && params.prefixLength > 0.0 && params.prefixLength <= 0.8 &&
+      std::isfinite(params.recoverySpeed) && params.recoverySpeed > 0.0 && params.recoverySpeed <= 0.15;
+}
+
+Integer checkRecoveryEligibility(const RecoverySnapshot& input, Real maxRecoveryTimeout) {
   Integer status = rejected;
 #ifdef APA_HAS_NATIVE_CLEARANCE_RECOVERY
-  const Real elapsed = input.decisionContext.recoveryElapsedTime;
   std::array<Apa1112RecoveryObstacle, 64> obstacles{};
-  const Boolean valid = eligible(input) && std::isfinite(elapsed) && elapsed >= 0.0 &&
-      std::isfinite(params.maxRecoveryTimeout) &&
-      params.maxRecoveryTimeout > 0.0 && params.maxRecoveryTimeout <= 15.0 &&
-      std::isfinite(params.prefixLength) && params.prefixLength > 0.0 && params.prefixLength <= 0.8 &&
-      std::isfinite(params.recoverySpeed) && params.recoverySpeed > 0.0 && params.recoverySpeed <= 0.15 &&
-      obstacleViews(input.environment.liveScene, obstacles);
-  if (valid && elapsed < params.maxRecoveryTimeout) {
+  status = preflight(input, maxRecoveryTimeout, obstacles);
+#else
+  (void)input;
+  (void)maxRecoveryTimeout;
+#endif
+  return status;
+}
+
+Integer planRecoverySamples(const RecoverySnapshot& input, const RecoveryParams& params,
+    NativeRecoveryTrajectory& output) {
+  output = NativeRecoveryTrajectory{};
+  Integer status = rejected;
+#ifdef APA_HAS_NATIVE_CLEARANCE_RECOVERY
+  std::array<Apa1112RecoveryObstacle, 64> obstacles{};
+  if (validRecoveryParams(params)) {
+    status = preflight(input, params.maxRecoveryTimeout, obstacles);
+  }
+  if (status == 0) {
+    const Real elapsed = input.decisionContext.recoveryElapsedTime;
     const auto request = makeRequest(input, obstacles, params.prefixLength, params.maxRecoveryTimeout - elapsed);
     Apa1112RecoveryResult result{};
     status = apa1112_plan_typed_recovery(&request, &result);
-    if (status == 0) {
-      auto candidate = assembleWorldPath(result, input.task, params.recoverySpeed);
-      status = candidate.planOk ? 0 : rejected;
-      if (candidate.planOk) {
-        path = candidate;
-      }
+    if (status == 0 && result.Count >= 2 && result.Count <= Apa1112RecoveryMaxSamples) {
+      auto& samples = output.samples;
+      samples.count = result.Count;
+      std::copy_n(result.X, samples.count, samples.x.begin());
+      std::copy_n(result.Y, samples.count, samples.y.begin());
+      std::copy_n(result.Yaw, samples.count, samples.yaw.begin());
+      std::copy_n(result.SignedOdo, samples.count, samples.odo.begin());
+      output.prefixLength = result.PrefixLength;
     }
-  } else if (valid) {
-    status = Apa1112RecoveryTimeout;
   }
 #else
   (void)input;
   (void)params;
-  (void)path;
 #endif
+  return status;
+}
+
+ParkingPathData assembleRecoveryPath(const NativeRecoveryTrajectory& result, const ParkingTaskData& task,
+    Real prefixLength, Real recoverySpeed) {
+  ParkingPathData path{};
+  constexpr Real joinTolerance = 1.e-4; // Same allowance as the typed adapter.
+  if (validRecoveryParams({prefixLength, recoverySpeed, 15.0}) &&
+      std::isfinite(result.prefixLength) && result.prefixLength >= 0.0 &&
+      result.prefixLength <= prefixLength + joinTolerance) {
+    path = planning::assembleNativePath(result.samples, task);
+    if (path.planOk) {
+      path.recoveryPrefixLength = result.prefixLength;
+      Real traveled = 0.0;
+      for (Integer i = 0; i + 1 < path.pointCount; ++i) {
+        if (traveled < path.recoveryPrefixLength - 1.e-5) {
+          path.targetSpeed[i] = recoverySpeed;
+        }
+        traveled += std::abs(path.signedIntervalDistance[i]);
+      }
+    }
+  }
+  return path;
+}
+
+Integer planRecovery(const RecoverySnapshot& input, const RecoveryParams& params, ParkingPathData& path) {
+  NativeRecoveryTrajectory result;
+  Integer status = planRecoverySamples(input, params, result);
+  if (status == 0) {
+    const auto candidate = assembleRecoveryPath(result, input.task, params.prefixLength, params.recoverySpeed);
+    status = candidate.planOk ? 0 : rejected;
+    if (candidate.planOk) {
+      path = candidate;
+    }
+  }
   return status;
 }
 

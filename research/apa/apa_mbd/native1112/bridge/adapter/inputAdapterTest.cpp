@@ -318,8 +318,12 @@ void acceptsValidCancellationWithoutAPlanRequest() {
   assert(output.actuatorCmd.gearCommand == source.gear_pos() && !output.actuatorCmd.handbrake);
   assert(!host.workerRunning() && host.getState().latchedInputError == 0);
   assert(!host.getState().hasNewPlan && host.getState().activeTaskId == 0);
-  assert(host.system().getSub().apaDecision.getState().recoveryId == 0);
-  assert(!host.system().getSub().apaControl.getState().clockInitialized);
+  const auto& resetDecision = host.system().getSub().apaDecision.getSub().advanceState.getState();
+  assert(resetDecision.recoveryId == 0 && resetDecision.pathVersion == 0);
+  assert(!resetDecision.clockInitialized && !resetDecision.cachedOutput.acceptedPath.planOk);
+  const auto& resetControl = host.system().getSub().apaControl.getSub().executeTracking.getState();
+  assert(!resetControl.clockInitialized && resetControl.lastTypedNativeFrameId == 0);
+  assert(!resetControl.nativeLongitudinal.selected && resetControl.lastSteerOutput == 0.0);
 
   source = snapshot();
   source.set_carla_frame_id(frame + 1);

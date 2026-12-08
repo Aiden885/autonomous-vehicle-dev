@@ -8,6 +8,7 @@
 #include "GenerateCandidates.hpp"
 #include "BuildPlanResult.hpp"
 #include "EvaluateCandidates.hpp"
+#include "SelectPlanOutput.hpp"
 #include "ApaPlanningDiagnostics.hpp"
 
 namespace apa {
@@ -45,6 +46,7 @@ struct ApaPlanningTraits {
     GenerateCandidates generateCandidates;  ///< 常规泊车候选生成子组件
     BuildPlanResult buildResult;  ///< 规划结果组装子组件
     EvaluateCandidates evaluateCandidates;  ///< 候选路径评估子组件
+    SelectPlanOutput selectOutput;  ///< 恢复与常规规划结果选择元件
   };
 };
 
@@ -59,28 +61,25 @@ class ApaPlanning : public FuncModule<ApaPlanningTraits> {
                 PreparePlanningSceneTraits::State{}),
             ResolvePlanningRequest(ResolvePlanningRequestTraits::Param{},
                 ResolvePlanningRequestTraits::State{}),
-            ClearanceRecoveryPlan(ClearanceRecoveryPlanTraits::Param{
-                .prefixLength = 0.8,
-                .recoverySpeed = 0.15,
-                .maxRecoveryTimeout = 15.0,
-            }, ClearanceRecoveryPlanTraits::State{}),
+            ClearanceRecoveryPlan(ClearanceRecoveryPlanTraits::Param{}, ClearanceRecoveryPlanTraits::State{}),
             GenerateCandidates(GenerateCandidatesTraits::Param{},
                 GenerateCandidatesTraits::State{}),
             BuildPlanResult(BuildPlanResultTraits::Param{}, BuildPlanResultTraits::State{}),
             EvaluateCandidates(EvaluateCandidatesTraits::Param{},
                 EvaluateCandidatesTraits::State{}),
+            SelectPlanOutput(SelectPlanOutputTraits::Param{}, SelectPlanOutputTraits::State{}),
         }, std::move(param), std::move(state)} {}
 
   /**
    * @brief 编排场景准备、请求解析、1112几何及搜索、恢复前缀与世界坐标系安全门
    * @cn_name 异步路径规划主干组件
    * @type component
-   * @tag_level0 自动泊车库
-   * @tag_level1 规划包
+   * @tag_level0 应用模块库
+   * @tag_level1 APA包
    * @tag_level2 规划总控组
-   * @version 1.0
+   * @version 2.0.0
    * @date 2026-11-20
-   * @author aide
+   * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;
 };

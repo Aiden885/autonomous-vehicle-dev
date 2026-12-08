@@ -1,16 +1,10 @@
 #pragma once
 
-#include "ApaTypes.hpp"
+#include "ApaNativePlanningTypes.hpp"
 
 namespace apa::recovery_support {
 
-/** @brief 与组件 Traits 解耦的世界坐标系恢复规划输入快照 */
-struct RecoverySnapshot {
-  DecisionContextData decisionContext{};  ///< 当前决策模块输出的状态机上下文
-  VehicleFeedbackData feedback{};         ///< 同帧世界坐标系后轴车辆反馈
-  ParkingTaskData task{};                 ///< 当前生效的世界坐标系泊车任务请求
-  EnvironmentObstacleData environment{};  ///< 同帧动态场景与静态地图约束
-};
+using RecoverySnapshot = RecoveryPlanningSnapshot;
 
 /** @brief 与组件 Traits 解耦的恢复规划器参数边界 */
 struct RecoveryParams {
@@ -18,6 +12,20 @@ struct RecoveryParams {
   Real recoverySpeed = 0.15;              ///< 恢复前缀最高限速 (m/s)
   Real maxRecoveryTimeout = 15.0;         ///< 恢复最大允许耗时 (s)
 };
+
+/** @brief 检查恢复的长度、速度及超时标定边界 */
+Boolean validRecoveryParams(const RecoveryParams& params);
+
+/** @brief 检查事务、停止确认、同帧场景视图与剩余时间，不运行规划 */
+Integer checkRecoveryEligibility(const RecoverySnapshot& snapshot, Real maxRecoveryTimeout);
+
+/** @brief 在同帧快照内运行原生恢复并复制采样，不装配组件输出 */
+Integer planRecoverySamples(const RecoverySnapshot& snapshot, const RecoveryParams& params,
+    NativeRecoveryTrajectory& result);
+
+/** @brief 装配已获准的世界坐标采样，仅对恢复前缀施加限速 */
+ParkingPathData assembleRecoveryPath(const NativeRecoveryTrajectory& result, const ParkingTaskData& task,
+    Real prefixLength, Real recoverySpeed);
 
 /** @brief 规划类型化恢复前缀或完整续接世界坐标轨迹 */
 Integer planRecovery(const RecoverySnapshot& snapshot, const RecoveryParams& params,

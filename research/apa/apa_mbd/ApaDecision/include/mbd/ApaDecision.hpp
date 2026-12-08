@@ -1,83 +1,142 @@
 #pragma once
 
 #include "FuncModule.hpp"
-#include "ApaDecisionSupport.hpp"
-#include <cmath>
 #include "ApaTypes.hpp"
+#include "ValidateDecisionInput.hpp"
+#include "AdvanceDecisionState.hpp"
+#include "BuildDecisionOutput.hpp"
 
 namespace apa {
 
-/** @brief ApaDecisionTraits 任务状态机与恢复决策特征定义 */
+/** @brief 泊车任务与恢复决策的接口 */
 struct ApaDecisionTraits {
   /** @brief 外部输入端口 */
   struct Input {
-    VehicleFeedbackData feedback{};       ///< 校验后的底盘状态
-    ParkingTaskData task{};               ///< 校验后的任务数据
-    ParkingPathData plannedPath{};        ///< 规划模块产出的候选轨迹
-    Boolean pathReceived = false;         ///< 本周期是否有新规划轨迹到达
-    Boolean trackingFinished = false;     ///< 控制模块反馈当前段或整车跟踪结束
-    Boolean emergencyTriggered = false;   ///< 控制或在线安全门触发急停
-    Boolean resetTaskState = false;        ///< 处理新任务前重置决策状态机
+    VehicleFeedbackData feedback;        ///< 校验后的底盘状态
+    ParkingTaskData task;                ///< 校验后的任务数据
+    ParkingPathData plannedPath;         ///< 规划模块产出的候选轨迹
+    Boolean pathReceived = false;        ///< 本周期是否有新规划轨迹到达
+    Boolean trackingFinished = false;    ///< 控制模块反馈当前段或整车跟踪结束
+    Boolean emergencyTriggered = false;  ///< 控制或在线安全门触发急停
+    Boolean resetTaskState = false;       ///< 处理新任务前重置决策状态机
   };
 
   /** @brief 外部输出端口 */
   struct Output {
     Boolean allowPlanning = false;       ///< 显式输出给上层复合组件的规划许可门控信号
-    DecisionContextData context{};        ///< 决策状态机上下文
-    ParkingPathData acceptedPath{};       ///< 接纳并确认有效的执行路径
+    DecisionContextData context;         ///< 决策状态机上下文
+    ParkingPathData acceptedPath;        ///< 接纳并确认有效的执行路径
     Integer errorCode = 0;                ///< 决策错误诊断码
   };
 
-  /** @brief 决策参数配置（严格贯彻 0.15m/s 与 15s 红线） */
-  struct Param {
-    Real standstillThreshold = 0.2;       ///< 停稳确认计时门限 (s)
-    Real maxRecoveryDuration = 15.0;      ///< 净距恢复最大超时 (s) - 严格标定自 apaTrackingPolicy.h
-    Real recoverySpeedLimit = 0.15;       ///< 净距恢复最高限速 (m/s) - 严格标定自 apaTrackingPolicy.h
-    Real goalDistTolerance = 0.10;        ///< 到位停车距离容差 (m)
-    Real goalYawTolerance = 0.03490658503988659; ///< 到位停正角度容差 (rad)
-  };
+  /** @brief 决策参数由对应子元件持有 */
+  struct Param {};
 
-  /** @brief 跨周期状态记忆 */
-  struct State {
-    Integer currentState = 0;             ///< 内部主状态 (0:Standby, 1:Planning, 2:Controlling, 3:Recovery, 4:Completed, 5:Failed)
-    Integer activeTaskId = 0;             ///< 当前活跃任务ID
-    Real standstillTimer = 0.0;           ///< 车辆连续静止累计时间 (s)
-    Real recoveryTimer = 0.0;             ///< 恢复动作累计耗时 (s)
-    Boolean pathAccepted = false;         ///< 是否已接纳有效路径
-    ParkingPathData storedPath{};         ///< 锁存的执行路径
-    Real lastTimestamp = 0.0;             ///< 上一周期时间戳
-    Boolean clockInitialized = false;  ///< 是否已有供时序校验的物理帧
-    Boolean nativeMode = false;          ///< 当前任务所接受的反馈契约模式已锁定
-    Integer latchedError = 0;  ///< 当前任务锁存的决策错误码 (0: 无错误)
-    std::uint64_t recoveryId = 0;  ///< 当前恢复流程的编号 (0: 未建立)
-    std::uint64_t pathVersion = 0;  ///< 当前任务已接纳路径的版本号
-    std::uint64_t recoveryRequestFrame = 0;  ///< 发出恢复停稳请求时的物理帧号
-    Real nextRecoveryAttempt = 0.0;  ///< 允许下一次重试的仿真时间 (s)
-    Integer failedRecoveryAttempts = 0;  ///< 本次恢复中已失败的规划次数
-    ApaDecisionOutputCache cachedOutput{};  ///< 上次处理的输出，供同帧重放
-  };
+  /** @brief 跨周期状态由推进决策状态元件独占 */
+  struct State {};
 
-  /** @brief 原子元件无子模块 */
-  struct Sub {};
+  /** @brief 依次执行输入校验、状态推进、输出装配 */
+  struct Sub {
+    ValidateDecisionInput validateInput;   ///< 生成无状态的输入门控
+    AdvanceDecisionState advanceState;     ///< 独占跨周期状态及缓存
+    BuildDecisionOutput buildOutput;       ///< 映射对外输出端口
+  };
 };
 
-/**
- * @brief 泊车主状态机、停稳核验与恢复决策原子组件
- */
 class ApaDecision : public FuncModule<ApaDecisionTraits> {
  public:
-  using FuncModule::FuncModule;
+  ApaDecision(Param param = Param{}, State state = State{})
+      : FuncModule{Sub{
+            ValidateDecisionInput(ValidateDecisionInputTraits::Param{
+                .standstillThreshold = 0.2,
+                .goalDistTolerance = 0.10,
+                .goalYawTolerance = 0.03490658503988659,
+            }, ValidateDecisionInputTraits::State{}),
+            AdvanceDecisionState(AdvanceDecisionStateTraits::Param{
+                .standstillThreshold = 0.2,
+                .maxRecoveryDuration = 15.0,
+                .recoverySpeedLimit = 0.15,
+            }, AdvanceDecisionStateTraits::State{
+                .currentState = 0,
+                .activeTaskId = 0,
+                .standstillTimer = 0.0,
+                .recoveryTimer = 0.0,
+                .pathAccepted = false,
+                .storedPath = {
+                  .planOk = false,
+                  .errorType = 0,
+                  .pathType = 0,
+                  .segmentCount = 0,
+                  .totalLength = 0.0,
+                  .pointCount = 0,
+                  .pointX = {0.0},
+                  .pointY = {0.0},
+                  .pointYaw = {0.0},
+                  .signedIntervalDistance = {0.0},
+                  .curvature = {0.0},
+                  .gear = {0},
+                  .targetSpeed = {0.0},
+                  .candidateRejected = false,
+                  .candidateCost = 0.0,
+                  .recoveryPrefixLength = 0.0,
+                },
+                .lastTimestamp = 0.0,
+                .clockInitialized = false,
+                .nativeMode = false,
+                .latchedError = 0,
+                .recoveryId = 0,
+                .pathVersion = 0,
+                .recoveryRequestFrame = 0,
+                .nextRecoveryAttempt = 0.0,
+                .failedRecoveryAttempts = 0,
+                .cachedOutput = {
+                  .allowPlanning = false,
+                  .context = {
+                    .apaState = 0,
+                    .recoveryState = 0,
+                    .allowPlanning = false,
+                    .allowTracking = false,
+                    .requestRecovery = false,
+                    .recoveryRemainingDistance = 0.0,
+                    .recoveryElapsedTime = 0.0,
+                    .currentManeuverIndex = 0,
+                    .recoveryId = 0,
+                    .pathVersion = 0,
+                  },
+                  .acceptedPath = {
+                    .planOk = false,
+                    .errorType = 0,
+                    .pathType = 0,
+                    .segmentCount = 0,
+                    .totalLength = 0.0,
+                    .pointCount = 0,
+                    .pointX = {0.0},
+                    .pointY = {0.0},
+                    .pointYaw = {0.0},
+                    .signedIntervalDistance = {0.0},
+                    .curvature = {0.0},
+                    .gear = {0},
+                    .targetSpeed = {0.0},
+                    .candidateRejected = false,
+                    .candidateCost = 0.0,
+                    .recoveryPrefixLength = 0.0,
+                  },
+                  .errorCode = 0,
+                },
+            }),
+            BuildDecisionOutput(BuildDecisionOutputTraits::Param{}, BuildDecisionOutputTraits::State{}),
+        }, std::move(param), std::move(state)} {}
 
   /**
-   * @brief 执行泊车生命周期状态迁移、停稳核验、路径接纳与停稳重规划
-   * @cn_name 任务与恢复决策元件
-   * @type element
-   * @tag_level0 自动泊车库
-   * @tag_level1 决策包
+   * @brief 依次校验决策输入、推进任务与恢复状态并装配输出
+   * @cn_name 任务与恢复决策
+   * @type component
+   * @tag_level0 应用模块库
+   * @tag_level1 APA包
    * @tag_level2 状态机组
-   * @version 1.0
-   * @date 2026-11-20
-   * @author aide
+   * @version 2.0.0
+   * @date 2026-12-08
+   * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;
 };

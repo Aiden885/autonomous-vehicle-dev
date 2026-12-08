@@ -43,12 +43,12 @@ class CheckPathStructure : public FuncModule<CheckPathStructureTraits> {
    * @brief 核验候选轨迹点列的拓扑结构、挡位序列与连续性约束
    * @cn_name 路径结构完整性检查元件
    * @type element
-   * @tag_level0 自动泊车库
-   * @tag_level1 规划包
+   * @tag_level0 应用模块库
+   * @tag_level1 APA包
    * @tag_level2 筛选组
-   * @version 1.0
+   * @version 2.0.0
    * @date 2026-11-20
-   * @author aide
+   * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;
 };

@@ -43,6 +43,12 @@ struct NativeParkingSamples {
   std::array<Real, 100> odo{};  ///< 各采样点的有符号出段里程末项为 0 (m)
 };
 
+/** @brief 通过原生恢复验证的世界坐标采样及前缀长度 */
+struct NativeRecoveryTrajectory {
+  NativeParkingSamples samples;   ///< 位姿与有符号里程采样
+  Real prefixLength = 0.0;        ///< 原生报告的前缀长度 (m)
+};
+
 /** @brief 原生分支预解析输出结果与有效性状态 */
 struct NativeParkingPrelude {
   Boolean valid = false;  ///< 提案或结果是否有效

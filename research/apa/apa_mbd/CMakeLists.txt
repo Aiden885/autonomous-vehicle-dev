@@ -15,13 +15,21 @@ endif()
 # 基础库
 add_subdirectory(lib)
 enable_testing()
-option(APA_BUILD_NATIVE_BRIDGE "Build the native 1112 ZeroMQ runtime and prediction backend" OFF)
+option(APA_BUILD_NATIVE_BRIDGE "Build the native 1112 ZeroMQ runtime and prediction backend" ON)
 if(APA_BUILD_NATIVE_BRIDGE)
   add_subdirectory(native1112/bridge)
 endif()
 
-# 顶层单体原子组件
+# 任务决策组件
+add_subdirectory(ValidateDecisionInput)
+add_subdirectory(AdvanceDecisionState)
+add_subdirectory(BuildDecisionOutput)
 add_subdirectory(ApaDecision)
+
+# 运动控制组件
+add_subdirectory(PrepareControlFrame)
+add_subdirectory(ExecuteSafeTracking)
+add_subdirectory(ArbitrateControlOutput)
 add_subdirectory(ApaControl)
 
 # 规划场景准备组
@@ -54,12 +62,17 @@ add_subdirectory(GenerateGeometry)
 # 搜索与泊出组
 add_subdirectory(SearchParkingRoute)
 add_subdirectory(ParkingExit)
+add_subdirectory(SelectCandidateResult)
 add_subdirectory(GenerateCandidates)
 
 # 净距恢复与结果组装
+add_subdirectory(CheckRecoveryEligibility)
+add_subdirectory(PlanRecoveryTrajectory)
+add_subdirectory(AssembleRecoveryPath)
 add_subdirectory(ClearanceRecoveryPlan)
 
 # 规划总控、系统算法编排与外部宿主运行壳
+add_subdirectory(SelectPlanOutput)
 add_subdirectory(ApaPlanning)
 add_subdirectory(ApaSystem)
 add_subdirectory(runtime)
@@ -80,7 +93,7 @@ add_executable(test_apa_native_planning ApaPlanning/tests/nativePlanning.cpp)
 target_link_libraries(test_apa_native_planning PRIVATE apa::ApaPlanning)
 add_test(NAME apa_native_planning COMMAND test_apa_native_planning)
 add_executable(test_apa_candidate_stages ApaPlanning/tests/candidateStages.cpp)
-target_link_libraries(test_apa_candidate_stages PRIVATE apa::GenerateCandidates)
+target_link_libraries(test_apa_candidate_stages PRIVATE apa::GenerateCandidates apa::SelectPlanOutput)
 add_test(NAME apa_candidate_stages COMMAND test_apa_candidate_stages)
 add_executable(test_apa_planning_worker tests/planning_worker.cpp)
 target_link_libraries(test_apa_planning_worker PRIVATE apa::ApaRuntime)

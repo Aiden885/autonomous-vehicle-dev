@@ -23,9 +23,9 @@ void ApaRuntimeHost::resetState() {
   publisher_.reset();
   system_.resetState();
   auto& sub = system_.getSub();
-  sub.apaDecision.resetState();
+  sub.apaDecision.getSub().advanceState.resetState();
   sub.apaPlanning.resetState();
-  sub.apaControl.resetState();
+  sub.apaControl.getSub().executeTracking.resetState();
   state_ = State{};
 }
 

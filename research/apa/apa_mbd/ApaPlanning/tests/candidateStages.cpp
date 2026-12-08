@@ -1,10 +1,58 @@
 #include "GenerateCandidates.hpp"
+#include "SelectPlanOutput.hpp"
 #include <array>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
 
 namespace {
+
+void checkSelectionContracts() {
+  apa::SelectCandidateResult selectCandidate;
+  apa::SelectCandidateResult::Input candidateIn;
+  apa::SelectCandidateResult::Output candidateOut;
+  candidateIn.exitResult.plannerCase = 11;
+  candidateIn.searchResult.plannerCase = 22;
+  candidateIn.geometryResult.plannerCase = 33;
+  candidateIn.exitPath.pointX[0] = 11.5;
+  candidateIn.searchPath.pointX[0] = 22.5;
+  candidateIn.geometryPath.pointX[0] = 33.5;
+  candidateIn.exitError = 111;
+  candidateIn.searchError = 222;
+  candidateIn.geometryError = 333;
+  for (unsigned bits = 0; bits < 8; ++bits) {
+    candidateIn.enabled = (bits & 1) != 0;
+    candidateIn.parkOut = (bits & 2) != 0;
+    candidateIn.searchEnabled = (bits & 4) != 0;
+    const int expected = candidateIn.parkOut ? 11 : (candidateIn.searchEnabled ? 22 : 33);
+    selectCandidate.run(candidateIn, candidateOut);
+    if (candidateOut.result.plannerCase != expected || candidateOut.candidatePath.pointX[0] != expected + 0.5 ||
+        candidateOut.errorCode != (candidateIn.enabled ? expected * 10 + expected / 11 : 0)) std::abort();
+  }
+
+  apa::SelectPlanOutput selectPlan;
+  apa::SelectPlanOutput::Input planIn;
+  apa::SelectPlanOutput::Output planOut;
+  planIn.recoveryPath.pointYaw[0] = 0.25;
+  planIn.evaluatedPath.pointYaw[0] = 0.5;
+  planIn.finalPath.pointYaw[0] = 0.75;
+  planIn.recoveryError = 21;
+  planIn.evaluateError = 42;
+  planIn.buildError = 63;
+  for (unsigned bits = 0; bits < 32; ++bits) {
+    planIn.enabled = (bits & 1) != 0;
+    planIn.recoveryRequested = (bits & 2) != 0;
+    planIn.resultValid = (bits & 4) != 0;
+    planIn.recoveryReady = (bits & 8) != 0;
+    planIn.regularSuccess = (bits & 16) != 0;
+    const int expected = planIn.recoveryRequested ? 1 : (planIn.resultValid ? 2 : 3);
+    const bool success = planIn.enabled && (planIn.recoveryRequested
+        ? planIn.recoveryReady : (planIn.resultValid && planIn.regularSuccess));
+    selectPlan.run(planIn, planOut);
+    if (planOut.plannedPath.pointYaw[0] != expected * 0.25 || planOut.planningSuccess != success ||
+        planOut.errorCode != (planIn.enabled ? expected * 21 : 0)) std::abort();
+  }
+}
 
 void checkGeometryResultRouting() {
   apa::DiscretizeParkingPath discretizer;
@@ -40,6 +88,7 @@ void checkGeometryResultRouting() {
 } // namespace
 
 int main() {
+  checkSelectionContracts();
   checkGeometryResultRouting();
   apa::GenerateCandidates generator;
   apa::GenerateCandidatesTraits::Input input{};
@@ -141,5 +190,5 @@ int main() {
   if (!output.candidatePath.planOk || !output.result.searchAttempted ||
       output.result.path.count < 2 || output.errorCode != 0) std::abort();
 
-  std::cout << "Candidate stages reject invalid input and preserve VT/HT/DTH/VH native samples\n";
+  std::cout << "All 40 selector flag combinations and VT/HT/DTH/VH native samples passed\n";
 }

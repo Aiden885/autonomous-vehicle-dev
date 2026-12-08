@@ -4,14 +4,19 @@ project(ClearanceRecoveryPlan VERSION 1.0.0 LANGUAGES CXX)
 if(NOT TARGET apa::FuncModule)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../lib" "${CMAKE_CURRENT_BINARY_DIR}/_deps/lib")
 endif()
-if(NOT TARGET apa::RecoverySupport)
-  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../lib/src/recovery"
-                   "${CMAKE_CURRENT_BINARY_DIR}/_deps/apa_recovery_support")
-endif()
+foreach(child IN ITEMS CheckRecoveryEligibility PlanRecoveryTrajectory AssembleRecoveryPath)
+  if(NOT TARGET apa::${child})
+    add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../${child}" "${CMAKE_CURRENT_BINARY_DIR}/_deps/${child}")
+  endif()
+endforeach()
 
 add_library(ClearanceRecoveryPlan SHARED src/mbd/ClearanceRecoveryPlan.cpp)
 add_library(apa::ClearanceRecoveryPlan ALIAS ClearanceRecoveryPlan)
-target_link_libraries(ClearanceRecoveryPlan PUBLIC apa::FuncModule apa::RecoverySupport)
+target_link_libraries(ClearanceRecoveryPlan PUBLIC
+  apa::FuncModule
+  apa::CheckRecoveryEligibility
+  apa::PlanRecoveryTrajectory
+  apa::AssembleRecoveryPath)
 target_compile_features(ClearanceRecoveryPlan PUBLIC cxx_std_20)
 target_include_directories(ClearanceRecoveryPlan PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/mbd>

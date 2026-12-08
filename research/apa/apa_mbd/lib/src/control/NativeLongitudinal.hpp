@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ApaControlSupport.hpp"
+#include "ExecuteSafeTracking.hpp"
 
 namespace apa::control {
 
@@ -29,7 +29,7 @@ Boolean validTelemetry(const VehicleFeedbackData& feedback, const Telemetry& mea
 std::array<Real, 5> sampleValues(const Telemetry& measured);
 
 /** @brief Propose native tracking and pedals on the MBD-admitted gear segment. */
-LongitudinalProposal proposeLongitudinal(const ApaControl::Input& input, const Telemetry& measured,
+LongitudinalProposal proposeLongitudinal(const ExecuteSafeTracking::Input& input, const Telemetry& measured,
     const NativeState& history, Integer first, Integer last,
     Real speedLimit, Real speedReference);
 

@@ -6,12 +6,12 @@ namespace apa {
  * @brief 沿候选轨迹均匀离散包络，检测是否与静态障碍物点或边界线发生干涉
  * @cn_name 候选多边形碰撞扫掠元件
  * @type element
- * @tag_level0 自动泊车库
- * @tag_level1 规划包
+ * @tag_level0 应用模块库
+ * @tag_level1 APA包
  * @tag_level2 筛选组
- * @version 1.0
+ * @version 2.0.0
  * @date 2026-11-20
- * @author aide
+ * @author 赵煜坤
  */
 void CheckCandidateSweep::run(const Input& input, Output& output) {
   output = {};

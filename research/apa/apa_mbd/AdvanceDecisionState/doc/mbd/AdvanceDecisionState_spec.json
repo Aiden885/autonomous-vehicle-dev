@@ -1,0 +1,332 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "AdvanceDecisionState",
+  "chinese_name": "推进决策状态",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "状态机组"
+  },
+  "expected_hierarchy": {
+    "parent": "ApaDecision",
+    "depth": 2
+  },
+  "interface": {
+    "traits_name": "AdvanceDecisionStateTraits",
+    "header_path": "include/mbd/AdvanceDecisionState.hpp",
+    "source_path": "src/mbd/AdvanceDecisionState.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "feedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "校验后的底盘状态"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "校验后的任务数据"
+      },
+      {
+        "name": "plannedPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "规划模块产出的候选轨迹"
+      },
+      {
+        "name": "pathReceived",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "本周期是否有新规划轨迹到达",
+        "default": false
+      },
+      {
+        "name": "trackingFinished",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "控制模块反馈当前段或整车跟踪结束",
+        "default": false
+      },
+      {
+        "name": "emergencyTriggered",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "控制或在线安全门触发急停",
+        "default": false
+      },
+      {
+        "name": "resetTaskState",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "处理新任务前重置决策状态机",
+        "default": false
+      },
+      {
+        "name": "clockValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "时间戳有限且非负",
+        "default": false
+      },
+      {
+        "name": "inputsValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "车辆反馈有效且具有合法任务标识",
+        "default": false
+      },
+      {
+        "name": "stopped",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "底盘速度和停稳时长满足门限",
+        "default": false
+      },
+      {
+        "name": "planValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "收到的规划路径通过结构校验",
+        "default": false
+      },
+      {
+        "name": "pathStartMatches",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "收到的合法路径起点与车辆位姿匹配",
+        "default": false
+      },
+      {
+        "name": "atGoal",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "车辆位姿满足任务目标门限",
+        "default": false
+      },
+      {
+        "name": "planErrorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "规划无效时的错误码，缺省使用 101",
+        "default": 0
+      }
+    ],
+    "output": [
+      {
+        "name": "result",
+        "type": "ApaDecisionOutputCache",
+        "unit": "-",
+        "description": "当前输出快照，由状态机生成或重放"
+      }
+    ],
+    "param": [
+      {
+        "name": "standstillThreshold",
+        "type": "Real",
+        "unit": "s",
+        "description": "恢复握手确认计时门限 (s)",
+        "default": 0.2
+      },
+      {
+        "name": "maxRecoveryDuration",
+        "type": "Real",
+        "unit": "s",
+        "description": "净距恢复最大超时 (s)",
+        "default": 15.0
+      },
+      {
+        "name": "recoverySpeedLimit",
+        "type": "Real",
+        "unit": "m/s",
+        "description": "净距恢复最高限速 (m/s)",
+        "default": 0.15
+      }
+    ],
+    "state": [
+      {
+        "name": "currentState",
+        "type": "Integer",
+        "unit": "-",
+        "description": "内部主状态：空闲、规划、跟踪、恢复、完成或失败",
+        "default": 0
+      },
+      {
+        "name": "activeTaskId",
+        "type": "Integer",
+        "unit": "-",
+        "description": "当前活跃任务标识",
+        "default": 0
+      },
+      {
+        "name": "standstillTimer",
+        "type": "Real",
+        "unit": "s",
+        "description": "车辆连续静止累计时间 (s)",
+        "default": 0.0
+      },
+      {
+        "name": "recoveryTimer",
+        "type": "Real",
+        "unit": "s",
+        "description": "恢复动作累计耗时 (s)",
+        "default": 0.0
+      },
+      {
+        "name": "pathAccepted",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "是否已接纳有效路径",
+        "default": false
+      },
+      {
+        "name": "storedPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "锁存的执行路径"
+      },
+      {
+        "name": "lastTimestamp",
+        "type": "Real",
+        "unit": "-",
+        "description": "上一周期时间戳",
+        "default": 0.0
+      },
+      {
+        "name": "clockInitialized",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "是否已有供时序校验的物理帧",
+        "default": false
+      },
+      {
+        "name": "nativeMode",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "当前任务锁定的反馈契约模式",
+        "default": false
+      },
+      {
+        "name": "latchedError",
+        "type": "Integer",
+        "unit": "-",
+        "description": "当前任务锁存的决策错误码",
+        "default": 0
+      },
+      {
+        "name": "recoveryId",
+        "type": "std::uint64_t",
+        "unit": "-",
+        "description": "当前恢复流程的编号",
+        "default": 0
+      },
+      {
+        "name": "pathVersion",
+        "type": "std::uint64_t",
+        "unit": "-",
+        "description": "当前任务已接纳路径的版本号",
+        "default": 0
+      },
+      {
+        "name": "recoveryRequestFrame",
+        "type": "std::uint64_t",
+        "unit": "-",
+        "description": "发出恢复停稳请求时的物理帧号",
+        "default": 0
+      },
+      {
+        "name": "nextRecoveryAttempt",
+        "type": "Real",
+        "unit": "s",
+        "description": "允许下一次重试的仿真时间 (s)",
+        "default": 0.0
+      },
+      {
+        "name": "failedRecoveryAttempts",
+        "type": "Integer",
+        "unit": "-",
+        "description": "本次恢复中已失败的规划次数",
+        "default": 0
+      },
+      {
+        "name": "cachedOutput",
+        "type": "ApaDecisionOutputCache",
+        "unit": "-",
+        "description": "上次处理的输出，供同帧重放"
+      }
+    ],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "offline_new_task_stopped",
+      "description": "离线新任务在停稳后进入规划态，不保留旧任务路径或版本。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "AdvanceDecisionState/src/mbd/AdvanceDecisionState.cpp:74-91"
+      },
+      "input": {
+        "feedback": {
+          "valid": true,
+          "standstill": true,
+          "standstillDuration": 0.2,
+          "timestamp": 0.02
+        },
+        "task": {
+          "taskValid": true,
+          "taskId": 1
+        },
+        "clockValid": true,
+        "inputsValid": true,
+        "stopped": true
+      },
+      "output": {
+        "result": {
+          "allowPlanning": true,
+          "context": {
+            "apaState": 1,
+            "pathVersion": 0
+          },
+          "acceptedPath": {
+            "planOk": false
+          },
+          "errorCode": 0
+        }
+      }
+    },
+    {
+      "id": "invalid_clock_blocks_decision",
+      "description": "无效时钟锁存故障并禁止规划或接纳路径。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "AdvanceDecisionState/src/mbd/AdvanceDecisionState.cpp:174-197"
+      },
+      "input": {
+        "task": {
+          "taskValid": true,
+          "taskId": 1
+        },
+        "inputsValid": true,
+        "clockValid": false
+      },
+      "output": {
+        "result": {
+          "allowPlanning": false,
+          "context": {
+            "apaState": 5,
+            "allowTracking": false
+          },
+          "acceptedPath": {
+            "planOk": false
+          },
+          "errorCode": 101
+        }
+      }
+    }
+  ]
+}

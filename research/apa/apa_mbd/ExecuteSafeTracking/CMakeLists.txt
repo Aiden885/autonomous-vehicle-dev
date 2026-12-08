@@ -1,0 +1,21 @@
+cmake_minimum_required(VERSION 3.20)
+project(ExecuteSafeTracking VERSION 2.0.0 LANGUAGES C CXX)
+
+if(NOT TARGET apa::FuncModule)
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../lib" "${CMAKE_CURRENT_BINARY_DIR}/_deps/lib")
+endif()
+if(NOT TARGET apa::ControlSupport)
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../lib/src/control"
+                   "${CMAKE_CURRENT_BINARY_DIR}/_deps/apa_control_support")
+endif()
+
+add_library(ExecuteSafeTracking SHARED src/mbd/ExecuteSafeTracking.cpp)
+add_library(apa::ExecuteSafeTracking ALIAS ExecuteSafeTracking)
+target_link_libraries(ExecuteSafeTracking PUBLIC apa::FuncModule apa::ControlSupport)
+target_compile_features(ExecuteSafeTracking PUBLIC cxx_std_20)
+target_include_directories(ExecuteSafeTracking PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/mbd>
+  $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/apa>)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(ExecuteSafeTracking PRIVATE -Wall -Wextra -Wpedantic)
+endif()

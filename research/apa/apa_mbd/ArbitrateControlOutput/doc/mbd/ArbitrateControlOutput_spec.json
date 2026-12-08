@@ -1,0 +1,131 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "ArbitrateControlOutput",
+  "chinese_name": "控制输出仲裁",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "跟踪控制组"
+  },
+  "expected_hierarchy": {
+    "parent": "ApaControl",
+    "depth": 2
+  },
+  "interface": {
+    "traits_name": "ArbitrateControlOutputTraits",
+    "header_path": "include/mbd/ArbitrateControlOutput.hpp",
+    "source_path": "src/mbd/ArbitrateControlOutput.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "result",
+        "type": "ApaControlOutputCache",
+        "unit": "-",
+        "description": "本帧最终执行结果和已提交投影信息"
+      }
+    ],
+    "output": [
+      {
+        "name": "controlCmd",
+        "type": "MotionControlCommand",
+        "unit": "-",
+        "description": "跟踪控制指令"
+      },
+      {
+        "name": "actuatorCmd",
+        "type": "ActuatorCommand",
+        "unit": "-",
+        "description": "底层执行器油门/刹车/转向指令"
+      },
+      {
+        "name": "trackingFinished",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "当前路径跟踪完成标志",
+        "default": false
+      },
+      {
+        "name": "emergencyTriggered",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "在线安全扫掠触发紧急制动",
+        "default": false
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "错误码 (301:阻断, 302:输入非法, 303:预测不可用, 304:超速)",
+        "default": 0
+      },
+      {
+        "name": "committedProjectionValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "是否已接纳原生控制提案",
+        "default": false
+      },
+      {
+        "name": "committedSegmentStartIndex",
+        "type": "Integer",
+        "unit": "-",
+        "description": "已接纳路径段的闭区间起始索引",
+        "default": -1
+      },
+      {
+        "name": "committedSegmentEndIndex",
+        "type": "Integer",
+        "unit": "-",
+        "description": "已接纳路径段的闭区间终止索引",
+        "default": -1
+      },
+      {
+        "name": "committedSegmentProgressM",
+        "type": "Real",
+        "unit": "m",
+        "description": "原生沿当前路径段的投影进度 (m)",
+        "default": 0.0
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "emergency_output_holds_brake",
+      "description": "紧急阻断输出保持制动及已有挡位，保留错误码。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ArbitrateControlOutput/src/mbd/ArbitrateControlOutput.cpp:16-35"
+      },
+      "input": {
+        "result": {
+          "emergencyTriggered": true,
+          "errorCode": 301,
+          "actuatorCmd": {
+            "gearCommand": 2,
+            "throttlePedal": 0.3,
+            "brakePedal": 0.4,
+            "actuatorValid": true
+          }
+        }
+      },
+      "output": {
+        "emergencyTriggered": true,
+        "errorCode": 301,
+        "committedProjectionValid": false,
+        "actuatorCmd": {
+          "gearCommand": 2,
+          "throttlePedal": 0,
+          "brakePedal": 1,
+          "actuatorValid": true
+        }
+      }
+    }
+  ]
+}

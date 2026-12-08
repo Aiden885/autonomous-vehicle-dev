@@ -46,12 +46,12 @@ class CheckSnapshotStart : public FuncModule<CheckSnapshotStartTraits> {
    * @brief 校验规划起点是否与静态障碍物重叠或初始净距不足
    * @cn_name 快照起点安全性检查元件
    * @type element
-   * @tag_level0 自动泊车库
-   * @tag_level1 规划包
+   * @tag_level0 应用模块库
+   * @tag_level1 APA包
    * @tag_level2 准备组
-   * @version 1.0
+   * @version 2.0.0
    * @date 2026-11-20
-   * @author aide
+   * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;
 };

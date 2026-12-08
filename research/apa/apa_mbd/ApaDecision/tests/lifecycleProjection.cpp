@@ -1,5 +1,6 @@
 #include "ApaDecision.hpp"
 
+#include <cfenv>
 #include <cstdio>
 #include <limits>
 
@@ -137,6 +138,42 @@ bool cannotChangeModeOnAcceptedPath() {
       "changing feedback mode must not carry over an offline path");
 }
 
+bool resetStartsSameTaskWithoutReplayingAcceptedPath() {
+  ApaDecision decision;
+  ApaDecision::Output output{};
+  auto input = startTracking(decision, output);
+  bool ok = expect(output.context.pathVersion == 1, "fixture must accept the first path");
+  const auto& stateOwner = decision.getSub().advanceState;
+  ok &= expect(stateOwner.getState().cachedOutput.acceptedPath.planOk,
+      "the state owner must cache the accepted path");
+  input.resetTaskState = true;
+  decision.run(input, output);
+  ok &= expect(output.context.apaState == 1 && output.allowPlanning &&
+                   !output.acceptedPath.planOk && output.context.pathVersion == 0,
+      "an explicit reset of the same task and frame must clear its previous path");
+  return ok;
+}
+
+bool nonfiniteYawDoesNotInterruptReplayOrEmergency() {
+  ApaDecision decision;
+  ApaDecision::Output output{};
+  auto input = startTracking(decision, output);
+  input.pathReceived = true;
+  input.plannedPath.pointYaw[0] = std::numeric_limits<double>::infinity();
+  std::feclearexcept(FE_ALL_EXCEPT);
+  decision.run(input, output);
+  bool ok = expect(std::fetestexcept(FE_INVALID) == 0 && output.context.allowTracking,
+      "a redundant candidate with infinite yaw must not interrupt cache replay");
+  input.emergencyTriggered = true;
+  input.task.targetYaw = std::numeric_limits<double>::infinity();
+  std::feclearexcept(FE_ALL_EXCEPT);
+  decision.run(input, output);
+  ok &= expect(std::fetestexcept(FE_INVALID) == 0 && output.context.apaState == 3 &&
+                   !output.context.allowTracking && !output.acceptedPath.planOk,
+      "a nonfinite pose must not interrupt same-frame emergency handling");
+  return ok;
+}
+
 } // namespace
 
 int main() {
@@ -147,5 +184,7 @@ int main() {
   ok &= invalidClockDoesNotReplayTracking();
   ok &= nativeRecoveryRequiresNewStopAcknowledgement();
   ok &= cannotChangeModeOnAcceptedPath();
+  ok &= resetStartsSameTaskWithoutReplayingAcceptedPath();
+  ok &= nonfiniteYawDoesNotInterruptReplayOrEmergency();
   return ok ? 0 : 1;
 }

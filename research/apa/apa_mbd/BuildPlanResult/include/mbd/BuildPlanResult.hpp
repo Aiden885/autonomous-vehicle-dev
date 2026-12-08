@@ -49,12 +49,12 @@ class BuildPlanResult : public FuncModule<BuildPlanResultTraits> {
    * @brief 将车位局部系轨迹通过正齐次变换投影回世界坐标系，输出标准格式轨迹
    * @cn_name 组织规划结果元件
    * @type element
-   * @tag_level0 自动泊车库
-   * @tag_level1 规划包
+   * @tag_level0 应用模块库
+   * @tag_level1 APA包
    * @tag_level2 结果组
-   * @version 1.0
+   * @version 2.0.0
    * @date 2026-11-20
-   * @author aide
+   * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;
 };

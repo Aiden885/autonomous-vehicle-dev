@@ -44,12 +44,12 @@ class InitializeScene : public FuncModule<InitializeSceneTraits> {
    * @brief 冻结当前车辆位姿与环境边界点列，隔离主线程动态干扰
    * @cn_name 场景快照初始化元件
    * @type element
-   * @tag_level0 自动泊车库
-   * @tag_level1 规划包
+   * @tag_level0 应用模块库
+   * @tag_level1 APA包
    * @tag_level2 准备组
-   * @version 1.0
+   * @version 2.0.0
    * @date 2026-11-20
-   * @author aide
+   * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;
 };

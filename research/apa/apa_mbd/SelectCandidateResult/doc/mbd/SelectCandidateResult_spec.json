@@ -1,0 +1,222 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "SelectCandidateResult",
+  "chinese_name": "候选结果选择",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "候选生成组"
+  },
+  "expected_hierarchy": {
+    "parent": "GenerateCandidates",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "SelectCandidateResultTraits",
+    "header_path": "include/mbd/SelectCandidateResult.hpp",
+    "source_path": "src/mbd/SelectCandidateResult.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "enabled",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "候选阶段是否启用",
+        "default": false
+      },
+      {
+        "name": "parkOut",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "选用泊出分支",
+        "default": false
+      },
+      {
+        "name": "searchEnabled",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "选用搜索分支",
+        "default": false
+      },
+      {
+        "name": "exitResult",
+        "type": "NativeParkingResult",
+        "unit": "-",
+        "description": "泊出原生结果"
+      },
+      {
+        "name": "exitPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "泊出路径"
+      },
+      {
+        "name": "exitError",
+        "type": "Integer",
+        "unit": "-",
+        "description": "泊出错误码",
+        "default": 0
+      },
+      {
+        "name": "searchResult",
+        "type": "NativeParkingResult",
+        "unit": "-",
+        "description": "搜索原生结果"
+      },
+      {
+        "name": "searchPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "搜索路径"
+      },
+      {
+        "name": "searchError",
+        "type": "Integer",
+        "unit": "-",
+        "description": "搜索错误码",
+        "default": 0
+      },
+      {
+        "name": "geometryResult",
+        "type": "NativeParkingResult",
+        "unit": "-",
+        "description": "几何原生结果"
+      },
+      {
+        "name": "geometryPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "几何路径"
+      },
+      {
+        "name": "geometryError",
+        "type": "Integer",
+        "unit": "-",
+        "description": "几何错误码",
+        "default": 0
+      }
+    ],
+    "output": [
+      {
+        "name": "result",
+        "type": "NativeParkingResult",
+        "unit": "-",
+        "description": "所选分支的原生结果"
+      },
+      {
+        "name": "candidatePath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "同一分支的已装配路径"
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "所选分支错误码，禁用时为零",
+        "default": 0
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "exit_over_search",
+      "description": "泊出优先于搜索且原生结果、路径、错误码来自同一分支。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "SelectCandidateResult/src/mbd/SelectCandidateResult.cpp:16-43"
+      },
+      "input": {
+        "enabled": true,
+        "parkOut": true,
+        "searchEnabled": true,
+        "exitResult": {
+          "plannerCase": 11
+        },
+        "exitPath": {
+          "planOk": true,
+          "pointCount": 2
+        },
+        "exitError": 111,
+        "searchResult": {
+          "plannerCase": 22
+        }
+      },
+      "output": {
+        "result": {
+          "plannerCase": 11
+        },
+        "candidatePath": {
+          "planOk": true,
+          "pointCount": 2
+        },
+        "errorCode": 111
+      }
+    },
+    {
+      "id": "search_over_geometry",
+      "description": "泊入搜索启用时保留搜索结果，不能混入其他分支的数据。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "SelectCandidateResult/src/mbd/SelectCandidateResult.cpp:25-43"
+      },
+      "input": {
+        "enabled": true,
+        "searchEnabled": true,
+        "searchResult": {
+          "plannerCase": 22
+        },
+        "searchPath": {
+          "pointCount": 3
+        },
+        "searchError": 222,
+        "geometryResult": {
+          "plannerCase": 33
+        }
+      },
+      "output": {
+        "result": {
+          "plannerCase": 22
+        },
+        "candidatePath": {
+          "pointCount": 3
+        },
+        "errorCode": 222
+      }
+    },
+    {
+      "id": "disabled_clears_error_only",
+      "description": "禁用时清零错误码，但不在选择器内重写已选路径。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "SelectCandidateResult/src/mbd/SelectCandidateResult.cpp:30-43"
+      },
+      "input": {
+        "enabled": false,
+        "geometryResult": {
+          "plannerCase": 33
+        },
+        "geometryPath": {
+          "pointCount": 4
+        },
+        "geometryError": 333
+      },
+      "output": {
+        "result": {
+          "plannerCase": 33
+        },
+        "candidatePath": {
+          "pointCount": 4
+        },
+        "errorCode": 0
+      }
+    }
+  ]
+}

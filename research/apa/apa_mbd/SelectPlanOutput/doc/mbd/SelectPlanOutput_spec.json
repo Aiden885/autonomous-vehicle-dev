@@ -1,0 +1,231 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "SelectPlanOutput",
+  "chinese_name": "规划结果选择",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "规划总控组"
+  },
+  "expected_hierarchy": {
+    "parent": "ApaPlanning",
+    "depth": 2
+  },
+  "interface": {
+    "traits_name": "SelectPlanOutputTraits",
+    "header_path": "include/mbd/SelectPlanOutput.hpp",
+    "source_path": "src/mbd/SelectPlanOutput.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "enabled",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "规划是否启用",
+        "default": false
+      },
+      {
+        "name": "recoveryRequested",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "选择恢复路径",
+        "default": false
+      },
+      {
+        "name": "resultValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "常规路径已通过装配",
+        "default": false
+      },
+      {
+        "name": "recoveryReady",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "恢复路径可用",
+        "default": false
+      },
+      {
+        "name": "recoveryError",
+        "type": "Integer",
+        "unit": "-",
+        "description": "恢复错误码",
+        "default": 0
+      },
+      {
+        "name": "recoveryPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "恢复路径"
+      },
+      {
+        "name": "regularSuccess",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "常规路径通过安全门",
+        "default": false
+      },
+      {
+        "name": "evaluateError",
+        "type": "Integer",
+        "unit": "-",
+        "description": "评估错误码",
+        "default": 0
+      },
+      {
+        "name": "evaluatedPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "已评估常规路径"
+      },
+      {
+        "name": "buildError",
+        "type": "Integer",
+        "unit": "-",
+        "description": "装配错误码",
+        "default": 0
+      },
+      {
+        "name": "finalPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "装配阶段结果路径"
+      }
+    ],
+    "output": [
+      {
+        "name": "plannedPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "所选路径"
+      },
+      {
+        "name": "planningSuccess",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "启用且所选结果成功",
+        "default": false
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "所选错误码，禁用时为零",
+        "default": 0
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "recovery_priority",
+      "description": "恢复请求优先于有效常规结果。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "SelectPlanOutput/src/mbd/SelectPlanOutput.cpp:16-45"
+      },
+      "input": {
+        "enabled": true,
+        "recoveryRequested": true,
+        "recoveryReady": true,
+        "recoveryPath": {
+          "pointCount": 2
+        },
+        "recoveryError": 21,
+        "resultValid": true,
+        "regularSuccess": true,
+        "evaluatedPath": {
+          "pointCount": 3
+        }
+      },
+      "output": {
+        "plannedPath": {
+          "pointCount": 2
+        },
+        "planningSuccess": true,
+        "errorCode": 21
+      }
+    },
+    {
+      "id": "valid_regular_result",
+      "description": "有效装配选用评估路径和评估错误码。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "SelectPlanOutput/src/mbd/SelectPlanOutput.cpp:26-45"
+      },
+      "input": {
+        "enabled": true,
+        "resultValid": true,
+        "regularSuccess": false,
+        "evaluatedPath": {
+          "pointCount": 3
+        },
+        "evaluateError": 65,
+        "finalPath": {
+          "pointCount": 4
+        }
+      },
+      "output": {
+        "plannedPath": {
+          "pointCount": 3
+        },
+        "planningSuccess": false,
+        "errorCode": 65
+      }
+    },
+    {
+      "id": "failed_build_keeps_fallback",
+      "description": "未成功装配时保留装配路径和错误，不发布成功。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "SelectPlanOutput/src/mbd/SelectPlanOutput.cpp:26-45"
+      },
+      "input": {
+        "enabled": true,
+        "resultValid": false,
+        "regularSuccess": true,
+        "finalPath": {
+          "pointCount": 4
+        },
+        "buildError": 42
+      },
+      "output": {
+        "plannedPath": {
+          "pointCount": 4
+        },
+        "planningSuccess": false,
+        "errorCode": 42
+      }
+    },
+    {
+      "id": "disabled_masks_status_only",
+      "description": "禁用不清除所选路径，只屏蔽成功和错误码。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "SelectPlanOutput/src/mbd/SelectPlanOutput.cpp:26-45"
+      },
+      "input": {
+        "enabled": false,
+        "resultValid": true,
+        "regularSuccess": true,
+        "evaluatedPath": {
+          "pointCount": 3
+        },
+        "evaluateError": 65
+      },
+      "output": {
+        "plannedPath": {
+          "pointCount": 3
+        },
+        "planningSuccess": false,
+        "errorCode": 0
+      }
+    }
+  ]
+}

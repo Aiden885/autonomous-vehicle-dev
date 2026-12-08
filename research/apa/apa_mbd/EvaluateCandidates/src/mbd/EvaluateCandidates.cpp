@@ -6,12 +6,12 @@ namespace apa {
  * @brief 串联结构合规检查、扫掠防撞核验与质量评分门控流水线
  * @cn_name 候选路径综合筛选组件
  * @type component
- * @tag_level0 自动泊车库
- * @tag_level1 规划包
+ * @tag_level0 应用模块库
+ * @tag_level1 APA包
  * @tag_level2 筛选组
- * @version 1.0
+ * @version 2.0.0
  * @date 2026-11-20
- * @author aide
+ * @author 赵煜坤
  */
 void EvaluateCandidates::run(const Input& input, Output& output) {
   /** @brief 调度路径点列与挡位段结构校验子模块 */
@@ -34,15 +34,17 @@ void EvaluateCandidates::run(const Input& input, Output& output) {
   const Boolean sweepFree0 = sweepCheck_out.isSweepCollisionFree;
   const Boolean structureFailed0 = !structureValid0;
   const Boolean sweepFailed0 = !sweepFree0;
+  const Integer sweepError0 = sweepCheck_out.sweepErrorCode;
+  const Integer structureError0 = structureCheck_out.structureErrorCode;
   Integer prerequisiteError0;
   if (sweepFailed0) {
-    prerequisiteError0 = sweepCheck_out.sweepErrorCode;
+    prerequisiteError0 = sweepError0;
   } else {
     prerequisiteError0 = 0;
   }
   Integer prerequisiteError1;
   if (structureFailed0) {
-    prerequisiteError1 = structureCheck_out.structureErrorCode;
+    prerequisiteError1 = structureError0;
   } else {
     prerequisiteError1 = prerequisiteError0;
   }
@@ -58,9 +60,10 @@ void EvaluateCandidates::run(const Input& input, Output& output) {
   const Boolean qualityAccepted0 = qualityCompare_out.accepted;
   const Boolean passed0 = input.enabled && qualityAccepted0;
   const Boolean evaluationEnabled0 = input.enabled;
+  const Integer qualityError0 = qualityCompare_out.errorCode;
   Integer evaluationError0;
   if (evaluationEnabled0) {
-    evaluationError0 = qualityCompare_out.errorCode;
+    evaluationError0 = qualityError0;
   } else {
     evaluationError0 = 0;
   }

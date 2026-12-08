@@ -1,0 +1,139 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "CheckRecoveryEligibility",
+  "chinese_name": "恢复资格检查",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "恢复组"
+  },
+  "expected_hierarchy": {
+    "parent": "ClearanceRecoveryPlan",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "CheckRecoveryEligibilityTraits",
+    "header_path": "include/mbd/CheckRecoveryEligibility.hpp",
+    "source_path": "src/mbd/CheckRecoveryEligibility.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "enabled",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "恢复规划使能开关",
+        "default": true
+      },
+      {
+        "name": "requestRecovery",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "恢复请求信号",
+        "default": false
+      },
+      {
+        "name": "decisionContext",
+        "type": "DecisionContextData",
+        "unit": "-",
+        "description": "当前决策模块输出的状态机上下文"
+      },
+      {
+        "name": "feedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "同帧后轴车辆反馈"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "世界坐标系泊车任务"
+      },
+      {
+        "name": "environment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "同帧动态场景与静态约束"
+      }
+    ],
+    "output": [
+      {
+        "name": "snapshot",
+        "type": "RecoveryPlanningSnapshot",
+        "unit": "-",
+        "description": "世界坐标系停稳恢复快照"
+      },
+      {
+        "name": "requested",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "本帧存在启用的恢复请求",
+        "default": false
+      },
+      {
+        "name": "eligible",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "允许发起原生规划",
+        "default": false
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "恢复阶段错误码",
+        "default": 0
+      }
+    ],
+    "param": [
+      {
+        "name": "maxRecoveryTimeout",
+        "type": "Real",
+        "unit": "s",
+        "description": "恢复最大允许耗时 (s)",
+        "default": 15.0
+      }
+    ],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "disabled",
+      "description": "禁用时屏蔽恢复请求。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "CheckRecoveryEligibility/src/mbd/CheckRecoveryEligibility.cpp:16-31"
+      },
+      "input": {
+        "enabled": false,
+        "requestRecovery": true
+      },
+      "output": {
+        "requested": false,
+        "eligible": false,
+        "errorCode": 0
+      }
+    },
+    {
+      "id": "missing_native_stop",
+      "description": "未确认停稳的恢复请求拒绝。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "CheckRecoveryEligibility/src/mbd/CheckRecoveryEligibility.cpp:16-31"
+      },
+      "input": {
+        "requestRecovery": true
+      },
+      "output": {
+        "requested": true,
+        "eligible": false,
+        "errorCode": 65
+      }
+    }
+  ]
+}

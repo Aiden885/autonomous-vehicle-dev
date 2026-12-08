@@ -6,12 +6,12 @@ namespace apa {
  * @brief 计算车位深度开度并验证是否满足泊车入位尺寸下界
  * @cn_name 车位几何参数校验元件
  * @type element
- * @tag_level0 自动泊车库
- * @tag_level1 规划包
+ * @tag_level0 应用模块库
+ * @tag_level1 APA包
  * @tag_level2 解析组
- * @version 1.0
+ * @version 2.0.0
  * @date 2026-11-20
- * @author aide
+ * @author 赵煜坤
  */
 void ValidateSlotGeometry::run(const Input& input, Output& output) {
   output = {};

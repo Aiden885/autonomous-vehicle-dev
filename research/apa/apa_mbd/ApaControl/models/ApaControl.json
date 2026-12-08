@@ -1,0 +1,91 @@
+{
+  "name": "ApaControl",
+  "includes": [
+    "ApaTypes.hpp",
+    "PrepareControlFrame.hpp",
+    "ExecuteSafeTracking.hpp",
+    "ArbitrateControlOutput.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "VehicleFeedbackData feedback;",
+      "ParkingPathData path;",
+      "EnvironmentObstacleData environment;",
+      "DecisionContextData decisionContext;",
+      "Boolean resetTaskState = false;"
+    ],
+    "Output": [
+      "MotionControlCommand controlCmd;",
+      "ActuatorCommand actuatorCmd;",
+      "Boolean trackingFinished = false;",
+      "Boolean emergencyTriggered = false;",
+      "Integer errorCode = 0;",
+      "Boolean committedProjectionValid = false;",
+      "Integer committedSegmentStartIndex = -1;",
+      "Integer committedSegmentEndIndex = -1;",
+      "Real committedSegmentProgressM = 0.0;"
+    ],
+    "Param": [],
+    "State": [],
+    "Sub": [
+      "PrepareControlFrame prepareFrame;",
+      "ExecuteSafeTracking executeTracking;",
+      "ArbitrateControlOutput arbitrateOutput;"
+    ]
+  },
+  "nodes": [
+    {
+      "name": "prepareFrame",
+      "type": "PrepareControlFrame"
+    },
+    {
+      "name": "executeTracking",
+      "type": "ExecuteSafeTracking"
+    },
+    {
+      "name": "arbitrateOutput",
+      "type": "ArbitrateControlOutput"
+    }
+  ],
+  "execution_sequence": [
+    {
+      "node": "prepareFrame",
+      "type": "PrepareControlFrame",
+      "inputs": {
+        "feedback": "input.feedback",
+        "environment": "input.environment"
+      }
+    },
+    {
+      "node": "executeTracking",
+      "type": "ExecuteSafeTracking",
+      "inputs": {
+        "feedback": "input.feedback",
+        "path": "input.path",
+        "environment": "input.environment",
+        "decisionContext": "input.decisionContext",
+        "resetTaskState": "input.resetTaskState",
+        "prepared": "prepareFrameOut.prepared"
+      }
+    },
+    {
+      "node": "arbitrateOutput",
+      "type": "ArbitrateControlOutput",
+      "inputs": {
+        "result": "executeTrackingOut.result"
+      }
+    }
+  ],
+  "outputs": {
+    "controlCmd": "arbitrateOutputOut.controlCmd",
+    "actuatorCmd": "arbitrateOutputOut.actuatorCmd",
+    "trackingFinished": "arbitrateOutputOut.trackingFinished",
+    "emergencyTriggered": "arbitrateOutputOut.emergencyTriggered",
+    "errorCode": "arbitrateOutputOut.errorCode",
+    "committedProjectionValid": "arbitrateOutputOut.committedProjectionValid",
+    "committedSegmentStartIndex": "arbitrateOutputOut.committedSegmentStartIndex",
+    "committedSegmentEndIndex": "arbitrateOutputOut.committedSegmentEndIndex",
+    "committedSegmentProgressM": "arbitrateOutputOut.committedSegmentProgressM"
+  },
+  "parameter_bindings": {}
+}

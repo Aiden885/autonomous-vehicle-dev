@@ -6,12 +6,12 @@ namespace apa {
  * @brief 纯顺序串联任务决策、条件使能规划与安全运动控制核心流水线
  * @cn_name 自动泊车系统编排组件
  * @type component
- * @tag_level0 自动泊车库
- * @tag_level1 系统包
+ * @tag_level0 应用模块库
+ * @tag_level1 APA包
  * @tag_level2 系统编排组
- * @version 1.0
+ * @version 2.0.0
  * @date 2026-11-20
- * @author aide
+ * @author 赵煜坤
  */
 void ApaSystem::run(const Input& input, Output& output) {
   /** @brief 调度任务决策与恢复状态机子模块，更新规划许可与已接纳轨迹 */

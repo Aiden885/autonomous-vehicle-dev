@@ -6,12 +6,12 @@ namespace apa {
  * @brief 根据路径总长度、折返次数与障碍物最小净距综合加权评估轨迹综合代价
  * @cn_name 候选路径质量比选元件
  * @type element
- * @tag_level0 自动泊车库
- * @tag_level1 规划包
+ * @tag_level0 应用模块库
+ * @tag_level1 APA包
  * @tag_level2 筛选组
- * @version 1.0
+ * @version 2.0.0
  * @date 2026-11-20
- * @author aide
+ * @author 赵煜坤
  */
 void CompareCandidateQuality::run(const Input& input, Output& output) {
   output = {};

@@ -5,7 +5,8 @@
     "ApaNativeCandidate.hpp",
     "ParkingExit.hpp",
     "GenerateGeometry.hpp",
-    "SearchParkingRoute.hpp"
+    "SearchParkingRoute.hpp",
+    "SelectCandidateResult.hpp"
   ],
   "ports": {
     "Input": [
@@ -26,7 +27,8 @@
     "Sub": [
       "ParkingExit parkingExit;",
       "GenerateGeometry geometryGen;",
-      "SearchParkingRoute routeSearch;"
+      "SearchParkingRoute routeSearch;",
+      "SelectCandidateResult selectResult;"
     ]
   },
   "nodes": [
@@ -41,6 +43,10 @@
     {
       "name": "routeSearch",
       "type": "SearchParkingRoute"
+    },
+    {
+      "name": "selectResult",
+      "type": "SelectCandidateResult"
     }
   ],
   "execution_sequence": [
@@ -75,12 +81,30 @@
         "enabled": "input.enabled && input.parkingAction == 1 && (!geometryGenOut.generationSuccess || input.task.needHybridFusion) && !geometryGenOut.invalidSlot && geometryGenOut.gateFault != 64",
         "geometryResult": "geometryGenOut.result"
       }
+    },
+    {
+      "node": "selectResult",
+      "type": "SelectCandidateResult",
+      "inputs": {
+        "enabled": "input.enabled",
+        "parkOut": "input.enabled && input.parkingAction == 2",
+        "searchEnabled": "input.enabled && input.parkingAction == 1 && (!geometryGenOut.generationSuccess || input.task.needHybridFusion) && !geometryGenOut.invalidSlot && geometryGenOut.gateFault != 64",
+        "exitResult": "parkingExitOut.result",
+        "exitPath": "parkingExitOut.candidatePath",
+        "exitError": "parkingExitOut.errorCode",
+        "searchResult": "routeSearchOut.result",
+        "searchPath": "routeSearchOut.candidatePath",
+        "searchError": "routeSearchOut.errorCode",
+        "geometryResult": "geometryGenOut.result",
+        "geometryPath": "geometryGenOut.geometricPath",
+        "geometryError": "geometryGenOut.errorCode"
+      }
     }
   ],
   "outputs": {
-    "result": "input.enabled && input.parkingAction == 2 ? parkingExitOut.result : (input.enabled && input.parkingAction == 1 && (!geometryGenOut.generationSuccess || input.task.needHybridFusion) && !geometryGenOut.invalidSlot && geometryGenOut.gateFault != 64 ? routeSearchOut.result : geometryGenOut.result)",
-    "candidatePath": "input.enabled && input.parkingAction == 2 ? parkingExitOut.candidatePath : (input.enabled && input.parkingAction == 1 && (!geometryGenOut.generationSuccess || input.task.needHybridFusion) && !geometryGenOut.invalidSlot && geometryGenOut.gateFault != 64 ? routeSearchOut.candidatePath : geometryGenOut.geometricPath)",
-    "errorCode": "input.enabled ? (input.parkingAction == 2 ? parkingExitOut.errorCode : (input.parkingAction == 1 && (!geometryGenOut.generationSuccess || input.task.needHybridFusion) && !geometryGenOut.invalidSlot && geometryGenOut.gateFault != 64 ? routeSearchOut.errorCode : geometryGenOut.errorCode)) : 0"
+    "result": "selectResultOut.result",
+    "candidatePath": "selectResultOut.candidatePath",
+    "errorCode": "selectResultOut.errorCode"
   },
   "parameter_bindings": {}
 }

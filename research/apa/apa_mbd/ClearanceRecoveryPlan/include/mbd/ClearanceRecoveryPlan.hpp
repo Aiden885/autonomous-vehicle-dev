@@ -1,14 +1,15 @@
 #pragma once
 
-#include "FuncModule.hpp"
-#include "ApaRecoverySupport.hpp"
 #include "ApaTypes.hpp"
+#include "CheckRecoveryEligibility.hpp"
+#include "PlanRecoveryTrajectory.hpp"
+#include "AssembleRecoveryPath.hpp"
 
 namespace apa {
 
-/** @brief ClearanceRecoveryPlanTraits 净距恢复规划特征定义 */
+/** @brief 净距恢复规划外部接口 */
 struct ClearanceRecoveryPlanTraits {
-  /** @brief 外部输入端口集合 */
+  /** @brief 外部输入端口；三个局部起点字段为原接口保留 */
   struct Input {
     Real startX = 0.0;                    ///< 局部起点 X (m)
     Real startY = 0.0;                    ///< 局部起点 Y (m)
@@ -28,37 +29,48 @@ struct ClearanceRecoveryPlanTraits {
     Integer errorCode = 0;                ///< 错误码 (65:被拒或不可用, 66:Worker 规划失败, 67:超时)
   };
 
-  /** @brief 严格贯彻来自 apaTrackingPolicy.h 的标定红线 */
-  struct Param {
-    Real prefixLength = 0.8;              ///< 前缀最大脱困行程 (m)
-    Real recoverySpeed = 0.15;            ///< 恢复前缀最高限速 (m/s) - 严格红线 0.15 m/s
-    Real maxRecoveryTimeout = 15.0;       ///< 恢复最大允许耗时 (s) - 严格红线 15.0 s
-  };
+  /** @brief 参数由对应子元件持有 */
+  struct Param {};
 
-  /** @brief 原子元件无跨帧状态 */
+  /** @brief 无跨周期状态 */
   struct State {};
 
-  /** @brief 原子元件无子模块 */
-  struct Sub {};
+  /** @brief 恢复规划子元件按流水线顺序声明 */
+  struct Sub {
+    CheckRecoveryEligibility checkEligibility;  ///< 资格检查
+    PlanRecoveryTrajectory planTrajectory;  ///< 原生恢复规划
+    AssembleRecoveryPath assemblePath;  ///< 世界坐标路径装配
+  };
 };
 
-/**
- * @brief 停稳后规划净距恢复前缀与后续完整轨迹，或直接重规划
- */
 class ClearanceRecoveryPlan : public FuncModule<ClearanceRecoveryPlanTraits> {
  public:
-  using FuncModule::FuncModule;
+  ClearanceRecoveryPlan(Param param = Param{}, State state = State{})
+      : FuncModule{Sub{
+            CheckRecoveryEligibility(CheckRecoveryEligibilityTraits::Param{
+                .maxRecoveryTimeout = 15.0,
+            }, CheckRecoveryEligibilityTraits::State{}),
+            PlanRecoveryTrajectory(PlanRecoveryTrajectoryTraits::Param{
+                .prefixLength = 0.8,
+                .recoverySpeed = 0.15,
+                .maxRecoveryTimeout = 15.0,
+            }, PlanRecoveryTrajectoryTraits::State{}),
+            AssembleRecoveryPath(AssembleRecoveryPathTraits::Param{
+                .prefixLength = 0.8,
+                .recoverySpeed = 0.15,
+            }, AssembleRecoveryPathTraits::State{}),
+        }, std::move(param), std::move(state)} {}
 
   /**
-   * @brief 根据原生停稳确认规划完整世界坐标轨迹
-   * @cn_name 净距恢复前缀规划元件
-   * @type element
-   * @tag_level0 自动泊车库
-   * @tag_level1 规划包
+   * @brief 编排恢复资格检查、原生轨迹规划和世界坐标路径装配
+   * @cn_name 净距恢复规划
+   * @type component
+   * @tag_level0 应用模块库
+   * @tag_level1 APA包
    * @tag_level2 恢复组
-   * @version 1.0
-   * @date 2026-11-20
-   * @author aide
+   * @version 2.0.0
+   * @date 2026-12-08
+   * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;
 };

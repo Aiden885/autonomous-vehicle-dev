@@ -35,7 +35,7 @@ if(NOT TARGET apa::ControlSupport)
   target_compile_features(ApaControlSupport PUBLIC cxx_std_20)
   target_include_directories(ApaControlSupport PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../../ApaControl/include/mbd")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../../ExecuteSafeTracking/include/mbd")
 
   if(TARGET apa1112_runtime_core)
     if(NOT TARGET apa1112_typed_prediction)

@@ -42,12 +42,19 @@ CONTROL_KEYWORDS = {
 SYNC_TAGS = ("cn_name", "type", "tag_level0", "tag_level1", "tag_level2", "version")
 TAG_SUFFIXES = {"tag_level0": "库", "tag_level1": "包", "tag_level2": "组"}
 MAX_COMPONENT_RUN_LINES = 120
+COMPONENT_RUN_LINE_LIMITS = {"ApaPlanning": 100}
 TRAITS_SUBSTRUCTS = {"Input", "Output", "Param", "State", "Sub"}
 ALLOWED_COMPONENT_LOCAL_SCALARS = {
-    "Boolean", "Integer", "UInteger", "Real", "PlanningCandidateSource", "auto",
+    "Boolean", "Integer", "UInteger", "Real", "PlanningCandidateSource",
     "bool", "char", "int", "long", "short", "unsigned", "signed", "double", "float",
     "size_t", "uint64_t", "int32_t", "uint32_t",
 }
+COMPOSITE_LOCAL_DECL = re.compile(
+    r"(?:(?:const|volatile|constexpr) )*"
+    r"(?P<type>(?:[A-Za-z_]\w* :: )*[A-Za-z_]\w*(?: < .+ >)?)"
+    r"(?P<indirect>(?: (?:const|volatile|\*|&|&&))*) "
+    r"(?P<name>[A-Za-z_]\w*)(?P<array> \[.*\])?"
+)
 LOGICAL_COMPARE_OPS = {"&&", "||", "!", "==", "!=", "<", "<=", ">", ">="}
 ARRAY_METHODS = {
     "at", "back", "begin", "cbegin", "cend", "crbegin", "crend", "data",
@@ -281,6 +288,29 @@ def check_composite_run_rules(where, text, tokens, pairs, body_start, body_end, 
         if not re.search(r"/\*\*[\s\S]*?@brief\b[\s\S]*?\*/", body_slice):
             yield f"{where}:{line(tokens[body_start][1])}: CMT-026/035: composite run() requires /** @brief ... */ step comments"
 
+    # The scanner loses member selection inside an execute branch.
+    branch_member_offsets = set()
+    for idx in range(body_start + 1, body_end):
+        token = tokens[idx][0]
+        if token not in {"if", "else"}:
+            continue
+        start = idx + 1
+        if token == "if" and tokens[start][0] == "(":
+            start = pairs[start] + 1
+        if tokens[start][0] == "if":
+            continue
+        if tokens[start][0] == "{":
+            end = pairs[start]
+        else:
+            end = next((pos for pos in range(start, body_end)
+                        if tokens[pos][0] in {";", "}"}), body_end)
+        for pos in range(start, end):
+            op = tokens[pos][0]
+            if op in {".", "->"} and IDENT.fullmatch(tokens[pos + 1][0]):
+                branch_member_offsets.add(tokens[pos][1])
+    for offset in sorted(branch_member_offsets):
+        yield f"{where}:{line(offset)}: execute branch must not access structure members"
+
     # 2. Sub call order + BODY-025/026 + BODY-022 + BODY-031/033/041
     call_order = []
     # Collect statements at block level inside run()
@@ -337,37 +367,21 @@ def check_composite_run_rules(where, text, tokens, pairs, body_start, body_end, 
                 yield (f"{where}:{line(stmt[0][1])}: BODY-031/033/041: split compound logical/comparison "
                        "expression into single-operator named variables")
             # BODY-022 check: variable declaration outside sub_.run / Traits::Input / Traits::Output
-            if len(words) >= 2 and words[0] not in {"=", "if", "else", "output"} and "=" in words[:words.index("=")+1] if "=" in words else len(words) >= 2:
-                # Check if statement starts with a type name (ignoring leading const/volatile)
-                k = 0
-                while k < len(words) and words[k] in {"const", "volatile", "constexpr"}:
-                    k += 1
-                # Type declarator ends before `ident` followed by `{`, `=`, `[`, or end of words
-                if k + 1 < len(words) and "." not in words[:k + 2]:
-                    # Determine full type before variable identifier
-                    is_port_struct = (
-                        k + 3 < len(words)
-                        and words[k + 1] == "::"
-                        and words[k] .endswith("Traits")
-                        and words[k + 2] in {"Input", "Output"}
-                    )
-                    if not is_port_struct:
-                        # Extract candidate type tokens before variable name
-                        type_tokens = []
-                        j = k
-                        while j < len(words) and words[j] not in {"=", "{", ";"}:
-                            if words[j] == "std" and j + 2 < len(words) and words[j + 1] == "::":
-                                type_tokens.append("std::" + words[j + 2])
-                                j += 3
-                                continue
-                            type_tokens.append(words[j])
-                            j += 1
-                        # Expect `[type..., varName]` when declaring a local variable
-                        if len(type_tokens) == 2 and IDENT.fullmatch(type_tokens[1]):
-                            base_type = type_tokens[0].split("::")[-1]
-                            if base_type not in ALLOWED_COMPONENT_LOCAL_SCALARS:
-                                yield (f"{where}:{line(stmt[0][1])}: BODY-022: disallowed local struct/object "
-                                       f"{type_tokens[0]} {type_tokens[1]} in composite run()")
+            prefix = []
+            for word in words:
+                if word in {"=", "{"}:
+                    break
+                prefix.append(word)
+            declaration = COMPOSITE_LOCAL_DECL.fullmatch(" ".join(prefix))
+            if declaration:
+                type_name = declaration["type"].replace(" :: ", "::")
+                variable = declaration["name"]
+                indirect = declaration["indirect"] or declaration["array"]
+                is_port = re.fullmatch(r"(?:apa::)?[A-Za-z_]\w*Traits::(?:Input|Output)", type_name)
+                is_scalar = type_name.rsplit("::", 1)[-1] in ALLOWED_COMPONENT_LOCAL_SCALARS
+                if indirect or not (is_port or is_scalar):
+                    yield (f"{where}:{line(stmt[0][1])}: BODY-022: disallowed local struct/object "
+                           f"{type_name} {variable} in composite run()")
             stmt.clear()
             pos += 1
             continue
@@ -433,9 +447,10 @@ def check_file(path, root, run_owner=None, is_lib_header=False, expect_component
                     for offset, call in array_member_calls(tokens[body_start + 1:body_end], array_fields):
                         yield f"{where}:{line(offset)}: std::array member call {call!r} is disallowed; use indexing"
                     effective_lines = len({line(tokens[idx][1]) for idx in range(body_start + 1, body_end)})
-                    if expect_component and effective_lines > MAX_COMPONENT_RUN_LINES:
+                    line_limit = COMPONENT_RUN_LINE_LIMITS.get(run_owner, MAX_COMPONENT_RUN_LINES)
+                    if expect_component and effective_lines > line_limit:
                         yield (f"{where}:{line(at)}: component run() has {effective_lines} effective lines "
-                               f"(limit {MAX_COMPONENT_RUN_LINES})")
+                               f"(limit {line_limit})")
                     if expect_component:
                         yield from check_composite_run_rules(
                             where, text, tokens, pairs, body_start, body_end, sub_order)

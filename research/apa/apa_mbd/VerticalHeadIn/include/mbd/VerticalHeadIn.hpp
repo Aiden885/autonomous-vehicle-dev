@@ -39,12 +39,12 @@ class VerticalHeadIn : public FuncModule<VerticalHeadInTraits> {
    * @brief 复用 1112 原生求解、采样和候选检查，不合成替代路径
    * @cn_name 垂直头入
    * @type element
-   * @tag_level0 自动泊车库
-   * @tag_level1 规划包
+   * @tag_level0 应用模块库
+   * @tag_level1 APA包
    * @tag_level2 候选生成组
-   * @version 1.0
+   * @version 2.0.0
    * @date 2026-11-24
-   * @author aide
+   * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;
 };

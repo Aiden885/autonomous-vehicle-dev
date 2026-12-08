@@ -22,7 +22,7 @@ Boolean nativeReal(Real value) {
 }
 
 /** @brief Project the vehicle onto the bounded active segment in rear-axle coordinates. */
-ApaMocoPathProjection_t projectSegment(const ApaControl::Input& input, Integer first,
+ApaMocoPathProjection_t projectSegment(const ExecuteSafeTracking::Input& input, Integer first,
     Integer last, const NativeState& history, const ApaMocoPathPointTransferV2Param_t& param) {
   std::array<::Real, 100> x{}, y{}, yaw{};
   const auto& path = input.path;
@@ -93,7 +93,7 @@ std::array<Real, 5> sampleValues(const Telemetry& measured) {
           measured.cycleTime, measured.maxAbsAcceleration};
 }
 
-LongitudinalProposal proposeLongitudinal(const ApaControl::Input& input, const Telemetry& measured,
+LongitudinalProposal proposeLongitudinal(const ExecuteSafeTracking::Input& input, const Telemetry& measured,
     const NativeState& history, Integer first, Integer last,
     Real speedLimit, Real speedReference) {
   LongitudinalProposal result{};

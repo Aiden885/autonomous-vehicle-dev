@@ -1,0 +1,186 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "ValidateDecisionInput",
+  "chinese_name": "决策输入校验",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "状态机组"
+  },
+  "expected_hierarchy": {
+    "parent": "ApaDecision",
+    "depth": 2
+  },
+  "interface": {
+    "traits_name": "ValidateDecisionInputTraits",
+    "header_path": "include/mbd/ValidateDecisionInput.hpp",
+    "source_path": "src/mbd/ValidateDecisionInput.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "feedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "校验后的底盘状态"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "校验后的任务数据"
+      },
+      {
+        "name": "plannedPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "规划模块产出的候选轨迹"
+      },
+      {
+        "name": "pathReceived",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "本周期是否有新规划轨迹到达",
+        "default": false
+      }
+    ],
+    "output": [
+      {
+        "name": "clockValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "时间戳有限且非负",
+        "default": false
+      },
+      {
+        "name": "inputsValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "车辆反馈有效且具有合法任务标识",
+        "default": false
+      },
+      {
+        "name": "stopped",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "底盘速度和停稳时长满足门限",
+        "default": false
+      },
+      {
+        "name": "planValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "收到的规划路径通过结构校验",
+        "default": false
+      },
+      {
+        "name": "pathStartMatches",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "收到的合法路径起点与车辆位姿匹配",
+        "default": false
+      },
+      {
+        "name": "atGoal",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "车辆位姿满足任务目标门限",
+        "default": false
+      },
+      {
+        "name": "planErrorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "规划无效时的错误码，缺省使用 101",
+        "default": 0
+      }
+    ],
+    "param": [
+      {
+        "name": "standstillThreshold",
+        "type": "Real",
+        "unit": "s",
+        "description": "停稳确认计时门限 (s)",
+        "default": 0.2
+      },
+      {
+        "name": "goalDistTolerance",
+        "type": "Real",
+        "unit": "m",
+        "description": "到位停车距离容差 (m)",
+        "default": 0.1
+      },
+      {
+        "name": "goalYawTolerance",
+        "type": "Real",
+        "unit": "rad",
+        "description": "到位停正角度容差 (rad)",
+        "default": 0.03490658503988659
+      }
+    ],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "stopped_at_task_goal",
+      "description": "校验停稳边界及目标位姿，未收到路径时不发候选错误。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ValidateDecisionInput/src/mbd/ValidateDecisionInput.cpp:17-42"
+      },
+      "input": {
+        "feedback": {
+          "valid": true,
+          "standstill": true,
+          "standstillDuration": 0.2,
+          "timestamp": 3,
+          "vehicleX": 5
+        },
+        "task": {
+          "taskValid": true,
+          "taskId": 1,
+          "targetX": 5
+        }
+      },
+      "output": {
+        "clockValid": true,
+        "inputsValid": true,
+        "stopped": true,
+        "atGoal": true,
+        "planValid": false,
+        "planErrorCode": 0
+      }
+    },
+    {
+      "id": "preserve_invalid_candidate_error",
+      "description": "无效候选保留上游错误码，不产生起点匹配信号。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ValidateDecisionInput/src/mbd/ValidateDecisionInput.cpp:44-65"
+      },
+      "input": {
+        "feedback": {
+          "valid": true,
+          "timestamp": 1
+        },
+        "task": {
+          "taskValid": true,
+          "taskId": 1
+        },
+        "pathReceived": true,
+        "plannedPath": {
+          "errorType": 65
+        }
+      },
+      "output": {
+        "planValid": false,
+        "pathStartMatches": false,
+        "planErrorCode": 65
+      }
+    }
+  ]
+}

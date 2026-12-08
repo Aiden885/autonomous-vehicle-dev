@@ -48,12 +48,12 @@ class CompareCandidateQuality : public FuncModule<CompareCandidateQualityTraits>
    * @brief 计算候选轨迹多目标综合代价函数，筛除劣质解
    * @cn_name 候选路径质量比选元件
    * @type element
-   * @tag_level0 自动泊车库
-   * @tag_level1 规划包
+   * @tag_level0 应用模块库
+   * @tag_level1 APA包
    * @tag_level2 筛选组
-   * @version 1.0
+   * @version 2.0.0
    * @date 2026-11-20
-   * @author aide
+   * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;
 };

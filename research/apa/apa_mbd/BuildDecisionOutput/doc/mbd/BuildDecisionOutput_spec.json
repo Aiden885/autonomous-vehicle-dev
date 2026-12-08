@@ -1,0 +1,101 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "BuildDecisionOutput",
+  "chinese_name": "装配决策输出",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "状态机组"
+  },
+  "expected_hierarchy": {
+    "parent": "ApaDecision",
+    "depth": 2
+  },
+  "interface": {
+    "traits_name": "BuildDecisionOutputTraits",
+    "header_path": "include/mbd/BuildDecisionOutput.hpp",
+    "source_path": "src/mbd/BuildDecisionOutput.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "result",
+        "type": "ApaDecisionOutputCache",
+        "unit": "-",
+        "description": "状态机生成或重放的决策结果"
+      }
+    ],
+    "output": [
+      {
+        "name": "allowPlanning",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "显式输出给上层复合组件的规划许可门控信号",
+        "default": false
+      },
+      {
+        "name": "context",
+        "type": "DecisionContextData",
+        "unit": "-",
+        "description": "决策状态机上下文"
+      },
+      {
+        "name": "acceptedPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "接纳并确认有效的执行路径"
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "决策错误诊断码",
+        "default": 0
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "projects_snapshot_to_all_four_outputs",
+      "description": "逐字段映射快照的规划许可、上下文、轨迹和错误码。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "BuildDecisionOutput/src/mbd/BuildDecisionOutput.cpp:16-21"
+      },
+      "input": {
+        "result": {
+          "allowPlanning": true,
+          "context": {
+            "apaState": 3,
+            "requestRecovery": true,
+            "recoveryId": 2
+          },
+          "acceptedPath": {
+            "planOk": true,
+            "pointCount": 2
+          },
+          "errorCode": 42
+        }
+      },
+      "output": {
+        "allowPlanning": true,
+        "context": {
+          "apaState": 3,
+          "requestRecovery": true,
+          "recoveryId": 2
+        },
+        "acceptedPath": {
+          "planOk": true,
+          "pointCount": 2
+        },
+        "errorCode": 42
+      }
+    }
+  ]
+}
