@@ -60,6 +60,62 @@ bool sameFrameStopInvalidatesTracking() {
   return ok;
 }
 
+bool recoveryIsBounded(double progress, int limit) {
+  ApaDecision decision;
+  ApaDecision::Output out{};
+  auto input = startTracking(decision, out);
+  for (int cycle = 1; cycle <= limit; ++cycle) {
+    input.feedback.timestamp += 0.02;
+    input.feedback.vehicleX += progress;
+    input.emergencyTriggered = true;
+    decision.run(input, out);
+    decision.run(input, out);
+    if (cycle == limit) {
+      if (!expect(out.context.apaState == 5 && out.errorCode == 201 &&
+                      !out.context.allowTracking && !out.context.allowPlanning,
+                  "repeated recovery must stop at the task budget")) return false;
+    } else {
+      if (!expect(out.context.apaState == 3, "recovery budget exhausted early")) return false;
+      input.emergencyTriggered = false;
+      input.feedback.timestamp += 0.02;
+      decision.run(input, out);
+      input.plannedPath.pointX[0] = input.feedback.vehicleX;
+      input.pathReceived = true;
+      input.feedback.timestamp += 0.02;
+      decision.run(input, out);
+      input.pathReceived = false;
+      if (!expect(out.context.allowTracking, "fresh path must be accepted")) return false;
+    }
+  }
+  input.resetTaskState = true;
+  input.emergencyTriggered = false;
+  decision.run(input, out);
+  return expect(out.context.allowPlanning && out.errorCode == 0, "reset must clear recovery failure");
+}
+
+bool invalidPoseCannotClearStallBudget(double x, double y, double yaw) {
+  ApaDecision decision;
+  ApaDecision::Output output{};
+  auto input = startTracking(decision, output);
+  auto& owner = decision.getSub().advanceState;
+  auto state = owner.getState();
+  state.consecutiveStallRecoveries = 2;
+  state.totalRecoveryCycles = 2;
+  owner.setState(state);
+  input.feedback.timestamp += 0.02;
+  input.feedback.vehicleX = x;
+  input.feedback.vehicleY = y;
+  input.feedback.vehicleYaw = yaw;
+  input.emergencyTriggered = true;
+  std::feclearexcept(FE_ALL_EXCEPT);
+  decision.run(input, output);
+  bool ok = expect(std::fetestexcept(FE_INVALID) == 0, "invalid recovery pose raised FE_INVALID");
+  ok &= expect(output.context.apaState == 3 && owner.getState().consecutiveStallRecoveries == 3 &&
+                   owner.getState().totalRecoveryCycles == 3,
+               "invalid recovery pose must not count as progress");
+  return ok;
+}
+
 bool finishAt(double egoX, double egoYaw, int expectedState) {
   ApaDecision decision;
   ApaDecision::Output output{};
@@ -178,6 +234,13 @@ bool nonfiniteYawDoesNotInterruptReplayOrEmergency() {
 
 int main() {
   bool ok = sameFrameStopInvalidatesTracking();
+  ok &= recoveryIsBounded(0.0, 4);
+  ok &= recoveryIsBounded(0.25, 12);
+  const auto inf = std::numeric_limits<double>::infinity();
+  ok &= invalidPoseCannotClearStallBudget(inf, 0.0, 0.0);
+  ok &= invalidPoseCannotClearStallBudget(0.0, -inf, 0.2);
+  ok &= invalidPoseCannotClearStallBudget(0.25, 0.0, inf);
+  ok &= invalidPoseCannotClearStallBudget(0.25, 0.0, std::numeric_limits<double>::quiet_NaN());
   ok &= finishAt(5.21, 0.0, 3);
   ok &= finishAt(5.0, 0.07, 3);
   ok &= finishAt(5.0, 0.0, 4);

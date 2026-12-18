@@ -35,6 +35,49 @@ bool tick(Host& sys, In& in, Out& out) {
   sys.run(in, out);
   return out.actuatorCmd.throttlePedal > 0.0;
 }
+
+bool stalledEndStopsSafely() {
+  ApaControl control;
+  ApaControl::Input in{};
+  ApaControl::Output out{};
+  in.feedback = sample().feedback;
+  in.feedback.gear = 2;
+  in.feedback.vehicleYaw = 0.06;
+  in.environment.environmentValid = true;
+  in.decisionContext.allowTracking = true;
+  in.decisionContext.pathVersion = 1;
+  in.path.planOk = true;
+  in.path.pointCount = 2;
+  in.path.pointX[1] = 0.05;
+  in.path.gear = {1, 1};
+  in.path.targetSpeed = {0.3, 0.0};
+  // Pre-existing dwell and duplicate timestamps do not count as time in this segment.
+  for (int frame = 0; frame <= 25; ++frame) {
+    in.feedback.timestamp = 100.0 + frame * 0.02;
+    control.run(in, out);
+    control.run(in, out);
+    if (out.errorCode != (frame == 25 ? 306 : 0) || out.emergencyTriggered != (frame == 25) ||
+        out.actuatorCmd.gearCommand != 2 || out.actuatorCmd.brakePedal != 1.0 ||
+        out.actuatorCmd.throttlePedal != 0.0 || out.trackingFinished || out.committedProjectionValid) {
+      std::fprintf(stderr, "short segment frame %d: error=%d gear=%d\n",
+          frame, out.errorCode, out.actuatorCmd.gearCommand);
+      return false;
+    }
+  }
+  in.feedback.timestamp += 0.02;
+  ++in.decisionContext.pathVersion;
+  control.run(in, out);
+  if (out.errorCode != 0) return false;
+  // A zero target speed can bypass the native longitudinal proposal altogether.
+  in.feedback.timestamp += 0.02;
+  in.feedback.gear = 1;
+  in.feedback.vehicleX = in.path.pointX[1] = 5.0;
+  in.feedback.vehicleY = 0.12;
+  ++in.decisionContext.pathVersion;
+  control.run(in, out);
+  return out.errorCode == 306 && out.emergencyTriggered && !out.trackingFinished &&
+      out.actuatorCmd.brakePedal == 1.0 && out.actuatorCmd.throttlePedal == 0.0;
+}
 }
 
 int main(int argc, char** argv) {
@@ -177,6 +220,17 @@ int main(int argc, char** argv) {
     ci.feedback.timestamp += 0.05;
     cusp.run(ci, co);
     ok = ok && co.actuatorCmd.gearCommand == 2 && co.actuatorCmd.throttlePedal > 0.0;
+    // A standalone controller can receive a replacement path without a task reset.
+    const auto& tracking = cusp.getSub().executeTracking.getState();
+    ok = ok && tracking.currentTargetIndex == 1 && tracking.segmentStartIndex == 1;
+    ++ci.decisionContext.pathVersion;
+    ci.feedback.timestamp += 0.05;
+    ci.path.pointX = {0.10, -0.4, 0.2, -0.5};
+    ci.path.gear = {2, 1, 2, 2};
+    cusp.run(ci, co);
+    ok = ok && co.errorCode == 0 && tracking.currentTargetIndex == 0 &&
+        tracking.segmentStartIndex == 0 && co.controlCmd.targetGear == 2 &&
+        co.actuatorCmd.gearCommand == 2 && co.actuatorCmd.throttlePedal > 0.0;
   } else if (std::strcmp(name, "sweep") == 0) {
     ok = true;
     for (const double x : {0.0, 100.0}) {
@@ -260,7 +314,7 @@ int main(int argc, char** argv) {
     in.feedback.vehicleYaw = in.task.targetYaw;
     tick(sys, in, out);
     tick(sys, in, out);
-    ok = active && out.report.systemState == 4 && stopped(out);
+    ok = active && out.report.systemState == 4 && stopped(out) && stalledEndStopsSafely();
   }
   if (!ok) {
     std::fprintf(stderr, "%s: state=%d error=%d throttle=%.2f brake=%.2f gear=%d\n",

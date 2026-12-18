@@ -14,6 +14,9 @@ Boolean validPlan(const ParkingPathData& path);
 /** @brief 检查有效规划路径起点是否与当前车辆位置航向匹配 */
 Boolean matchesPathStart(const ParkingPathData& path, const VehicleFeedbackData& feedback);
 
+/** @brief 从本次接纳路径起点计算恢复进展，位置或航向达到门限即算有效 */
+Boolean madeRecoveryProgress(const ParkingPathData& path, const VehicleFeedbackData& feedback);
+
 /** @brief 核验当前活跃恢复事务是否已收到对应的原生停稳确认 */
 Boolean confirmsRecoveryStop(const VehicleFeedbackData& feedback, std::uint64_t recoveryId,
     std::uint64_t recoveryRequestFrame, Real dwell);

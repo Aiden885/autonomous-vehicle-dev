@@ -1,11 +1,9 @@
 #pragma once
 
 #include "FuncModule.hpp"
-#include "ApaNativeCandidate.hpp"
 #include <cmath>
 #include "ApaTypes.hpp"
 #include "ApaNativePlanningTypes.hpp"
-#include "ApaPlanningDiagnostics.hpp"
 
 namespace apa {
 

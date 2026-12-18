@@ -27,7 +27,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 
 if(TARGET apa1112_runtime_core AND TARGET apa_planner_worker)
-  if(NOT DEFINED BUILD_TESTING OR BUILD_TESTING)
+  if((NOT DEFINED APA_BUILD_TESTS OR APA_BUILD_TESTS) AND (NOT DEFINED BUILD_TESTING OR BUILD_TESTING))
     add_executable(test_apa_clearance_recovery ../native1112/recovery/recoveryRegression.cpp)
     target_link_libraries(test_apa_clearance_recovery PRIVATE apa::ClearanceRecoveryPlan)
     file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/../native1112/vendor/apa/apa/conf/apa_vehicle_profile.json"

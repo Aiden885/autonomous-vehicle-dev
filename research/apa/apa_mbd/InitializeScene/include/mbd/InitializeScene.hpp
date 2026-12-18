@@ -1,7 +1,6 @@
 #pragma once
 
 #include "FuncModule.hpp"
-#include "ApaStaticSweep.hpp"
 #include "ApaTypes.hpp"
 
 namespace apa {

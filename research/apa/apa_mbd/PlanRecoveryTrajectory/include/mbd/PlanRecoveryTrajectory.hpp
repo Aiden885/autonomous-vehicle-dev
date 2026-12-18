@@ -1,6 +1,8 @@
 #pragma once
 
-#include "ApaRecoverySupport.hpp"
+#include "FuncModule.hpp"
+#include "ApaTypes.hpp"
+#include "ApaNativePlanningTypes.hpp"
 
 namespace apa {
 

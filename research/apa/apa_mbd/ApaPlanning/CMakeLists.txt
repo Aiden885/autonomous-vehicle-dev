@@ -49,7 +49,8 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(ApaPlanning PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR AND
+    (NOT DEFINED APA_BUILD_TESTS OR APA_BUILD_TESTS) AND (NOT DEFINED BUILD_TESTING OR BUILD_TESTING))
   enable_testing()
   add_executable(test_apa_native_planning tests/nativePlanning.cpp)
   target_link_libraries(test_apa_native_planning PRIVATE apa::ApaPlanning)

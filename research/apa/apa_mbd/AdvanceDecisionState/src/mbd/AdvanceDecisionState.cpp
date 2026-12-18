@@ -1,4 +1,5 @@
 #include "AdvanceDecisionState.hpp"
+#include "ApaDecisionSupport.hpp"
 
 namespace apa {
 
@@ -125,7 +126,22 @@ void AdvanceDecisionState::run(const Input& input, Output& output) {
         if (completed0) {
           state_.currentState = 4;
         } else {
-          state_.currentState = 3;
+          /** @brief 区分单次规划失败和反复接纳路径后仍不能完成的任务 */
+          const Boolean progress0 = acceptedPathUsable0 &&
+              decision_detail::madeRecoveryProgress(state_.storedPath, input.feedback);
+          if (progress0) {
+            state_.consecutiveStallRecoveries = 0;
+          } else {
+            ++state_.consecutiveStallRecoveries;
+          }
+          ++state_.totalRecoveryCycles;
+          const Boolean exhausted0 = state_.consecutiveStallRecoveries >= 4 || state_.totalRecoveryCycles >= 12;
+          if (exhausted0) {
+            state_.currentState = 5;
+            state_.latchedError = 201;
+          } else {
+            state_.currentState = 3;
+          }
         }
         state_.recoveryTimer = 0.0;
         const Boolean needsRecovery0 = state_.currentState == 3;

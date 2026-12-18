@@ -1,7 +1,6 @@
 #pragma once
 
 #include "FuncModule.hpp"
-#include "ApaStaticSweep.hpp"
 #include <cmath>
 #include "ApaTypes.hpp"
 #include "ApaNativePlanningTypes.hpp"

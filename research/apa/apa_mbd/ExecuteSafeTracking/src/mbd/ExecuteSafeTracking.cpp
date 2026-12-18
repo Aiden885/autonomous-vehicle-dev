@@ -1,4 +1,5 @@
 #include "ExecuteSafeTracking.hpp"
+#include "ApaControlFrame.hpp"
 
 namespace apa {
 

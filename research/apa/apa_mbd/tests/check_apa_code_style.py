@@ -45,7 +45,7 @@ MAX_COMPONENT_RUN_LINES = 120
 COMPONENT_RUN_LINE_LIMITS = {"ApaPlanning": 100}
 TRAITS_SUBSTRUCTS = {"Input", "Output", "Param", "State", "Sub"}
 ALLOWED_COMPONENT_LOCAL_SCALARS = {
-    "Boolean", "Integer", "UInteger", "Real", "PlanningCandidateSource",
+    "Boolean", "Integer", "UInteger", "Real",
     "bool", "char", "int", "long", "short", "unsigned", "signed", "double", "float",
     "size_t", "uint64_t", "int32_t", "uint32_t",
 }
@@ -87,7 +87,9 @@ def array_member_calls(body, array_fields):
 
 def collect_array_fields(root):
     fields = set()
-    for path in (*root.glob("*/include/mbd/*.hpp"), *root.glob("lib/include/*.hpp")):
+    for path in (*root.glob("*/include/mbd/*.hpp"),
+                 *root.glob("common/include/*.hpp"),
+                 *root.glob("lib/include/*.hpp")):
         code = " ".join(t[0] for t in TOKEN.finditer(path.read_text(encoding="utf-8"))
                         if t.lastgroup == "code")
         fields.update(ARRAY_DECLARATOR.findall(code))
@@ -423,6 +425,9 @@ def check_file(path, root, run_owner=None, is_lib_header=False, expect_component
 
     if run_owner:
         own_header = f'"{run_owner}.hpp"'
+        lib_include = root / "lib" / "include"
+        allowed_support = ({p.name for p in lib_include.glob("*.hpp")}
+                           if (not expect_component and lib_include.is_dir()) else set())
         includes = [t for t in TOKEN.finditer(text) if t.lastgroup == "directive"
                     and re.match(r"[ \t]*#[ \t]*include\b", t[0])]
         direct = [t for t in includes
@@ -430,8 +435,12 @@ def check_file(path, root, run_owner=None, is_lib_header=False, expect_component
         if not direct:
             yield f"{where}: missing direct #include {own_header}"
         for include in includes:
-            if include not in direct:
-                yield f"{where}:{line(include.start())}: INC-001: only direct #include {own_header} is allowed"
+            if include in direct:
+                continue
+            match = re.match(r'[ \t]*#[ \t]*include\s+"([^"/]+)"', include[0])
+            if not expect_component and match and match.group(1) in allowed_support:
+                continue
+            yield f"{where}:{line(include.start())}: INC-001: only direct #include {own_header} is allowed"
 
     if not run_owner and path.suffix not in HEADERS:
         return
@@ -579,19 +588,20 @@ def check_component(root, name, array_fields):
 
 
 def check_lib_headers(root):
-    lib_include = root / "lib" / "include"
-    if not lib_include.is_dir():
-        return
-    for path in sorted(lib_include.glob("*.hpp")):
-        if path.name == "FuncModule.hpp":
-            try:
-                text = path.read_text(encoding="utf-8")
-            except (OSError, UnicodeError) as exc:
-                yield f"lib/include/FuncModule.hpp: cannot read file: {exc}"
-                continue
-            yield from check_header_pragma_once(path, root, text)
+    for subdir in ("common", "lib"):
+        lib_include = root / subdir / "include"
+        if not lib_include.is_dir():
             continue
-        yield from check_file(path, root, is_lib_header=True)
+        for path in sorted(lib_include.glob("*.hpp")):
+            if path.name == "FuncModule.hpp":
+                try:
+                    text = path.read_text(encoding="utf-8")
+                except (OSError, UnicodeError) as exc:
+                    yield f"{subdir}/include/FuncModule.hpp: cannot read file: {exc}"
+                    continue
+                yield from check_header_pragma_once(path, root, text)
+                continue
+            yield from check_file(path, root, is_lib_header=True)
 
 
 def main():
@@ -605,7 +615,7 @@ def main():
     selected = args.component or names
     array_fields = collect_array_fields(root)
     errors = [error for name in selected for error in check_component(root, name, array_fields)]
-    if not args.component or (root / "lib" / "include").is_dir():
+    if not args.component or (root / "common" / "include").is_dir() or (root / "lib" / "include").is_dir():
         errors.extend(check_lib_headers(root))
     for error in errors:
         print(error)

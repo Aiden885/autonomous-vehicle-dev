@@ -1,0 +1,133 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "CheckGoalPoseReached",
+  "chinese_name": "目标位姿到位判定",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "状态机组"
+  },
+  "expected_hierarchy": {
+    "parent": "ValidateDecisionInput",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "CheckGoalPoseReachedTraits",
+    "header_path": "include/mbd/CheckGoalPoseReached.hpp",
+    "source_path": "src/mbd/CheckGoalPoseReached.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "feedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "校验后的底盘状态",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "校验后的任务数据",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "checkEnabled",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "上游时钟与基础输入使能门控",
+        "default": false
+      },
+      {
+        "name": "egoYawFinite",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "本车航向角是否有限",
+        "default": false
+      }
+    ],
+    "output": [
+      {
+        "name": "atGoal",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "车辆位姿满足任务目标门限",
+        "default": false
+      }
+    ],
+    "param": [
+      {
+        "name": "goalDistTolerance",
+        "type": "Real",
+        "unit": "m",
+        "description": "到位停车距离容差 (m)",
+        "default": 0.1
+      },
+      {
+        "name": "goalYawTolerance",
+        "type": "Real",
+        "unit": "rad",
+        "description": "到位停正角度容差 (rad)",
+        "default": 0.03490658503988659
+      }
+    ],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "goal_pose_within_tolerance",
+      "description": "使能且航向有限时，位置在 10 cm 且航向在 2° 内判定到达目标。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "CheckGoalPoseReached/src/mbd/CheckGoalPoseReached.cpp:17-25"
+      },
+      "input": {
+        "checkEnabled": true,
+        "egoYawFinite": true,
+        "feedback": {
+          "vehicleX": 5.05,
+          "vehicleY": 0.0,
+          "vehicleYaw": 0.02
+        },
+        "task": {
+          "targetX": 5.0,
+          "targetY": 0.0,
+          "targetYaw": 0.0
+        }
+      },
+      "output": {
+        "atGoal": true
+      }
+    },
+    {
+      "id": "lateral_offset_exceeds_tolerance",
+      "description": "位置偏差达到 0.2 m 超过 10 cm 门限时判定未到达目标。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "CheckGoalPoseReached/src/mbd/CheckGoalPoseReached.cpp:17-25"
+      },
+      "input": {
+        "checkEnabled": true,
+        "egoYawFinite": true,
+        "feedback": {
+          "vehicleX": 5.2,
+          "vehicleY": 0.0,
+          "vehicleYaw": 0.0
+        },
+        "task": {
+          "targetX": 5.0,
+          "targetY": 0.0,
+          "targetYaw": 0.0
+        }
+      },
+      "output": {
+        "atGoal": false
+      }
+    }
+  ]
+}

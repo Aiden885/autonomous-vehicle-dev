@@ -22,6 +22,21 @@ Boolean matchesPathStart(const ParkingPathData& path, const VehicleFeedbackData&
       feedback, 0.1, 0.05);
 }
 
+Boolean madeRecoveryProgress(const ParkingPathData& path, const VehicleFeedbackData& feedback) {
+  // An incomplete pose cannot establish progress or reset the stall budget.
+  Boolean progressed = false;
+  if (std::isfinite(feedback.vehicleX) && std::isfinite(feedback.vehicleY) &&
+      std::isfinite(feedback.vehicleYaw) && std::isfinite(path.pointX[0]) &&
+      std::isfinite(path.pointY[0]) && std::isfinite(path.pointYaw[0])) {
+    const Real dx = feedback.vehicleX - path.pointX[0];
+    const Real dy = feedback.vehicleY - path.pointY[0];
+    const Real dyaw = feedback.vehicleYaw - path.pointYaw[0];
+    progressed = std::isfinite(dx) && std::isfinite(dy) && std::isfinite(dyaw) &&
+        (std::hypot(dx, dy) >= 0.20 || std::abs(std::remainder(dyaw, 2.0 * 3.141592653589793)) >= 0.10);
+  }
+  return progressed;
+}
+
 Boolean confirmsRecoveryStop(const VehicleFeedbackData& feedback, std::uint64_t recoveryId,
     std::uint64_t recoveryRequestFrame, Real dwell) {
   const auto& native = feedback.native;

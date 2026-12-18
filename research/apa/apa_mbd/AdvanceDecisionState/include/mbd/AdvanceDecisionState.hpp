@@ -1,7 +1,7 @@
 #pragma once
 
 #include "FuncModule.hpp"
-#include "ApaDecisionSupport.hpp"
+#include "ApaTypes.hpp"
 
 namespace apa {
 
@@ -54,6 +54,8 @@ struct AdvanceDecisionStateTraits {
     std::uint64_t recoveryRequestFrame = 0; ///< 发出恢复停稳请求时的物理帧号
     Real nextRecoveryAttempt = 0.0;       ///< 允许下一次重试的仿真时间 (s)
     Integer failedRecoveryAttempts = 0;    ///< 本次恢复中已失败的规划次数
+    Integer consecutiveStallRecoveries = 0; ///< 连续无明显位姿进展的恢复次数
+    Integer totalRecoveryCycles = 0;       ///< 当前任务累计恢复次数
     ApaDecisionOutputCache cachedOutput;   ///< 上次处理的输出，供同帧重放
   };
 

@@ -1,4 +1,5 @@
 #include "CheckCandidateSweep.hpp"
+#include "ApaStaticSweep.hpp"
 
 namespace apa {
 

@@ -1,4 +1,5 @@
 #include "DiagonalParking.hpp"
+#include "ApaNativeCandidate.hpp"
 
 namespace apa {
 

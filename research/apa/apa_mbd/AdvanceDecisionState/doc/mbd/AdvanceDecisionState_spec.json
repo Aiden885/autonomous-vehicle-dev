@@ -254,6 +254,20 @@
         "default": 0
       },
       {
+        "name": "consecutiveStallRecoveries",
+        "type": "Integer",
+        "unit": "-",
+        "description": "连续无明显位姿进展的恢复次数",
+        "default": 0
+      },
+      {
+        "name": "totalRecoveryCycles",
+        "type": "Integer",
+        "unit": "-",
+        "description": "当前任务累计恢复次数",
+        "default": 0
+      },
+      {
         "name": "cachedOutput",
         "type": "ApaDecisionOutputCache",
         "unit": "-",
@@ -304,7 +318,7 @@
       "description": "无效时钟锁存故障并禁止规划或接纳路径。",
       "evidence": {
         "kind": "source_contract",
-        "source": "AdvanceDecisionState/src/mbd/AdvanceDecisionState.cpp:174-197"
+        "source": "AdvanceDecisionState/src/mbd/AdvanceDecisionState.cpp:215-220"
       },
       "input": {
         "task": {

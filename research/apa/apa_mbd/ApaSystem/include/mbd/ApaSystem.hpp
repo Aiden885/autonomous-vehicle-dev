@@ -2,7 +2,6 @@
 
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
-#include "ApaPlanningDiagnostics.hpp"
 #include "ApaDecision.hpp"
 #include "ApaPlanning.hpp"
 #include "ApaControl.hpp"

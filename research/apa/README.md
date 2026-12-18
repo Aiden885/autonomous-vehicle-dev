@@ -1,8 +1,13 @@
 # APA 研究与 GAASD 架构
 
-这里保存 APA 原版代码基线（1112）、GAASD 架构及当前 37 组件 MBD 源码（`apa_mbd/`）。
+这里保存 APA 原版代码基线（1112）、GAASD 架构及当前 41 组件 MBD 源码（`apa_mbd/`）。
 
-## 当前版本（2026-12-08）
+## 当前版本（2026-12-18）
+
+- 41 组件（11 复合、30 元件），同步 26 组件交付线修复，函数级与节点通信解耦。源码包和动态库包沿用 1203_noproto 布局。
+- [交付与验证](docs/APA_20261218交付与验证.md)含散列、两个 Worker 的部署方法、1126 扫描与已知限制。下载 [GitHub 预发布附件](https://github.com/Aiden885/autonomous-vehicle-dev/releases/tag/apa-mbd-20261218)，不要混用旧库。
+
+## 阶段记录（2026-12-08）
 
 - 37 组件（10 个复合组件、27 个元件），展开决策、控制、规划结果选择及净距恢复，模块元数据统一为 `2.0.0`。1112 生产基线保持不变。
 - [1208 交付与最终验证](docs/APA_20261208交付与最终验证.md)记录 ZIP 用法、三种构建模式、1126 实扫验收和已知限制。ZIP 保存在 [GitHub 预发布](https://github.com/Aiden885/autonomous-vehicle-dev/releases/tag/apa-mbd-20261208)，不提交到 Git 源码树。

@@ -1,8 +1,11 @@
 #pragma once
 
 #include "FuncModule.hpp"
-#include "ApaDecisionSupport.hpp"
-#include <cmath>
+#include "ApaTypes.hpp"
+#include "CheckDecisionTimestampAndInput.hpp"
+#include "ConfirmStandstill.hpp"
+#include "ValidateCandidatePlan.hpp"
+#include "CheckGoalPoseReached.hpp"
 
 namespace apa {
 
@@ -27,33 +30,49 @@ struct ValidateDecisionInputTraits {
     Integer planErrorCode = 0;         ///< 规划无效时的错误码，缺省使用 101
   };
 
-  /** @brief 参数配置 */
-  struct Param {
-    Real standstillThreshold = 0.2;       ///< 停稳确认计时门限 (s)
-    Real goalDistTolerance = 0.10;        ///< 到位停车距离容差 (m)
-    Real goalYawTolerance = 0.03490658503988659; ///< 到位停正角度容差 (rad)
-  };
+  /** @brief 参数下沉至对应无状态校验子元件持有 */
+  struct Param {};
 
   /** @brief 跨周期状态 */
   struct State {};
 
-  /** @brief 原子元件无子模块 */
-  struct Sub {};
+  /** @brief 按顺序校验时间戳输入、停稳确认、候选路径与目标到位 */
+  struct Sub {
+    CheckDecisionTimestampAndInput checkTimestampAndInput; ///< 校验时间戳有限非负及基础输入
+    ConfirmStandstill confirmStandstill;                   ///< 确认车辆停稳与持续时长
+    ValidateCandidatePlan validateCandidatePlan;           ///< 在 pathReceived 门控下校验候选轨迹
+    CheckGoalPoseReached checkGoalPose;                  ///< 判定当前位姿是否到达目标门限
+  };
 };
 
 class ValidateDecisionInput : public FuncModule<ValidateDecisionInputTraits> {
  public:
-  using FuncModule::FuncModule;
+  ValidateDecisionInput(Param param = Param{}, State state = State{})
+      : FuncModule{Sub{
+            CheckDecisionTimestampAndInput(
+                CheckDecisionTimestampAndInputTraits::Param{},
+                CheckDecisionTimestampAndInputTraits::State{}),
+            ConfirmStandstill(ConfirmStandstillTraits::Param{
+                .standstillThreshold = 0.2,
+            }, ConfirmStandstillTraits::State{}),
+            ValidateCandidatePlan(
+                ValidateCandidatePlanTraits::Param{},
+                ValidateCandidatePlanTraits::State{}),
+            CheckGoalPoseReached(CheckGoalPoseReachedTraits::Param{
+                .goalDistTolerance = 0.10,
+                .goalYawTolerance = 0.03490658503988659,
+            }, CheckGoalPoseReachedTraits::State{}),
+        }, std::move(param), std::move(state)} {}
 
   /**
    * @brief 校验任务、时钟、车辆停稳、候选路径及目标位姿
    * @cn_name 决策输入校验
-   * @type element
+   * @type component
    * @tag_level0 应用模块库
    * @tag_level1 APA包
    * @tag_level2 状态机组
    * @version 2.0.0
-   * @date 2026-12-08
+   * @date 2026-12-10
    * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;

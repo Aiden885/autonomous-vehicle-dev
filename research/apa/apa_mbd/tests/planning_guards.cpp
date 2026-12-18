@@ -1,4 +1,5 @@
 #include "fixture.hpp"
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 
@@ -27,9 +28,155 @@ int checkNativeReplay() {
   return 0;
 }
 
+int checkEndpointStallRecovery(bool rejectReplan) {
+  const auto fixture = clearSlot();
+  apa::ApaSystem system{};
+  apa::ApaSystem::Input input{};
+  apa::ApaSystem::Output output{};
+  input.task = fixture.task;
+  input.feedback = fixture.feedback;
+  input.feedback.gear = 2;
+  input.environment = fixture.environment;
+  input.enableSyncPlanning = false;
+  auto& native = input.feedback.native;
+  // SHA-256 of the pinned 1112 Prius profile.
+  constexpr char profile[] = "62077abf975cf6786f302d195a23cac45d667a1dfe4ce5746e9ed5b0812892af";
+  std::copy_n(profile, sizeof(profile), native.vehicleProfileId.begin());
+  native.present = true;
+  native.frameId = 100;
+  native.cycleTime = 0.02;
+  native.maxAbsAcceleration = 0.9;
+
+  const auto tick = [&] {
+    input.feedback.timestamp += native.cycleTime;
+    ++native.frameId;
+    system.run(input, output);
+  };
+  const auto held = [&] {
+    return output.actuatorCmd.gearCommand == 2 && output.actuatorCmd.brakePedal == 1.0 &&
+        output.actuatorCmd.throttlePedal == 0.0;
+  };
+  tick();
+  native.recoveryId = output.decisionContext.recoveryId;
+  native.stopConfirmed = true;
+  native.stopEventId = 1;
+  native.stopStandstillDuration = 0.50;
+  tick();
+  if (!output.allowPlanning || output.decisionContext.apaState != 3) return 10;
+
+  input.pathReceived = true;
+  auto& path = input.plannedPath;
+  path.planOk = true;
+  path.pathType = 4;
+  path.pointCount = 8;
+  path.pointX = {0.0, -0.2, -0.4, -0.6, -0.8, -1.0, -1.2, 5.0};
+  path.gear = {2, 2, 2, 2, 2, 2, 1, 1};
+  path.targetSpeed.fill(0.35);
+  tick();
+  if (output.decisionContext.apaState != 2 || output.controlErrorCode != 0) return 11;
+  input.pathReceived = false;
+
+  input.feedback.standstill = false;
+  input.feedback.standstillDuration = 0.0;
+  input.feedback.speed = -0.15;
+  native.motionSpeed = 0.15;
+  for (int i = 1; i <= 5; ++i) {
+    input.feedback.vehicleX = -0.2 * i;
+    tick();
+    if (output.controlErrorCode != 0 || !output.committedProjectionValid) return 12;
+  }
+  input.feedback.vehicleX = -1.1929578304;
+  input.feedback.vehicleY = 0.101002968;
+  input.feedback.speed = 0.0;
+  native.motionSpeed = 0.0;
+  input.feedback.standstill = true;
+  input.feedback.standstillDuration = 0.19;
+  tick();
+  if (output.controlErrorCode != 0 || output.actuatorCmd.gearCommand != 2) return 13;
+  input.feedback.standstillDuration = 0.21;
+  tick();
+  if (output.controlErrorCode != 306 || !output.emergencyTriggered ||
+      output.committedProjectionValid || !held() || output.decisionContext.apaState != 2) return 14;
+
+  input.emergencyTriggered = output.emergencyTriggered;
+  tick();
+  input.emergencyTriggered = false;
+  const auto token = output.decisionContext.recoveryId;
+  if (!held() || token <= native.recoveryId || output.allowPlanning ||
+      output.decisionContext.apaState != 3 || output.decisionContext.recoveryState != 1) return 15;
+  tick();
+  if (output.allowPlanning || !held()) return 16; // Reject a stale token.
+  native.recoveryId = token;
+  native.stopEventId = 0;
+  tick();
+  if (output.allowPlanning || !held()) return 17; // Require a real confirmation.
+  native.stopEventId = 2;
+  tick();
+  if (!output.allowPlanning || !output.decisionContext.requestRecovery || !held()) return 18;
+
+  if (!rejectReplan) {
+    const auto version = output.decisionContext.pathVersion;
+    // A fresh, non-prefix route starts at the acknowledged stopped pose.
+    path = {};
+    path.planOk = true;
+    path.pathType = 4;
+    path.pointCount = 2;
+    path.pointX = {input.feedback.vehicleX, input.task.targetX};
+    path.pointY = {input.feedback.vehicleY, input.task.targetY};
+    path.gear = {1, 1};
+    path.targetSpeed = {0.35, 0.35};
+    input.pathReceived = true;
+    tick();
+    input.pathReceived = false;
+    if (output.decisionContext.apaState != 2 || output.decisionContext.pathVersion <= version ||
+        output.controlErrorCode != 0 || output.actuatorCmd.gearCommand != 1 ||
+        output.actuatorCmd.throttlePedal != 0.0 || output.actuatorCmd.brakePedal != 1.0) return 22;
+    input.feedback.gear = 1;
+    tick();
+    if (output.controlErrorCode != 0 || !output.committedProjectionValid ||
+        output.actuatorCmd.throttlePedal <= 0.0) return 23;
+    return 0;
+  }
+
+  // Four rejected planning responses must terminate this recovery, not shift.
+  path = {};
+  path.errorType = 65;
+  for (int attempt = 0; attempt < 4; ++attempt) {
+    input.pathReceived = true;
+    tick();
+    input.pathReceived = false;
+    if (!held() || output.decisionContext.apaState != 3 || output.allowPlanning) return 19;
+    if (attempt < 3) {
+      for (int i = 0; i < 24; ++i) {
+        tick();
+        if (output.allowPlanning || !held()) return 20;
+      }
+      // Sample past 0.5 s instead of requiring exact floating-point clock equality.
+      tick();
+      tick();
+      if (!output.allowPlanning || output.decisionContext.recoveryId != token) return 20;
+    } else {
+      tick();
+    }
+  }
+  if (output.decisionContext.apaState != 5 || output.decisionErrorCode != 201 || !held()) return 21;
+  return 0;
+}
+
 int main(int argc, char** argv) {
   if (argc != 2) return 2;
-  if (std::strcmp(argv[1], "native-replay") == 0) return checkNativeReplay();
+  if (std::strcmp(argv[1], "native-replay") == 0) {
+    const int replay = checkNativeReplay();
+    if (replay != 0) return replay;
+    const int resumed = checkEndpointStallRecovery(false);
+    if (resumed != 0) {
+      std::fprintf(stderr, "endpoint stall/resume step failed: %d\n", resumed);
+      return resumed;
+    }
+    const int endpoint = checkEndpointStallRecovery(true);
+    if (endpoint != 0) std::fprintf(stderr, "endpoint stall/recovery step failed: %d\n", endpoint);
+    return endpoint;
+  }
   const auto sample = clearSlot();
   apa::ApaPlanning planner;
   apa::ApaPlanningTraits::Input input{};

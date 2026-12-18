@@ -18,6 +18,8 @@ CATEGORY_LEVELS = {"apa": range(3), "qing": range(4)}
 APA_CHILDREN = {
     "ApaSystem": ("ApaDecision", "ApaPlanning", "ApaControl"),
     "ApaDecision": ("ValidateDecisionInput", "AdvanceDecisionState", "BuildDecisionOutput"),
+    "ValidateDecisionInput": ("CheckDecisionTimestampAndInput", "ConfirmStandstill",
+                              "ValidateCandidatePlan", "CheckGoalPoseReached"),
     "ApaControl": ("PrepareControlFrame", "ExecuteSafeTracking", "ArbitrateControlOutput"),
     "ApaPlanning": ("PreparePlanningScene", "ResolvePlanningRequest", "ClearanceRecoveryPlan",
                     "GenerateCandidates", "BuildPlanResult", "EvaluateCandidates", "SelectPlanOutput"),
@@ -61,7 +63,9 @@ def include_dirs(root, profile):
     if profile == "qing":
         directories = sorted(root.glob("*/include"))
     else:
-        directories = (*sorted(root.glob("*/include/mbd")), root / "lib" / "include")
+        directories = (*sorted(root.glob("*/include/mbd")),
+                       root / "common" / "include",
+                       root / "lib" / "include")
     return [path for path in directories if path.is_dir()]
 
 
@@ -87,14 +91,17 @@ class Project:
             for path in directory.rglob("*")
             if path.suffix in {".h", ".hpp"} and path.is_file()
         }
-        for name in ("lib/include/ApaTypes.hpp", "lib/include/ApaNativePlanningTypes.hpp",
-                     "lib/include/ApaPlanningDiagnostics.hpp"):
-            path = root / name
-            if path.is_file():
-                try:
-                    read_payloads(path, self.types, self.symbols)
-                except (OSError, ValueError) as exc:
-                    self.error(name, str(exc))
+        for header_name in ("ApaTypes.hpp", "ApaNativePlanningTypes.hpp",
+                            "ApaPlanningDiagnostics.hpp"):
+            for prefix in ("common/include", "lib/include"):
+                name = f"{prefix}/{header_name}"
+                path = root / name
+                if path.is_file():
+                    try:
+                        read_payloads(path, self.types, self.symbols)
+                    except (OSError, ValueError) as exc:
+                        self.error(name, str(exc))
+                    break
         header_pattern = component_paths("*", profile)["header_path"]
         for path in sorted(root.glob(f"*/{header_pattern}")):
             if path.relative_to(root).parts[0] != path.stem or path.stem == "lib":

@@ -1,0 +1,125 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "CheckDecisionTimestampAndInput",
+  "chinese_name": "决策时间戳与输入校验",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "状态机组"
+  },
+  "expected_hierarchy": {
+    "parent": "ValidateDecisionInput",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "CheckDecisionTimestampAndInputTraits",
+    "header_path": "include/mbd/CheckDecisionTimestampAndInput.hpp",
+    "source_path": "src/mbd/CheckDecisionTimestampAndInput.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "feedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "校验后的底盘状态",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "校验后的任务数据",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "output": [
+      {
+        "name": "clockValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "时间戳有限且非负",
+        "default": false
+      },
+      {
+        "name": "inputsValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "车辆反馈有效且具有合法任务标识",
+        "default": false
+      },
+      {
+        "name": "checkEnabled",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "候选与目标位姿校验总使能",
+        "default": false
+      },
+      {
+        "name": "egoYawFinite",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "本车航向角是否有限",
+        "default": false
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "valid_timestamp_and_task",
+      "description": "有效反馈、非负时间戳与正任务编号同时开通全部基础校验门控。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "CheckDecisionTimestampAndInput/src/mbd/CheckDecisionTimestampAndInput.cpp:17-32"
+      },
+      "input": {
+        "feedback": {
+          "valid": true,
+          "timestamp": 1.5,
+          "vehicleYaw": 0.1
+        },
+        "task": {
+          "taskValid": true,
+          "taskId": 1001
+        }
+      },
+      "output": {
+        "clockValid": true,
+        "inputsValid": true,
+        "checkEnabled": true,
+        "egoYawFinite": true
+      }
+    },
+    {
+      "id": "negative_timestamp_blocks_check",
+      "description": "负时间戳使时钟与总校验使能失效，但不污染输入有效性信号。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "CheckDecisionTimestampAndInput/src/mbd/CheckDecisionTimestampAndInput.cpp:17-32"
+      },
+      "input": {
+        "feedback": {
+          "valid": true,
+          "timestamp": -1.0,
+          "vehicleYaw": 0.0
+        },
+        "task": {
+          "taskValid": true,
+          "taskId": 1
+        }
+      },
+      "output": {
+        "clockValid": false,
+        "inputsValid": true,
+        "checkEnabled": false,
+        "egoYawFinite": true
+      }
+    }
+  ]
+}

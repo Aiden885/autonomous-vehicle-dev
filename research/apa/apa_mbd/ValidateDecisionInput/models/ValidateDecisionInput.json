@@ -1,0 +1,102 @@
+{
+  "name": "ValidateDecisionInput",
+  "includes": [
+    "FuncModule.hpp",
+    "ApaTypes.hpp",
+    "CheckDecisionTimestampAndInput.hpp",
+    "ConfirmStandstill.hpp",
+    "ValidateCandidatePlan.hpp",
+    "CheckGoalPoseReached.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "VehicleFeedbackData feedback;",
+      "ParkingTaskData task;",
+      "ParkingPathData plannedPath;",
+      "Boolean pathReceived = false;"
+    ],
+    "Output": [
+      "Boolean clockValid = false;",
+      "Boolean inputsValid = false;",
+      "Boolean stopped = false;",
+      "Boolean planValid = false;",
+      "Boolean pathStartMatches = false;",
+      "Boolean atGoal = false;",
+      "Integer planErrorCode = 0;"
+    ],
+    "Param": [],
+    "State": [],
+    "Sub": [
+      "CheckDecisionTimestampAndInput checkTimestampAndInput;",
+      "ConfirmStandstill confirmStandstill;",
+      "ValidateCandidatePlan validateCandidatePlan;",
+      "CheckGoalPoseReached checkGoalPose;"
+    ]
+  },
+  "nodes": [
+    {
+      "name": "checkTimestampAndInput",
+      "type": "CheckDecisionTimestampAndInput"
+    },
+    {
+      "name": "confirmStandstill",
+      "type": "ConfirmStandstill"
+    },
+    {
+      "name": "validateCandidatePlan",
+      "type": "ValidateCandidatePlan"
+    },
+    {
+      "name": "checkGoalPose",
+      "type": "CheckGoalPoseReached"
+    }
+  ],
+  "execution_sequence": [
+    {
+      "node": "checkTimestampAndInput",
+      "type": "CheckDecisionTimestampAndInput",
+      "inputs": {
+        "feedback": "input.feedback",
+        "task": "input.task"
+      }
+    },
+    {
+      "node": "confirmStandstill",
+      "type": "ConfirmStandstill",
+      "inputs": {
+        "feedback": "input.feedback"
+      }
+    },
+    {
+      "node": "validateCandidatePlan",
+      "type": "ValidateCandidatePlan",
+      "inputs": {
+        "feedback": "input.feedback",
+        "plannedPath": "input.plannedPath",
+        "pathReceived": "input.pathReceived",
+        "checkEnabled": "checkTimestampAndInputOut.checkEnabled",
+        "egoYawFinite": "checkTimestampAndInputOut.egoYawFinite"
+      }
+    },
+    {
+      "node": "checkGoalPose",
+      "type": "CheckGoalPoseReached",
+      "inputs": {
+        "feedback": "input.feedback",
+        "task": "input.task",
+        "checkEnabled": "checkTimestampAndInputOut.checkEnabled",
+        "egoYawFinite": "checkTimestampAndInputOut.egoYawFinite"
+      }
+    }
+  ],
+  "outputs": {
+    "clockValid": "checkTimestampAndInputOut.clockValid",
+    "inputsValid": "checkTimestampAndInputOut.inputsValid",
+    "stopped": "confirmStandstillOut.stopped",
+    "planValid": "validateCandidatePlanOut.planValid",
+    "pathStartMatches": "validateCandidatePlanOut.pathStartMatches",
+    "atGoal": "checkGoalPoseOut.atGoal",
+    "planErrorCode": "validateCandidatePlanOut.planErrorCode"
+  },
+  "parameter_bindings": {}
+}

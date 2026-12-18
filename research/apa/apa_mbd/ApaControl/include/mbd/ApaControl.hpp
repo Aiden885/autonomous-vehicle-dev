@@ -24,7 +24,7 @@ struct ApaControlTraits {
     ActuatorCommand actuatorCmd;        ///< 底层执行器油门/刹车/转向指令
     Boolean trackingFinished = false;     ///< 当前路径跟踪完成标志
     Boolean emergencyTriggered = false;   ///< 在线安全扫掠触发紧急制动
-    Integer errorCode = 0;                ///< 错误码 (301:阻断, 302:输入非法, 303:预测不可用, 304:超速)
+    Integer errorCode = 0;                ///< 错误码 (301:阻断, 302:输入非法, 303:预测不可用, 304:超速, 305:恢复前缀不可执行, 306:段尾停稳未到位)
     Boolean committedProjectionValid = false; ///< 是否已接纳原生控制提案
     Integer committedSegmentStartIndex = -1;  ///< 已接纳路径段的闭区间起始索引
     Integer committedSegmentEndIndex = -1;    ///< 已接纳路径段的闭区间终止索引
@@ -58,6 +58,9 @@ class ApaControl : public FuncModule<ApaControlTraits> {
                 .headingKp = 1.5,
                 .safetyBrakeDist = 0.3,
                 .lookaheadDistance = 0.8,
+                .goalDistTolerance = 0.10,
+                .goalYawTolerance = 0.03490658503988659,
+                .standstillThreshold = 0.2,
             }, ExecuteSafeTrackingTraits::State{
                 .currentTargetIndex = 0,
                 .segmentStartIndex = 0,
@@ -210,6 +213,8 @@ class ApaControl : public FuncModule<ApaControlTraits> {
                   .projectionIndex = 0,
                   .projectionProgress = 0.0,
                 },
+                .segmentStallElapsed = 0.0,
+                .segmentStallTracking = false,
             }),
             ArbitrateControlOutput(ArbitrateControlOutputTraits::Param{}, ArbitrateControlOutputTraits::State{}),
         }, std::move(param), std::move(state)} {}

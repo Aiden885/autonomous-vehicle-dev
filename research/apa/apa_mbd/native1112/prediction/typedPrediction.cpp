@@ -8,7 +8,7 @@ extern "C" {
 #include "apaParkingPathPlanningTypes.h"
 }
 
-#include <google/protobuf/text_format.h>
+#include "apa_config_text.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -137,7 +137,7 @@ bool loadExecutionCalibration(const Apa1112ExecutionFeedback& feedback,
     ApaMocoParkingControlParam_t& calibration) {
   native::ApaConfig config;
   std::string error;
-  bool valid = google::protobuf::TextFormat::ParseFromString(kDefaultApaConfig, &config) &&
+  bool valid = native::ParseApaConfigText(kDefaultApaConfig, &config) &&
       config.has_params();
   if (valid) {
     auto& params = *config.mutable_params();

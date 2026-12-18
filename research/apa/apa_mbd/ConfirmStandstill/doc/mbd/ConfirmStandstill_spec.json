@@ -1,0 +1,91 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "ConfirmStandstill",
+  "chinese_name": "车辆停稳确认",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "状态机组"
+  },
+  "expected_hierarchy": {
+    "parent": "ValidateDecisionInput",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "ConfirmStandstillTraits",
+    "header_path": "include/mbd/ConfirmStandstill.hpp",
+    "source_path": "src/mbd/ConfirmStandstill.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "feedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "校验后的底盘状态",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "output": [
+      {
+        "name": "stopped",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "底盘速度和停稳时长满足门限",
+        "default": false
+      }
+    ],
+    "param": [
+      {
+        "name": "standstillThreshold",
+        "type": "Real",
+        "unit": "s",
+        "description": "停稳确认计时门限 (s)，与 AdvanceDecisionState、ExecuteSafeTracking 同步",
+        "default": 0.2
+      }
+    ],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "standstill_dwell_reached",
+      "description": "停稳标志有效、车速在 0.02 m/s 内且停稳时长达到 0.2 s 时判定停稳。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ConfirmStandstill/src/mbd/ConfirmStandstill.cpp:17-22"
+      },
+      "input": {
+        "feedback": {
+          "standstill": true,
+          "speed": 0.0,
+          "standstillDuration": 0.2
+        }
+      },
+      "output": {
+        "stopped": true
+      }
+    },
+    {
+      "id": "nonzero_speed_rejects_standstill",
+      "description": "车速高于 0.02 m/s 时即使底盘报告停稳也判定为未停稳。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ConfirmStandstill/src/mbd/ConfirmStandstill.cpp:17-22"
+      },
+      "input": {
+        "feedback": {
+          "standstill": true,
+          "speed": 0.05,
+          "standstillDuration": 0.5
+        }
+      },
+      "output": {
+        "stopped": false
+      }
+    }
+  ]
+}

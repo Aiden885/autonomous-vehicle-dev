@@ -8,7 +8,6 @@ namespace {
 
 using apa::ApaPlanning;
 using apa::ApaPlanningTraits;
-using apa::PlanningCandidateSource;
 
 /** @brief Fail even when the test is built with NDEBUG. */
 void check(bool pass, const char* message) {
@@ -115,7 +114,7 @@ int main() {
   checkTrajectory(input, output);
   // The original 1112 sampler can skip the first sample without extending the
   // outgoing odometer. The original safety gate rejects this 5 m geometry.
-  check(output.diagnostics.source == PlanningCandidateSource::NativeSearch &&
+  check(output.diagnostics.source == 2 &&
             output.diagnostics.nativeSearchAttempted && output.diagnostics.nativeGeometryFault != 0,
         "unmodified 1112 must reject the long aligned primitive and use search");
   auto shortAligned = input;
@@ -125,7 +124,7 @@ int main() {
   const auto& path = output.plannedPath;
   const auto end = path.pointCount - 1;
   check(path.gear[0] == 1 && path.gear[end] == 1, "forward odometry must map to Drive");
-  check(path.segmentCount == 1 && output.diagnostics.source == PlanningCandidateSource::NativeGeometry &&
+  check(path.segmentCount == 1 && output.diagnostics.source == 1 &&
             !output.diagnostics.nativeSearchAttempted, "short aligned slot must use native geometry");
 
   auto blocked = input;
@@ -138,7 +137,7 @@ int main() {
   check(!output.planningSuccess && !output.plannedPath.planOk &&
             output.plannedPath.candidateRejected && output.plannedPath.pointCount == 0 &&
             output.errorCode == 61 && output.errorCode == output.plannedPath.errorType &&
-            output.diagnostics.source == PlanningCandidateSource::None &&
+            output.diagnostics.source == 0 &&
             output.diagnostics.nativeGeometryFault != 0 && output.diagnostics.nativeSearchAttempted &&
             output.diagnostics.nativeSearchFault != 0,
         "blocked lifecycle goal must fail closed with native diagnostics and no stale route");
@@ -149,7 +148,7 @@ int main() {
   rotateAndTranslate(input);
   planner.run(input, output);
   checkTrajectory(input, output);
-  check(output.diagnostics.source == PlanningCandidateSource::NativeSearch &&
+  check(output.diagnostics.source == 2 &&
             output.diagnostics.nativeSearchAttempted && output.diagnostics.nativePlannerCase == 100 &&
             output.diagnostics.nativeGeometryFault != 0 && output.plannedPath.segmentCount > 1,
         "opposite-heading park-in must produce a real multi-run search route");
@@ -169,7 +168,7 @@ int main() {
   planner.run(input, output);
   checkTrajectory(input, output);
   const auto& geometry = output.plannedPath;
-  check(output.diagnostics.source == PlanningCandidateSource::NativeGeometry &&
+  check(output.diagnostics.source == 1 &&
             !output.diagnostics.nativeSearchAttempted && geometry.segmentCount == 3 &&
             geometry.gear[0] == 2 && geometry.gear[geometry.pointCount - 1] == 2,
         "native VT geometry must start and finish in Reverse and preserve the cusps");
@@ -183,7 +182,7 @@ int main() {
   planner.run(input, output);
   checkTrajectory(input, output);
   const auto& exit = output.plannedPath;
-  check(output.diagnostics.source == PlanningCandidateSource::NativeSearch &&
+  check(output.diagnostics.source == 2 &&
             output.diagnostics.nativeSearchAttempted && exit.pathType == 5 &&
             exit.segmentCount == 2 && exit.gear[0] == 2 &&
             exit.gear[exit.pointCount - 1] == 1,

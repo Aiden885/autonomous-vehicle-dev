@@ -13,6 +13,7 @@ if(NOT TARGET apa::ApaSupport)
     add_library(apa::ApaSupport ALIAS ApaSupport)
     target_compile_features(ApaSupport PUBLIC cxx_std_20)
     target_include_directories(ApaSupport PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../common/include>
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/apa>)
     set_target_properties(ApaSupport PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -34,6 +35,7 @@ if(NOT TARGET apa::FuncModule)
     target_link_libraries(FuncModule INTERFACE apa::ApaSupport)
     target_compile_features(FuncModule INTERFACE cxx_std_20)
     target_include_directories(FuncModule INTERFACE
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../common/include>
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/apa>)
 
@@ -43,18 +45,18 @@ if(NOT TARGET apa::FuncModule)
     endif()
 
     install(FILES
-        include/FuncModule.hpp
-        include/ApaTypes.hpp
+        ../common/include/FuncModule.hpp
+        ../common/include/ApaTypes.hpp
+        ../common/include/ApaNativePlanningTypes.hpp
+        include/ApaPlanningDiagnostics.hpp
+        include/ApaControlFrame.hpp
         include/ApaStaticSweep.hpp
         include/ApaNativeCandidate.hpp
         include/ApaNativePathAssembly.hpp
-        include/ApaNativePlanningTypes.hpp
-        include/ApaPlanningDiagnostics.hpp
         include/ApaInputValidation.hpp
         include/ApaDecisionSupport.hpp
         include/ApaSystemSupport.hpp
         include/ApaRecoverySupport.hpp
-        include/ApaControlSupport.hpp
         include/ApaPlanningWorker.hpp
         DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/apa")
 endif()

@@ -1,5 +1,6 @@
 if(NOT TARGET apa::SystemSupport)
-  add_library(ApaSystemSupport STATIC ApaPlanningWorker.cpp)
+  add_library(ApaSystemSupport SHARED ApaPlanningWorker.cpp)
+  install(TARGETS ApaSystemSupport LIBRARY DESTINATION lib)
   add_library(apa::SystemSupport ALIAS ApaSystemSupport)
   set_target_properties(ApaSystemSupport PROPERTIES POSITION_INDEPENDENT_CODE ON)
   target_link_libraries(ApaSystemSupport PUBLIC
@@ -16,6 +17,10 @@ if(NOT TARGET apa::SystemSupport)
   if(NOT CMAKE_RUNTIME_OUTPUT_DIRECTORY)
     set_target_properties(apa_mbd_planning_worker PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
   endif()
+  set_target_properties(apa_mbd_planning_worker PROPERTIES
+    BUILD_WITH_INSTALL_RPATH TRUE
+    INSTALL_RPATH "$ORIGIN/../lib"
+    INSTALL_RPATH_USE_LINK_PATH FALSE)
   add_dependencies(ApaSystemSupport apa_mbd_planning_worker)
   install(TARGETS apa_mbd_planning_worker RUNTIME DESTINATION bin)
 endif()

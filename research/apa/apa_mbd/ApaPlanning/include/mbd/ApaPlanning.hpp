@@ -9,7 +9,6 @@
 #include "BuildPlanResult.hpp"
 #include "EvaluateCandidates.hpp"
 #include "SelectPlanOutput.hpp"
-#include "ApaPlanningDiagnostics.hpp"
 
 namespace apa {
 

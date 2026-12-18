@@ -1,4 +1,5 @@
 #include "NormalizePlanningFrame.hpp"
+#include "ApaStaticSweep.hpp"
 
 namespace apa {
 

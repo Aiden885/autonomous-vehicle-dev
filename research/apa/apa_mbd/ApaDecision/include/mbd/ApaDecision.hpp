@@ -47,11 +47,9 @@ class ApaDecision : public FuncModule<ApaDecisionTraits> {
  public:
   ApaDecision(Param param = Param{}, State state = State{})
       : FuncModule{Sub{
-            ValidateDecisionInput(ValidateDecisionInputTraits::Param{
-                .standstillThreshold = 0.2,
-                .goalDistTolerance = 0.10,
-                .goalYawTolerance = 0.03490658503988659,
-            }, ValidateDecisionInputTraits::State{}),
+            ValidateDecisionInput(
+                ValidateDecisionInputTraits::Param{},
+                ValidateDecisionInputTraits::State{}),
             AdvanceDecisionState(AdvanceDecisionStateTraits::Param{
                 .standstillThreshold = 0.2,
                 .maxRecoveryDuration = 15.0,
@@ -89,6 +87,8 @@ class ApaDecision : public FuncModule<ApaDecisionTraits> {
                 .recoveryRequestFrame = 0,
                 .nextRecoveryAttempt = 0.0,
                 .failedRecoveryAttempts = 0,
+                .consecutiveStallRecoveries = 0,
+                .totalRecoveryCycles = 0,
                 .cachedOutput = {
                   .allowPlanning = false,
                   .context = {

@@ -1,6 +1,7 @@
 #pragma once
 
-#include "ApaControlFrame.hpp"
+#include "FuncModule.hpp"
+#include "ApaTypes.hpp"
 
 namespace apa {
 
@@ -18,7 +19,7 @@ struct ExecuteSafeTrackingTraits {
 
   /** @brief 输出端口 */
   struct Output {
-    ApaControlOutputCache result;  ///< 本帧最终执行结果和已提交投影信息
+    ApaControlOutputCache result;  ///< 本帧执行结果及已提交投影；遇 306（段尾停稳未到位）保持制动且不提交投影
   };
 
   /** @brief 参数配置 */
@@ -30,6 +31,9 @@ struct ExecuteSafeTrackingTraits {
     Real headingKp = 1.5;                 ///< 航向误差比例增益
     Real safetyBrakeDist = 0.3;           ///< 预留，兼容历史安全制动距离配置
     Real lookaheadDistance = 0.8;         ///< 前视距离 (m)
+    Real goalDistTolerance = 0.10;        ///< 到位停车距离容差 (m)
+    Real goalYawTolerance = 0.03490658503988659; ///< 到位停正角度容差 (rad)
+    Real standstillThreshold = 0.2;       ///< 终点停稳确认时长门限 (s)
   };
 
   /** @brief 跨周期状态 */
@@ -49,6 +53,8 @@ struct ExecuteSafeTrackingTraits {
     ApaControlInputCache cachedInput;  ///< 上一已处理帧的输入快照
     ApaControlOutputCache cachedOutput;  ///< 上次处理的输出，供同帧重放
     ApaNativeLongitudinalState nativeLongitudinal;  ///< 原版纵向控制和踏板执行器的跨帧状态
+    Real segmentStallElapsed = 0.0;      ///< 当前段连续停滞的有效新帧时长 (s)
+    Boolean segmentStallTracking = false; ///< 当前段是否正在计时停滞
   };
 
   /** @brief 子模块集合 */

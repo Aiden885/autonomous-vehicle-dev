@@ -64,7 +64,7 @@
         "name": "result",
         "type": "ApaControlOutputCache",
         "unit": "-",
-        "description": "本帧最终执行结果和已提交投影信息"
+        "description": "本帧执行结果及已提交投影；遇 306（段尾停稳未到位）保持制动且不提交投影"
       }
     ],
     "param": [
@@ -116,6 +116,27 @@
         "unit": "m",
         "description": "前视距离 (m)",
         "default": 0.8
+      },
+      {
+        "name": "goalDistTolerance",
+        "type": "Real",
+        "unit": "m",
+        "description": "到位停车距离容差 (m)",
+        "default": 0.1
+      },
+      {
+        "name": "goalYawTolerance",
+        "type": "Real",
+        "unit": "rad",
+        "description": "到位停正角度容差 (rad)",
+        "default": 0.03490658503988659
+      },
+      {
+        "name": "standstillThreshold",
+        "type": "Real",
+        "unit": "s",
+        "description": "终点停稳确认时长门限 (s)",
+        "default": 0.2
       }
     ],
     "state": [
@@ -220,6 +241,20 @@
         "type": "ApaNativeLongitudinalState",
         "unit": "-",
         "description": "原版纵向控制和踏板执行器的跨帧状态"
+      },
+      {
+        "name": "segmentStallElapsed",
+        "type": "Real",
+        "unit": "s",
+        "description": "当前段连续停滞的有效新帧时长 (s)",
+        "default": 0.0
+      },
+      {
+        "name": "segmentStallTracking",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "当前段是否正在计时停滞",
+        "default": false
       }
     ],
     "sub_modules": []

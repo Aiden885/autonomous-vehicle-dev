@@ -1,4 +1,5 @@
 #include "BuildPlanResult.hpp"
+#include "ApaNativeCandidate.hpp"
 
 namespace apa {
 
@@ -56,9 +57,9 @@ void BuildPlanResult::run(const Input& input, Output& output) {
     output.finalPath.planOk = true;
     output.resultValid = true;
     if (input.nativeResult.source == planning::kNativeGeometry) {
-      output.diagnostics.source = PlanningCandidateSource::NativeGeometry;
+      output.diagnostics.source = 1;
     } else if (input.nativeResult.source == planning::kNativeSearch) {
-      output.diagnostics.source = PlanningCandidateSource::NativeSearch;
+      output.diagnostics.source = 2;
     }
   }
 }

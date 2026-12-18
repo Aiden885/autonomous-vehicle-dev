@@ -1,0 +1,168 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "ValidateCandidatePlan",
+  "chinese_name": "候选规划路径校验",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "状态机组"
+  },
+  "expected_hierarchy": {
+    "parent": "ValidateDecisionInput",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "ValidateCandidatePlanTraits",
+    "header_path": "include/mbd/ValidateCandidatePlan.hpp",
+    "source_path": "src/mbd/ValidateCandidatePlan.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "feedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "校验后的底盘状态",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "plannedPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "规划模块产出的候选轨迹",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "pathReceived",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "本周期是否有新规划轨迹到达",
+        "default": false
+      },
+      {
+        "name": "checkEnabled",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "上游时钟与基础输入使能门控",
+        "default": false
+      },
+      {
+        "name": "egoYawFinite",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "本车航向角是否有限",
+        "default": false
+      }
+    ],
+    "output": [
+      {
+        "name": "planValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "收到的规划路径通过结构校验",
+        "default": false
+      },
+      {
+        "name": "pathStartMatches",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "收到的合法路径起点与车辆位姿匹配",
+        "default": false
+      },
+      {
+        "name": "planErrorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "规划无效时的错误码，缺省使用 101",
+        "default": 0
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "skip_when_path_not_received",
+      "description": "未收到新规划路径时不执行候选检查也不输出错误码。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ValidateCandidatePlan/src/mbd/ValidateCandidatePlan.cpp:17-37"
+      },
+      "input": {
+        "checkEnabled": true,
+        "pathReceived": false,
+        "plannedPath": {
+          "errorType": 65
+        }
+      },
+      "output": {
+        "planValid": false,
+        "pathStartMatches": false,
+        "planErrorCode": 0
+      }
+    },
+    {
+      "id": "preserve_invalid_candidate_error",
+      "description": "收到无效候选路径时保留上游错误码且不触发起点匹配。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ValidateCandidatePlan/src/mbd/ValidateCandidatePlan.cpp:17-37"
+      },
+      "input": {
+        "checkEnabled": true,
+        "pathReceived": true,
+        "plannedPath": {
+          "errorType": 65
+        }
+      },
+      "output": {
+        "planValid": false,
+        "pathStartMatches": false,
+        "planErrorCode": 65
+      }
+    },
+    {
+      "id": "valid_candidate_matches_start",
+      "description": "收到有效候选路径且本车与起点航向均有限重合时通过校验与起点匹配。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ValidateCandidatePlan/src/mbd/ValidateCandidatePlan.cpp:22-29"
+      },
+      "input": {
+        "checkEnabled": true,
+        "pathReceived": true,
+        "egoYawFinite": true,
+        "feedback": {
+          "vehicleX": 1.0,
+          "vehicleY": 0.0,
+          "vehicleYaw": 0.0
+        },
+        "plannedPath": {
+          "planOk": true,
+          "pointCount": 2,
+          "pointX": [
+            1.0,
+            2.0
+          ],
+          "pointY": [
+            0.0,
+            0.0
+          ],
+          "pointYaw": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "output": {
+        "planValid": true,
+        "pathStartMatches": true,
+        "planErrorCode": 0
+      }
+    }
+  ]
+}

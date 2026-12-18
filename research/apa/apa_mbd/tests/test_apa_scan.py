@@ -49,7 +49,7 @@ class ScanTest(unittest.TestCase):
     def test_apa_decision_step_one_contract(self):
         status, log = self.run_tool("check", profile="apa", root=ROOT)
         self.assertEqual(status, 0, log)
-        self.assertIn("components=37 models=10 specs=37 errors=0", log)
+        self.assertIn("components=41 models=11 specs=41 errors=0", log)
 
         folder = ROOT / "ApaDecision"
         model = json.loads((folder / "models/ApaDecision.json").read_text(encoding="utf-8"))
@@ -62,10 +62,44 @@ class ScanTest(unittest.TestCase):
             spec = json.loads((ROOT / leaf / f"doc/mbd/{leaf}_spec.json").read_text(encoding="utf-8"))
             fields = spec["interface"]["state"]
             if leaf == "AdvanceDecisionState":
-                self.assertEqual(len(fields), 16)
+                self.assertEqual(len(fields), 18)
+                self.assertEqual([k["name"] for k in fields[-3:-1]],
+                                 ["consecutiveStallRecoveries", "totalRecoveryCycles"])
                 self.assertIn("cachedOutput", {entry["name"] for entry in fields})
             else:
                 self.assertEqual(fields, [])
+
+    def test_apa_decision_phase_two_input_validation_contract(self):
+        owner = "ValidateDecisionInput"
+        model_path = ROOT / owner / f"models/{owner}.json"
+        self.assertTrue(model_path.is_file(), "ValidateDecisionInput must have a composite model")
+        model = json.loads(model_path.read_text(encoding="utf-8"))
+        leaves = (
+            "CheckDecisionTimestampAndInput",
+            "ConfirmStandstill",
+            "ValidateCandidatePlan",
+            "CheckGoalPoseReached",
+        )
+        self.assertEqual([node["type"] for node in model["nodes"]], list(leaves))
+        self.assertEqual(len(model["ports"]["Input"]), 4)
+        self.assertEqual(set(model["outputs"]), {
+            "clockValid", "inputsValid", "stopped",
+            "planValid", "pathStartMatches", "atGoal", "planErrorCode",
+        })
+        self.assertEqual(model["ports"]["Param"], [])
+        self.assertEqual(model["ports"]["State"], [])
+        expected_defaults = (
+            {},
+            {"standstillThreshold": 0.2},
+            {},
+            {"goalDistTolerance": 0.1, "goalYawTolerance": 0.03490658503988659},
+        )
+        for leaf, defaults in zip(leaves, expected_defaults):
+            spec = json.loads((ROOT / leaf / f"doc/mbd/{leaf}_spec.json").read_text(encoding="utf-8"))
+            self.assertEqual(spec["expected_hierarchy"], {"parent": owner, "depth": 3})
+            self.assertEqual(spec["interface"]["state"], [])
+            self.assertEqual({k["name"]: k["default"] for k in spec["interface"]["param"]}, defaults)
+            self.assertEqual(spec["category"]["level_2"], "状态机组")
 
     def test_checks_sources_targets_and_types(self):
         def change(model):
@@ -100,8 +134,17 @@ class ScanTest(unittest.TestCase):
             path = ROOT / leaf / f"doc/mbd/{leaf}_spec.json"
             spec = json.loads(path.read_text(encoding="utf-8"))
             owns_state = leaf == "ExecuteSafeTracking"
-            self.assertEqual(len(spec["interface"]["state"]), 15 if owns_state else 0)
-            self.assertEqual(len(spec["interface"]["param"]), 7 if owns_state else 0)
+            self.assertEqual(len(spec["interface"]["state"]), 17 if owns_state else 0)
+            self.assertEqual(len(spec["interface"]["param"]), 10 if owns_state else 0)
+            if owns_state:
+                self.assertEqual([k["name"] for k in spec["interface"]["state"][-2:]],
+                                 ["segmentStallElapsed", "segmentStallTracking"])
+                params = {k["name"]: k["default"] for k in spec["interface"]["param"]}
+                for owner in ("CheckGoalPoseReached", "ConfirmStandstill", "AdvanceDecisionState"):
+                    other = json.loads((ROOT / owner / f"doc/mbd/{owner}_spec.json").read_text(encoding="utf-8"))
+                    for field in other["interface"]["param"]:
+                        if field["name"] in ("goalDistTolerance", "goalYawTolerance", "standstillThreshold"):
+                            self.assertEqual(params[field["name"]], field["default"])
 
     def test_apa_step_three_selectors_are_last_and_stateless(self):
         for owner, tail, leaf, group in (
@@ -348,7 +391,7 @@ struct ApaSystemTraits {
         self.assertNotIn("unknown local header", log)
 
     def test_checks_native_nested_members_and_array_bounds(self):
-        header = self.root / "lib/include/ApaNativePlanningTypes.hpp"
+        header = self.root / "common/include/ApaNativePlanningTypes.hpp"
         header.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / header.relative_to(self.root), header)
         header = self.root / MODULE / "include" / (MODULE + ".hpp")
@@ -370,7 +413,7 @@ struct ApaSystemTraits {
         self.assertIn("expected literal array index in [0, 99]", log)
 
     def test_validates_aggregate_designators_against_native_type(self):
-        for rel_path in ("lib/include/ApaTypes.hpp", "lib/include/ApaPlanningDiagnostics.hpp"):
+        for rel_path in ("common/include/ApaTypes.hpp", "lib/include/ApaPlanningDiagnostics.hpp"):
             native = self.root / rel_path
             native.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / native.relative_to(self.root), native)
@@ -382,14 +425,14 @@ struct ApaSystemTraits {
         def change(model):
             model["ports"]["Output"].append("ApaPlanningDiagnostics diagnostics{};")
             model["outputs"]["diagnostics"] = (
-                "ApaPlanningDiagnostics{.source = PlanningCandidateSource::NativeGeometry, .nativeFault = 0}"
+                "ApaPlanningDiagnostics{.source = 1, .nativeFault = 0}"
             )
 
         self.change_model(change)
         _, log = self.run_tool("check")
         self.assertNotIn("outputs.diagnostics", log)
         self.change_model(lambda model: model["outputs"].update(diagnostics=(
-            "ApaPlanningDiagnostics{.nativeFault = 0, .source = PlanningCandidateSource::None}"
+            "ApaPlanningDiagnostics{.nativeFault = 0, .source = 0}"
         )))
         _, log = self.run_tool("check")
         self.assertIn("out-of-order designator 'source'", log)

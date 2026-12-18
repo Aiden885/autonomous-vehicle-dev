@@ -2,7 +2,7 @@ add_library(apa1112_recovery INTERFACE)
 target_include_directories(apa1112_recovery INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
 set(exports "${CMAKE_CURRENT_SOURCE_DIR}/typedRecovery.exports")
 
-# Static vendor protobuf descriptors must be registered by only one DSO per process.
+# Pure C++ lite_proto state must remain private inside a single runtime DSO.
 if(TARGET apa1112_typed_prediction)
   set(runtime apa1112_typed_prediction)
   get_target_property(link_options ${runtime} LINK_OPTIONS)
@@ -24,8 +24,10 @@ set_property(TARGET ${runtime} APPEND PROPERTY LINK_DEPENDS "${exports}")
 target_link_libraries(apa1112_recovery INTERFACE ${runtime})
 add_dependencies(${runtime} apa_planner_worker)
 
-# ApaPlanningJob discovers its executable at ../bin relative to this DSO.
-get_target_property(worker_rpath apa_planner_worker INSTALL_RPATH)
+# Keep shared library RUNPATH relative to its own directory ($ORIGIN).
 set_target_properties(${runtime} PROPERTIES
-  LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib" INSTALL_RPATH "${worker_rpath}")
+  LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib"
+  BUILD_WITH_INSTALL_RPATH TRUE
+  INSTALL_RPATH "$ORIGIN"
+  INSTALL_RPATH_USE_LINK_PATH FALSE)
 install(TARGETS ${runtime} LIBRARY DESTINATION lib)

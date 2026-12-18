@@ -293,18 +293,90 @@ void verifySparseReverseCurveReference() {
       "an on-path reverse pose must not treat preview curvature as lateral or heading error");
 }
 
-void verifyTerminalStop() {
-  const auto stepAt = [](double distance, double yaw, double speed, double stoppedTime, double lateral = 0.0) {
+void verifyStoppedOutsideSegmentEnd() {
+  struct Sample {
+    Control::Output output;
+    apa::ApaNativeLongitudinalState before;
+    apa::ApaNativeLongitudinalState after;
+  };
+  const auto run = [](bool cusp, double x, double y, double dwell, int measuredGear = 2, double yaw = 0.0) {
     Control control{};
-    auto input = straightInput(2, speed);
-    input.feedback.vehicleX = -5.0 + distance;
+    auto input = straightInput(2, 0.0);
+    if (cusp) {
+      for (int i = 6; i < input.path.pointCount; ++i) {
+        input.path.pointX[i] = -1.2 + 0.2 * (i - 6);
+        input.path.gear[i] = 1;
+      }
+    }
+    input.feedback.vehicleX = x;
+    input.feedback.vehicleY = y;
+    input.feedback.vehicleYaw = yaw;
+    input.feedback.gear = measuredGear;
+    input.feedback.standstillDuration = dwell;
+    auto state = control.getSub().executeTracking.getState();
+    const int referenceIndex = static_cast<int>(-x / 0.2);
+    state.currentTargetIndex = referenceIndex;
+    state.nativeLongitudinal.projectionIndex = referenceIndex;
+    state.nativeLongitudinal.projectionProgress = 0.2 * referenceIndex;
+    state.nativeLongitudinal.throttle = 0.12;
+    state.nativeLongitudinal.brake = 0.25;
+    state.nativeLongitudinal.bias = 0.04;
+    state.nativeLongitudinal.integralError = 0.03;
+    state.nativeLongitudinal.direction = -1;
+    control.getSub().executeTracking.setState(state);
+    Control::Output output{};
+    apa::control::runControlWithNativeLongitudinal(control, input, telemetry(0.0), output);
+    const Sample sample{output, state.nativeLongitudinal,
+                       control.getSub().executeTracking.getState().nativeLongitudinal};
+    Control::Output duplicate{};
+    apa::control::runControlWithNativeLongitudinal(control, input, telemetry(0.0), duplicate);
+    expect(duplicate.errorCode == output.errorCode &&
+        duplicate.actuatorCmd.gearCommand == output.actuatorCmd.gearCommand,
+        "same-frame replay must preserve the original stall or hold verdict");
+    return sample;
+  };
+  const auto stalled = run(true, -1.1929578304, 0.101002968, 0.20);
+  expectHold(stalled.output, 306);
+  expect(stalled.output.emergencyTriggered && stalled.output.actuatorCmd.gearCommand == 2 &&
+      !stalled.output.committedProjectionValid &&
+      stalled.before.projectionProgress == stalled.after.projectionProgress &&
+      stalled.before.projectionIndex == stalled.after.projectionIndex &&
+      stalled.before.throttle == stalled.after.throttle && stalled.before.brake == stalled.after.brake &&
+      stalled.before.bias == stalled.after.bias && stalled.before.integralError == stalled.after.integralError,
+      "an outside-cusp stop must hold the measured gear and discard the motion proposal");
+  const auto endpoint = run(false, -4.993, 0.101, 0.20);
+  expectHold(endpoint.output, 306);
+  expect(endpoint.output.emergencyTriggered && !endpoint.output.trackingFinished,
+      "an outside-endpoint stop must request recovery instead of finishing");
+  expectHold(run(false, -4.993, 0.0, 0.20, 2, 0.04).output, 306);
+  const auto early = run(true, 0.0, 0.0, 0.50);
+  expect(early.output.errorCode == 0 && early.output.controlCmd.targetSpeed > 0.0,
+      "a stationary start must not be diagnosed as a cusp stall");
+  const auto waitingGear = run(true, -1.193, 0.101, 0.50, 1);
+  expect(waitingGear.output.errorCode == 0 && waitingGear.output.actuatorCmd.gearCommand == 2 &&
+      waitingGear.output.actuatorCmd.throttlePedal == 0.0, "ordinary gear confirmation must not raise a stall");
+  const auto inside = run(true, -1.193, 0.098, 0.20);
+  expect(inside.output.errorCode == 0 && inside.output.actuatorCmd.gearCommand == 1 &&
+      inside.output.actuatorCmd.brakePedal == 1.0, "inside and stopped must still shift normally");
+  const auto poseDwell = run(true, -1.193, 0.101, 0.19);
+  expect(poseDwell.output.errorCode == 0 && poseDwell.output.actuatorCmd.gearCommand == 2,
+      "a marginal duration must not raise a stall before the hold dwell");
+}
+
+void verifyTerminalStop() {
+  const auto stepAt = [](double distance, double yaw, double speed, double stoppedTime,
+      double lateral = 0.0, int gear = 2) {
+    Control control{};
+    auto input = straightInput(gear, speed);
+    input.feedback.vehicleX = (gear == 2 ? -1.0 : 1.0) * (5.0 - distance);
     input.feedback.vehicleY = lateral;
     input.feedback.vehicleYaw = yaw;
     input.feedback.standstillDuration = stoppedTime;
     auto state = control.getSub().executeTracking.getState();
-    state.currentTargetIndex = 24;
-    state.nativeLongitudinal.projectionIndex = 24;
-    state.nativeLongitudinal.projectionProgress = 4.8;
+    const int referenceIndex = static_cast<int>((5.0 - distance) / 0.2);
+    state.currentTargetIndex = referenceIndex;
+    state.nativeLongitudinal.projectionIndex = referenceIndex;
+    state.nativeLongitudinal.projectionProgress = 0.2 * referenceIndex;
     control.getSub().executeTracking.setState(state);
     Control::Output output{};
     apa::control::runControlWithNativeLongitudinal(control, input, telemetry(speed), output);
@@ -329,6 +401,21 @@ void verifyTerminalStop() {
   const auto yawCorrection = stepAt(0.11, 0.033, 0.08, 0.0, 0.040);
   expect(yawCorrection.controlCmd.targetSpeed > 0.0 && yawCorrection.controlCmd.targetSteer > 0.0,
       "terminal reverse steering must correct positive yaw instead of chasing four centimeters of cross track");
+  const auto straightMismatch = stepAt(0.53, 0.026, 0.08, 0.0, 0.044);
+  expect(straightMismatch.controlCmd.targetSpeed > 0.0 && straightMismatch.controlCmd.targetSteer > 0.0,
+      "straight terminal reverse approach must correct conflicting yaw before the final 20 cm");
+  const auto mirrored = stepAt(0.53, -0.026, 0.08, 0.0, -0.044);
+  expect(mirrored.controlCmd.targetSpeed > 0.0 && mirrored.controlCmd.targetSteer < 0.0,
+      "terminal yaw priority must work in both steering directions");
+  const auto forward = stepAt(0.53, 0.026, 0.08, 0.0, -0.044, 1);
+  expect(forward.controlCmd.targetSpeed > 0.0 && forward.controlCmd.targetSteer < 0.0,
+      "forward terminal yaw uses the opposite steering sign from reverse");
+  const auto aligned = stepAt(0.53, 0.0, 0.08, 0.0, 0.044);
+  expect(aligned.controlCmd.targetSteer < 0.0,
+      "an already aligned vehicle must still correct cross track");
+  const auto outsideTerminal = stepAt(1.45, 0.026, 0.08, 0.0, 0.044);
+  expect(outsideTerminal.controlCmd.targetSteer < 0.0,
+      "the normal lateral feedback balance must remain unchanged outside the terminal approach");
 }
 
 void verifyLivePrediction() {
@@ -390,6 +477,7 @@ int main(int argc, char* argv[]) {
     verifySparseReverseProjection();
     verifySparseReverseCurveReference();
     verifyTerminalStop();
+    verifyStoppedOutsideSegmentEnd();
     verifyNonfiniteTypedFeedback();
   }
 }

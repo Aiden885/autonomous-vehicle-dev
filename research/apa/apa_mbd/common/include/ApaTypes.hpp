@@ -180,12 +180,9 @@ struct PublishReportData {
   std::uint64_t pathVersion = 0;  ///< 当前任务已接纳路径的版本号
 };
 
-/** @brief 已发布 MBD 路径的生成来源 */
-enum class PlanningCandidateSource { None, NativeGeometry, NativeSearch, RecoveryPrefix };
-
 /** @brief 1112 原生分支诊断明细，与 MBD 规划错误码相互独立 */
 struct ApaPlanningDiagnostics {
-  PlanningCandidateSource source = PlanningCandidateSource::None;  ///< 候选路径来源
+  Integer source = 0;  ///< 候选路径来源 (0:无, 1:原生几何, 2:原生搜索, 3:恢复前缀)
   Integer nativePlannerCase = 0;  ///< 原版最终规划分支编号
   Integer nativeGeometryFault = 0;  ///< 原版几何规划错误码 (0: 无错误)
   Integer nativeFault = 0;  ///< 原版规划故障码 (0: 无故障)
@@ -222,8 +219,8 @@ struct ApaControlOutputCache {
   MotionControlCommand controlCmd{};      ///< 跟踪控制指令
   ActuatorCommand actuatorCmd{};          ///< 底层执行器油门/刹车/转向指令
   Boolean trackingFinished = false;       ///< 当前路径跟踪完成标志
-  Boolean emergencyTriggered = false;     ///< 在线安全扫掠触发紧急制动
-  Integer errorCode = 0;                  ///< 控制错误诊断码
+  Boolean emergencyTriggered = false;     ///< 安全阻断或段尾停滞触发紧急制动
+  Integer errorCode = 0;                  ///< 控制错误诊断码（305：恢复前缀不可执行，306：段尾停稳未到位）
   Boolean committedProjectionValid = false; ///< 原版控制提案投影是否有效
   Integer committedSegmentStartIndex = -1;  ///< 当前接纳挡位段起始点索引
   Integer committedSegmentEndIndex = -1;    ///< 当前接纳挡位段终止点索引
@@ -250,14 +247,5 @@ struct ApaNativeLongitudinalState {
   Integer projectionIndex = 0;            ///< 上次接纳的投影在线段内的索引
   Real projectionProgress = 0.0;         ///< 上次接纳的投影沿当前挡位段的距离 (m)
 };
-
-/** @brief 比较两个有界 1112 执行反馈快照是否一致 */
-Boolean operator==(const NativeExecutionFeedbackData& a, const NativeExecutionFeedbackData& b);
-
-/** @brief 比较实时障碍物的有效顶点与速度，用于同帧重放校验 */
-Boolean operator==(const LiveObstacle& a, const LiveObstacle& b);
-
-/** @brief 比较实时动态场景有效载荷，忽略未占用条目及缺席场景 */
-Boolean operator==(const LiveScene& a, const LiveScene& b);
 
 } // namespace apa

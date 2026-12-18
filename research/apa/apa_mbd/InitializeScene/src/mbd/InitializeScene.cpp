@@ -1,4 +1,5 @@
 #include "InitializeScene.hpp"
+#include "ApaStaticSweep.hpp"
 
 namespace apa {
 

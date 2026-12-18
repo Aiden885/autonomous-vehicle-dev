@@ -19,13 +19,13 @@ Boolean sameFeedback(const VehicleFeedbackData& a, const VehicleFeedbackData& b)
   return a.vehicleX == b.vehicleX && a.vehicleY == b.vehicleY && a.vehicleYaw == b.vehicleYaw &&
       a.speed == b.speed && a.yawRate == b.yawRate && a.steerAngle == b.steerAngle &&
       a.gear == b.gear && a.standstill == b.standstill && a.standstillDuration == b.standstillDuration &&
-      a.native == b.native;
+      sameNativeExecutionFeedback(a.native, b.native);
 }
 
 Boolean sameScene(const EnvironmentObstacleData& a, const EnvironmentObstacleData& b) {
   Boolean same = a.obstaclePointCount == b.obstaclePointCount &&
       a.boundaryLineCount == b.boundaryLineCount && a.virtualLineCount == b.virtualLineCount &&
-      a.liveScene == b.liveScene;
+      sameLiveScene(a.liveScene, b.liveScene);
   for (Integer i = 0; same && i < a.obstaclePointCount; ++i) {
     same = a.pointX[i] == b.pointX[i] && a.pointY[i] == b.pointY[i];
   }

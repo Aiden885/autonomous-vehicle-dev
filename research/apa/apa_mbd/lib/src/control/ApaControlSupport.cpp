@@ -1,5 +1,7 @@
 #include "ExecuteSafeTracking.hpp"
+#include "ApaControlFrame.hpp"
 #include "ApaStaticSweep.hpp"
+#include "ApaSystemSupport.hpp"
 #include "NativeLongitudinal.hpp"
 #include "nativeSteering.h"
 #include "apaVehicleDefaults.h"
@@ -13,6 +15,31 @@ namespace apa::control {
 namespace {
 Real distanceTo(const ParkingPathData& path, Integer i, const VehicleFeedbackData& feedback) {
   return std::hypot(path.pointX[i] - feedback.vehicleX, path.pointY[i] - feedback.vehicleY);
+}
+
+Real smoothRamp(Real value) {
+  const Real ratio = std::clamp(value, 0.0, 1.0);
+  return ratio * ratio * (3.0 - 2.0 * ratio);
+}
+
+/** @brief Give yaw priority only when lateral correction opposes it on a straight terminal approach. */
+Real terminalLateralWeight(const ApaMbdSteeringInput& steer, Real remaining, Real endpointYaw) {
+  constexpr Real radPerDegree = 3.141592653589793 / 180.0;
+  const Real terminalLookahead = std::max(0.4, 0.2 * APA_VEHICLE_WHEELBASE_M);
+  const Real lateralWeight = std::max(0.15, smoothRamp(remaining / terminalLookahead));
+  const Real signedHeading = (steer.Reverse ? -1.0 : 1.0) * steer.HeadingGain * steer.HeadingError;
+  const Boolean competing = signedHeading * (steer.LateralGain * steer.LateralError) < 0.0;
+  Real weight = lateralWeight;
+  if (competing) {
+    const Real tangentGap = std::abs(std::remainder(endpointYaw - steer.HeadingError, 360.0 * radPerDegree));
+    const Real curvatureSteer = std::abs(std::atan(APA_VEHICLE_WHEELBASE_M * steer.ReferenceCurvature));
+    // Retain curvature feedforward and the original feedback blend while the route is still turning.
+    const Real straight = 1.0 - smoothRamp(std::max(tangentGap, curvatureSteer) / radPerDegree);
+    const Real proximity = 1.0 - smoothRamp((remaining - 0.55) / 0.70);
+    const Real yawPriority = smoothRamp((std::abs(endpointYaw) - 0.35 * radPerDegree) / (0.90 * radPerDegree));
+    weight *= 1.0 - 0.90 * straight * proximity * yawPriority;
+  }
+  return weight;
 }
 
 ActuatorCommand hold(const VehicleFeedbackData& feedback, Boolean trustFeedback, Integer previousGear,
@@ -38,7 +65,7 @@ Boolean sameControlFrame(const ExecuteSafeTrackingTraits::Input& a, const ApaCon
   return x.valid == y.valid && x.vehicleX == y.vehicleX && x.vehicleY == y.vehicleY &&
       x.vehicleYaw == y.vehicleYaw && x.speed == y.speed && x.gear == y.gear &&
       x.standstill == y.standstill && x.standstillDuration == y.standstillDuration &&
-      x.native == y.native &&
+      system_detail::sameNativeExecutionFeedback(x.native, y.native) &&
       a.decisionContext.allowTracking == b.decisionContext.allowTracking &&
       a.decisionContext.requestRecovery == b.decisionContext.requestRecovery &&
       a.decisionContext.pathVersion == b.decisionContext.pathVersion &&
@@ -51,7 +78,8 @@ Boolean sameControlFrame(const ExecuteSafeTrackingTraits::Input& a, const ApaCon
       s.environmentValid == t.environmentValid && s.boundaryLineCount == t.boundaryLineCount &&
       s.obstaclePointCount == t.obstaclePointCount && s.lineStartX == t.lineStartX &&
       s.lineStartY == t.lineStartY && s.lineEndX == t.lineEndX && s.lineEndY == t.lineEndY &&
-      s.pointX == t.pointX && s.pointY == t.pointY && s.liveScene == t.liveScene &&
+      s.pointX == t.pointX && s.pointY == t.pointY &&
+      system_detail::sameLiveScene(s.liveScene, t.liveScene) &&
       s.virtualLineCount == t.virtualLineCount &&
       s.virtualLineStartX == t.virtualLineStartX && s.virtualLineStartY == t.virtualLineStartY &&
       s.virtualLineEndX == t.virtualLineEndX && s.virtualLineEndY == t.virtualLineEndY &&
@@ -171,8 +199,12 @@ void runControlFrame(const ExecuteSafeTrackingTraits::Input& input, const Execut
     copyControlOutput(output, state.cachedOutput);
   } else {
     Boolean motionCommitted = false;
-    if (validFeedback && fresh &&
-        input.decisionContext.pathVersion != state.cachedInput.decisionContext.pathVersion) {
+    Boolean nextStallTracking = false;
+    Real nextStallElapsed = 0.0;
+    const Boolean pathChanged = input.decisionContext.pathVersion != state.cachedInput.decisionContext.pathVersion;
+    if (validFeedback && fresh && pathChanged) {
+      state.currentTargetIndex = 0;
+      state.segmentStartIndex = 0;
       native.projectionIndex = 0;
       native.projectionProgress = 0.0;
     }
@@ -216,7 +248,13 @@ void runControlFrame(const ExecuteSafeTrackingTraits::Input& input, const Execut
         const Real speed = std::abs(fb.speed);
         const Boolean stationary = fb.standstill && speed <= 0.02 &&
             (!native.selected || measured->motionSpeed <= 0.02);
-        const Boolean holdConfirmed = stationary && fb.standstillDuration >= 0.2;
+        const Boolean validGoalParams =
+            std::isfinite(param.goalDistTolerance) && param.goalDistTolerance >= 0.0 &&
+            std::isfinite(param.goalYawTolerance) && param.goalYawTolerance >= 0.0 &&
+            std::isfinite(param.standstillThreshold) && param.standstillThreshold >= 0.0;
+        const Boolean goalHoldConfirmed = stationary && fb.standstillDuration >= param.standstillThreshold;
+        const Boolean shiftHoldConfirmed = stationary && fb.standstillDuration >=
+            std::max(0.2, param.standstillThreshold);
         const Boolean gearBoundary = segmentEnd + 1 < count;
         const Integer cusp = gearBoundary ? segmentEnd + 1 : segmentEnd;
         const Integer segmentStart = std::clamp(state.segmentStartIndex, 0, nearest);
@@ -226,7 +264,7 @@ void runControlFrame(const ExecuteSafeTrackingTraits::Input& input, const Execut
         const Boolean waitingAtCusp = gearBoundary && distanceTo(path, cusp, fb) <= cuspTolerance;
         const Boolean travelled = chord > 0.00001 &&
             distanceTo(path, segmentStart, fb) >= std::min(0.5 * chord, 0.10);
-        const Boolean canShiftAtCusp = waitingAtCusp && holdConfirmed && travelled;
+        const Boolean canShiftAtCusp = waitingAtCusp && shiftHoldConfirmed && travelled;
         Integer target = nearest;
         while (target < segmentEnd && distanceTo(path, target, fb) < param.lookaheadDistance) ++target;
         const Real angle = std::remainder(path.pointYaw[target] - fb.vehicleYaw,
@@ -241,9 +279,13 @@ void runControlFrame(const ExecuteSafeTrackingTraits::Input& input, const Execut
         const Real endpointYaw = std::remainder(path.pointYaw[count - 1] - fb.vehicleYaw,
             2.0 * 3.141592653589793);
         const Real endpointDistance = distanceTo(path, count - 1, fb);
-        const Boolean poseReached = !gearBoundary && endpointDistance <= 0.10 &&
-            std::abs(endpointYaw) <= 0.03490658503988659;
-        const Boolean stopAtGoal = poseReached && (stationary || endpointDistance <= 0.08);
+        const Boolean nearGoal = !gearBoundary && endpointDistance <= param.goalDistTolerance;
+        const Boolean poseReached = nearGoal && std::abs(endpointYaw) <= param.goalYawTolerance;
+        // Keep the moving approach and yaw correction. Do not launch a short final
+        // segment from rest inside the stop zone just to correct heading.
+        const Boolean terminalHold = nearGoal && stationary &&
+            (poseReached || !travelled || gear != fb.gear || path.targetSpeed[count - 1] == 0.0);
+        const Boolean stopAtGoal = terminalHold || (poseReached && endpointDistance <= 0.08);
         Real targetSpeed = std::min(limit, path.targetSpeed[nearest]);
         ApaMbdSteeringInput steering{
             .ReferenceCurvature = path.curvature[target],
@@ -274,11 +316,7 @@ void runControlFrame(const ExecuteSafeTrackingTraits::Input& input, const Execut
             steering.HeadingError = proposal.headingError;
             steering.ReferenceSpeedMagnitude = proposal.speed;
             if (!gearBoundary && !recovery) {
-              // Match LatCtrlV2's terminal lateral taper without replacing the steering or safety pipeline.
-              const Real terminalLookahead = std::max(0.4, 0.2 * APA_VEHICLE_WHEELBASE_M);
-              const Real ratio = std::clamp(proposal.remaining / terminalLookahead, 0.0, 1.0);
-              const Real weight = std::max(0.15, ratio * ratio * (3.0 - 2.0 * ratio));
-              steering.LateralGain *= weight;
+              steering.LateralGain *= terminalLateralWeight(steering, proposal.remaining, endpointYaw);
             }
           }
         } else if (native.selected) {
@@ -290,17 +328,45 @@ void runControlFrame(const ExecuteSafeTrackingTraits::Input& input, const Execut
         Integer blocked = 0;
         if (native.overspeed) {
           blocked = 304;
-        } else if (!steerValid || (proposeNative && !proposal.valid)) {
+        } else if (!validGoalParams || !steerValid || (proposeNative && !proposal.valid)) {
           blocked = 302;
         } else {
           blocked = safetyError(input, state, retained, segmentStart, cusp, nearest,
               limitedSteer, targetSpeed, measured);
         }
+        const Boolean holdForEnd = gearBoundary ? shiftHoldConfirmed : goalHoldConfirmed;
+        const Boolean outsideEndPose = gearBoundary ? !waitingAtCusp : !poseReached;
+        const Boolean stoppedShort = outsideEndPose && targetSpeed <= 0.0 && stationary;
+        if (blocked == 0 && stoppedShort && (nearGoal || nearest == segmentEnd)) {
+          if (!travelled) {
+            // Count only adjacent new frames of the same active segment, never pre-entry dwell.
+            nextStallTracking = true;
+            if (!pathChanged && state.segmentStallTracking) {
+              nextStallElapsed = state.segmentStallElapsed + (fb.timestamp - state.lastTimestamp);
+            }
+            if (holdForEnd && nextStallElapsed + 1.e-6 >= std::max(0.5, param.standstillThreshold)) {
+              blocked = 306;
+            }
+          } else if (gear == fb.gear && holdForEnd) {
+            blocked = 306;
+          }
+        }
+        if (blocked == 0 && proposeNative && proposal.valid) {
+          constexpr Real endStopWindow = 0.02; // Along-path diagnostic window, never a shift permission.
+          const Boolean nearSegmentEnd = travelled && proposal.progress > 0.0 &&
+              proposal.progress >= proposal.remaining && proposal.remaining <= endStopWindow;
+          const Boolean stoppedByLongitudinal = holdForEnd && targetSpeed <= 0.0 &&
+              proposal.throttle == 0.0 && proposal.brake > 0.0;
+          if (nearSegmentEnd && stoppedByLongitudinal && outsideEndPose) {
+            // Escape a stationary dead end through the existing stop/plan handshake.
+            blocked = 306;
+          }
+        }
         if (blocked != 0) {
           stopForSafety(output, blocked);
         } else {
           state.currentTargetIndex = nearest;
-          output.trackingFinished = poseReached && holdConfirmed;
+          output.trackingFinished = poseReached && goalHoldConfirmed;
           output.controlCmd.controlActive = true;
           output.controlCmd.targetSteer = limitedSteer;
           output.controlCmd.targetSpeed = targetSpeed;
@@ -318,7 +384,7 @@ void runControlFrame(const ExecuteSafeTrackingTraits::Input& input, const Execut
               native.projectionIndex = 0;
               native.projectionProgress = 0.0;
             }
-          } else if (gear != fb.gear && holdConfirmed && !stopAtGoal && !waitingAtCusp) {
+          } else if (gear != fb.gear && shiftHoldConfirmed && !stopAtGoal && !waitingAtCusp) {
             // Request the shift while stationary; wait for measured gear before traction.
             output.actuatorCmd.gearCommand = gear;
             output.actuatorCmd.handbrake = false;
@@ -363,6 +429,8 @@ void runControlFrame(const ExecuteSafeTrackingTraits::Input& input, const Execut
       state.cachedInput = cacheControlInput(input);
       copyControlOutput(state.cachedOutput, output);
       if (cycleMatches && fb.native.present) state.lastTypedNativeFrameId = fb.native.frameId;
+      state.segmentStallTracking = nextStallTracking;
+      state.segmentStallElapsed = nextStallElapsed;
       native.lastSample = sample;
       native.lastSampleValid = sampleValid;
     }

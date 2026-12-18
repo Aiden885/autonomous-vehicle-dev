@@ -4,6 +4,16 @@
 
 namespace apa::system_detail {
 
+/** @brief 判断两个有界 1112 执行反馈快照是否一致 */
+Boolean sameNativeExecutionFeedback(const NativeExecutionFeedbackData& a,
+    const NativeExecutionFeedbackData& b);
+
+/** @brief 判断实时障碍物的有效顶点与速度是否一致，用于同帧重放校验 */
+Boolean sameLiveObstacle(const LiveObstacle& a, const LiveObstacle& b);
+
+/** @brief 判断实时动态场景有效载荷是否一致，忽略未占用条目及缺席场景 */
+Boolean sameLiveScene(const LiveScene& a, const LiveScene& b);
+
 /** @brief 判断两份泊车任务描述是否具有完全一致的几何与动作语义 */
 Boolean sameTask(const ParkingTaskData& a, const ParkingTaskData& b);
 

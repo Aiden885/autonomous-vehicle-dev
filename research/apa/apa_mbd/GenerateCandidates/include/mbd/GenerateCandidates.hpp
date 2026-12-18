@@ -1,7 +1,8 @@
 #pragma once
 
 #include "FuncModule.hpp"
-#include "ApaNativeCandidate.hpp"
+#include "ApaTypes.hpp"
+#include "ApaNativePlanningTypes.hpp"
 #include "ParkingExit.hpp"
 #include "GenerateGeometry.hpp"
 #include "SearchParkingRoute.hpp"
