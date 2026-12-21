@@ -1,0 +1,3281 @@
+{
+  "alias": "双分支分发",
+  "author": "GAASD复现",
+  "childComponents": [
+    {
+      "alias": "输入",
+      "author": "GAASD复现",
+      "childComponents": [],
+      "childConnections": [],
+      "children": [],
+      "componentType": "input",
+      "cppClass": "DualBranchDispatch",
+      "customType": 0,
+      "description": "Input",
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [],
+          "value": [
+            {
+              "category": 1,
+              "dataType": "apa::DualBranchDispatchTraits::Input",
+              "getKeys": [
+                ".runA",
+                ".runB",
+                ".valA",
+                ".valB"
+              ],
+              "name": "Input",
+              "shape": []
+            }
+          ]
+        },
+        {
+          "key": "function_input_ports",
+          "props": [],
+          "value": []
+        },
+        {
+          "key": "function_output_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "out",
+              "description": "out",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_input_Input_1_output_out_Out",
+              "name": "out",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "apa::DualBranchDispatchTraits::Input"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 1
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 1
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            },
+            {
+              "alias": ".runA",
+              "description": ".runA",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_input_Input_1_output_member_2e72756e41_Out",
+              "name": ".runA",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Boolean"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 2
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            },
+            {
+              "alias": ".runB",
+              "description": ".runB",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_input_Input_1_output_member_2e72756e42_Out",
+              "name": ".runB",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Boolean"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 3
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            },
+            {
+              "alias": ".valA",
+              "description": ".valA",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_input_Input_1_output_member_2e76616c41_Out",
+              "name": ".valA",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Integer"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 4
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            },
+            {
+              "alias": ".valB",
+              "description": ".valB",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_input_Input_1_output_member_2e76616c42_Out",
+              "name": ".valB",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Integer"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 5
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "instanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_input_Input_1",
+      "isAtomic": true,
+      "isCustom": false,
+      "isSourceCode": 1,
+      "name": "Input",
+      "originId": "ee2c4cde-5ad5-5cb9-81cb-569d25e7fbd4",
+      "parent": "",
+      "tags": [
+        "应用模块库",
+        "复现包",
+        "BUG9组"
+      ],
+      "vendor": "THICV",
+      "version": ""
+    },
+    {
+      "alias": "输出",
+      "author": "GAASD复现",
+      "childComponents": [],
+      "childConnections": [],
+      "children": [],
+      "componentType": "output",
+      "cppClass": "DualBranchDispatch",
+      "customType": 0,
+      "description": "Output",
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [],
+          "value": [
+            {
+              "category": 1,
+              "dataType": "apa::DualBranchDispatchTraits::Output",
+              "isReturnFlag": false,
+              "name": "Output",
+              "setKeys": [
+                ".outA",
+                ".outB"
+              ],
+              "shape": []
+            }
+          ]
+        },
+        {
+          "key": "function_input_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "in",
+              "description": "in",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_output_Output_1_input_in_In",
+              "name": "in",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "apa::DualBranchDispatchTraits::Output"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 1
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 1
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            },
+            {
+              "alias": ".outA",
+              "description": ".outA",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_output_Output_1_input_member_2e6f757441_In",
+              "name": ".outA",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Integer"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 2
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            },
+            {
+              "alias": ".outB",
+              "description": ".outB",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_output_Output_1_input_member_2e6f757442_In",
+              "name": ".outB",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Integer"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 3
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "function_output_ports",
+          "props": [],
+          "value": []
+        }
+      ],
+      "instanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_output_Output_1",
+      "isAtomic": true,
+      "isCustom": false,
+      "isSourceCode": 1,
+      "name": "Output",
+      "originId": "9c0483ea-f2c7-5e82-87a6-f5871dbc9fe5",
+      "parent": "",
+      "tags": [
+        "应用模块库",
+        "复现包",
+        "BUG9组"
+      ],
+      "vendor": "THICV",
+      "version": ""
+    },
+    {
+      "alias": "分支计算A",
+      "author": "GAASD复现",
+      "childComponents": [],
+      "childConnections": [],
+      "children": [],
+      "componentType": "core-block",
+      "cppClass": "BranchWorkerA",
+      "customType": 0,
+      "description": "使能时透传输入值，否则输出 0",
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [],
+          "value": [
+            {
+              "instanceName": "workerA",
+              "param": [],
+              "state": []
+            }
+          ]
+        },
+        {
+          "key": "function_input_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "enabled",
+              "description": "enabled",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_core_block_workerA_8_input_enabled_In",
+              "name": "enabled",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Boolean"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 1
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            },
+            {
+              "alias": "value",
+              "description": "value",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_core_block_workerA_8_input_value_In",
+              "name": "value",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Integer"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 2
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "function_output_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "result",
+              "description": "result",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_core_block_workerA_8_output_result_Out",
+              "name": "result",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Integer"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 1
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "other_config",
+          "props": [],
+          "value": [
+            {
+              "designDocName": "",
+              "function_body": "void BranchWorkerA::run(const Input& input, Output& output) {\n  if (input.enabled) {\n    output.result = input.value;\n  } else {\n    output.result = 0;\n  }\n}",
+              "function_link_obj": "",
+              "standard_library_function": false
+            }
+          ]
+        }
+      ],
+      "instanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_core_block_workerA_8",
+      "isAtomic": true,
+      "isCustom": false,
+      "isSourceCode": 1,
+      "name": "run",
+      "originId": "99914214-1b69-51e6-b8d6-528b58f1993f",
+      "parent": "",
+      "tags": [
+        "应用模块库",
+        "复现包",
+        "BUG9组"
+      ],
+      "vendor": "THICV",
+      "version": ""
+    },
+    {
+      "alias": "分支计算B",
+      "author": "GAASD复现",
+      "childComponents": [],
+      "childConnections": [],
+      "children": [],
+      "componentType": "core-block",
+      "cppClass": "BranchWorkerB",
+      "customType": 0,
+      "description": "使能时透传输入值，否则输出 0",
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [],
+          "value": [
+            {
+              "instanceName": "workerB",
+              "param": [],
+              "state": []
+            }
+          ]
+        },
+        {
+          "key": "function_input_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "enabled",
+              "description": "enabled",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_core_block_workerB_7_input_enabled_In",
+              "name": "enabled",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Boolean"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 1
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            },
+            {
+              "alias": "value",
+              "description": "value",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_core_block_workerB_7_input_value_In",
+              "name": "value",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Integer"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 2
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "function_output_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "result",
+              "description": "result",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_core_block_workerB_7_output_result_Out",
+              "name": "result",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Integer"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 1
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "other_config",
+          "props": [],
+          "value": [
+            {
+              "designDocName": "",
+              "function_body": "void BranchWorkerB::run(const Input& input, Output& output) {\n  if (input.enabled) {\n    output.result = input.value;\n  } else {\n    output.result = 0;\n  }\n}",
+              "function_link_obj": "",
+              "standard_library_function": false
+            }
+          ]
+        }
+      ],
+      "instanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_core_block_workerB_7",
+      "isAtomic": true,
+      "isCustom": false,
+      "isSourceCode": 1,
+      "name": "run",
+      "originId": "c6ea482d-4aec-50a1-a61b-3b517d33ad81",
+      "parent": "",
+      "tags": [
+        "应用模块库",
+        "复现包",
+        "BUG9组"
+      ],
+      "vendor": "THICV",
+      "version": ""
+    },
+    {
+      "alias": "变量",
+      "author": "GAASD复现",
+      "childComponents": [],
+      "childConnections": [],
+      "children": [],
+      "componentType": "variable",
+      "cppClass": "DualBranchDispatch",
+      "customType": 0,
+      "description": "workerB_in.enabled",
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [],
+          "value": [
+            {
+              "category": 0,
+              "dataType": "Boolean",
+              "dataValue": "",
+              "name": "enabled"
+            }
+          ]
+        },
+        {
+          "key": "function_input_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "enabled",
+              "description": "写入enabled",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerB_in_enabled_9_input_workerB_in_enabled_In",
+              "name": "enabled",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Boolean"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "function_output_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "enabled",
+              "description": "读取enabled",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerB_in_enabled_9_output_workerB_in_enabled_Out",
+              "name": "enabled",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Boolean"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "instanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerB_in_enabled_9",
+      "isAtomic": true,
+      "isCustom": false,
+      "isSourceCode": 1,
+      "name": "enabled",
+      "originId": "e786309e-20f8-58c4-9dbf-23c96ca7eda2",
+      "parent": "",
+      "tags": [
+        "应用模块库",
+        "复现包",
+        "BUG9组"
+      ],
+      "vendor": "THICV",
+      "version": ""
+    },
+    {
+      "alias": "变量",
+      "author": "GAASD复现",
+      "childComponents": [],
+      "childConnections": [],
+      "children": [],
+      "componentType": "variable",
+      "cppClass": "DualBranchDispatch",
+      "customType": 0,
+      "description": "workerB_in.value",
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [],
+          "value": [
+            {
+              "category": 0,
+              "dataType": "Integer",
+              "dataValue": "",
+              "name": "value"
+            }
+          ]
+        },
+        {
+          "key": "function_input_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "value",
+              "description": "写入value",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerB_in_value_10_input_workerB_in_value_In",
+              "name": "value",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Integer"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "function_output_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "value",
+              "description": "读取value",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerB_in_value_10_output_workerB_in_value_Out",
+              "name": "value",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Integer"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "instanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerB_in_value_10",
+      "isAtomic": true,
+      "isCustom": false,
+      "isSourceCode": 1,
+      "name": "value",
+      "originId": "46c4b192-a69f-59be-9296-6da961c41023",
+      "parent": "",
+      "tags": [
+        "应用模块库",
+        "复现包",
+        "BUG9组"
+      ],
+      "vendor": "THICV",
+      "version": ""
+    },
+    {
+      "alias": "变量",
+      "author": "GAASD复现",
+      "childComponents": [],
+      "childConnections": [],
+      "children": [],
+      "componentType": "variable",
+      "cppClass": "DualBranchDispatch",
+      "customType": 0,
+      "description": "workerA_in.enabled",
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [],
+          "value": [
+            {
+              "category": 0,
+              "dataType": "Boolean",
+              "dataValue": "",
+              "name": "enabled"
+            }
+          ]
+        },
+        {
+          "key": "function_input_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "enabled",
+              "description": "写入enabled",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerA_in_enabled_11_input_workerA_in_enabled_In",
+              "name": "enabled",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Boolean"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "function_output_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "enabled",
+              "description": "读取enabled",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerA_in_enabled_11_output_workerA_in_enabled_Out",
+              "name": "enabled",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Boolean"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "instanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerA_in_enabled_11",
+      "isAtomic": true,
+      "isCustom": false,
+      "isSourceCode": 1,
+      "name": "enabled",
+      "originId": "593c00c0-d8ac-559b-b7c8-1f18de896f40",
+      "parent": "",
+      "tags": [
+        "应用模块库",
+        "复现包",
+        "BUG9组"
+      ],
+      "vendor": "THICV",
+      "version": ""
+    },
+    {
+      "alias": "变量",
+      "author": "GAASD复现",
+      "childComponents": [],
+      "childConnections": [],
+      "children": [],
+      "componentType": "variable",
+      "cppClass": "DualBranchDispatch",
+      "customType": 0,
+      "description": "workerA_in.value",
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [],
+          "value": [
+            {
+              "category": 0,
+              "dataType": "Integer",
+              "dataValue": "",
+              "name": "value"
+            }
+          ]
+        },
+        {
+          "key": "function_input_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "value",
+              "description": "写入value",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerA_in_value_12_input_workerA_in_value_In",
+              "name": "value",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Integer"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "function_output_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "value",
+              "description": "读取value",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerA_in_value_12_output_workerA_in_value_Out",
+              "name": "value",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Integer"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "instanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerA_in_value_12",
+      "isAtomic": true,
+      "isCustom": false,
+      "isSourceCode": 1,
+      "name": "value",
+      "originId": "e9f49436-94ea-5d26-be8e-55c0abdaccce",
+      "parent": "",
+      "tags": [
+        "应用模块库",
+        "复现包",
+        "BUG9组"
+      ],
+      "vendor": "THICV",
+      "version": ""
+    },
+    {
+      "alias": "变量",
+      "author": "GAASD复现",
+      "childComponents": [],
+      "childConnections": [],
+      "children": [],
+      "componentType": "variable",
+      "cppClass": "DualBranchDispatch",
+      "customType": 0,
+      "description": "bEnabled0",
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [],
+          "value": [
+            {
+              "category": 0,
+              "dataType": "Boolean",
+              "dataValue": "",
+              "name": "bEnabled0"
+            }
+          ]
+        },
+        {
+          "key": "function_input_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "bEnabled0",
+              "description": "写入bEnabled0",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_bEnabled0_13_input_bEnabled0_In",
+              "name": "bEnabled0",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Boolean"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "function_output_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "bEnabled0",
+              "description": "读取bEnabled0",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_bEnabled0_13_output_bEnabled0_Out",
+              "name": "bEnabled0",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Boolean"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "instanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_bEnabled0_13",
+      "isAtomic": true,
+      "isCustom": false,
+      "isSourceCode": 1,
+      "name": "bEnabled0",
+      "originId": "72914cc4-14ac-5b5e-9541-32d35309351e",
+      "parent": "",
+      "tags": [
+        "应用模块库",
+        "复现包",
+        "BUG9组"
+      ],
+      "vendor": "THICV",
+      "version": ""
+    },
+    {
+      "alias": "变量",
+      "author": "GAASD复现",
+      "childComponents": [],
+      "childConnections": [],
+      "children": [],
+      "componentType": "variable",
+      "cppClass": "DualBranchDispatch",
+      "customType": 0,
+      "description": "aEnabled0",
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [],
+          "value": [
+            {
+              "category": 0,
+              "dataType": "Boolean",
+              "dataValue": "",
+              "name": "aEnabled0"
+            }
+          ]
+        },
+        {
+          "key": "function_input_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "aEnabled0",
+              "description": "写入aEnabled0",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_aEnabled0_14_input_aEnabled0_In",
+              "name": "aEnabled0",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Boolean"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "function_output_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "aEnabled0",
+              "description": "读取aEnabled0",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_aEnabled0_14_output_aEnabled0_Out",
+              "name": "aEnabled0",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Boolean"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "instanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_aEnabled0_14",
+      "isAtomic": true,
+      "isCustom": false,
+      "isSourceCode": 1,
+      "name": "aEnabled0",
+      "originId": "ef991bab-4723-5234-bf1e-349521e2a256",
+      "parent": "",
+      "tags": [
+        "应用模块库",
+        "复现包",
+        "BUG9组"
+      ],
+      "vendor": "THICV",
+      "version": ""
+    },
+    {
+      "alias": "常量",
+      "author": "GAASD复现",
+      "childComponents": [],
+      "childConnections": [],
+      "children": [],
+      "componentType": "constant",
+      "cppClass": "DualBranchDispatch",
+      "customType": 0,
+      "description": "常量 0",
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [],
+          "value": [
+            {
+              "category": 0,
+              "dataType": "int",
+              "dataValue": 0,
+              "name": "const_1"
+            }
+          ]
+        },
+        {
+          "key": "function_input_ports",
+          "props": [],
+          "value": []
+        },
+        {
+          "key": "function_output_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "value",
+              "description": "常量 0",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_constant_const_1_15_output_value_Out",
+              "name": "value",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "int"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "instanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_constant_const_1_15",
+      "isAtomic": true,
+      "isCustom": false,
+      "isSourceCode": 1,
+      "name": "const_1",
+      "originId": "e07838ec-71b2-59b9-836e-065b26e70701",
+      "parent": "",
+      "tags": [
+        "应用模块库",
+        "复现包",
+        "BUG9组"
+      ],
+      "vendor": "THICV",
+      "version": ""
+    },
+    {
+      "alias": "大于比较",
+      "author": "GAASD复现",
+      "childComponents": [],
+      "childConnections": [],
+      "children": [],
+      "componentType": "greater-than",
+      "cppClass": "DualBranchDispatch",
+      "customType": 0,
+      "description": "二元操作符: >",
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [],
+          "value": [
+            {
+              "inputNumber": 2,
+              "isReal": true
+            }
+          ]
+        },
+        {
+          "key": "function_input_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "a",
+              "description": "左操作数",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_greater_than_GreaterThan_16_input_a_In",
+              "name": "a",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "int"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 1
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            },
+            {
+              "alias": "b",
+              "description": "右操作数",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_greater_than_GreaterThan_16_input_b_In",
+              "name": "b",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "int"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 2
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "function_output_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "result",
+              "description": "运算结果",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_greater_than_GreaterThan_16_output_result_Out",
+              "name": "result",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "bool"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 1
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "instanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_greater_than_GreaterThan_16",
+      "isAtomic": true,
+      "isCustom": false,
+      "isSourceCode": 1,
+      "name": "GreaterThan",
+      "originId": "21b36a0a-0a77-5906-8ffc-882a9bbda5f5",
+      "parent": "",
+      "tags": [
+        "应用模块库",
+        "复现包",
+        "BUG9组"
+      ],
+      "vendor": "THICV",
+      "version": ""
+    },
+    {
+      "alias": "常量",
+      "author": "GAASD复现",
+      "childComponents": [],
+      "childConnections": [],
+      "children": [],
+      "componentType": "constant",
+      "cppClass": "DualBranchDispatch",
+      "customType": 0,
+      "description": "常量 false",
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [],
+          "value": [
+            {
+              "category": 0,
+              "dataType": "bool",
+              "dataValue": "false",
+              "name": "const_2"
+            }
+          ]
+        },
+        {
+          "key": "function_input_ports",
+          "props": [],
+          "value": []
+        },
+        {
+          "key": "function_output_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "value",
+              "description": "常量 false",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_constant_const_2_17_output_value_Out",
+              "name": "value",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "bool"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "instanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_constant_const_2_17",
+      "isAtomic": true,
+      "isCustom": false,
+      "isSourceCode": 1,
+      "name": "const_2",
+      "originId": "5abb5193-370d-51f6-870e-464d83ef85b2",
+      "parent": "",
+      "tags": [
+        "应用模块库",
+        "复现包",
+        "BUG9组"
+      ],
+      "vendor": "THICV",
+      "version": ""
+    },
+    {
+      "alias": "三元条件运算",
+      "author": "GAASD复现",
+      "childComponents": [],
+      "childConnections": [],
+      "children": [],
+      "componentType": "ternary",
+      "cppClass": "DualBranchDispatch",
+      "customType": 0,
+      "description": "三元操作符: ?:",
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [],
+          "value": [
+            {
+              "inputNumber": 3,
+              "isReal": true
+            }
+          ]
+        },
+        {
+          "key": "function_input_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "condition",
+              "description": "条件表达式",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_18_input_condition_In",
+              "name": "condition",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "bool"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 1
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            },
+            {
+              "alias": "true_value",
+              "description": "条件为真时的值",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_18_input_true_value_In",
+              "name": "true_value",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "bool"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 2
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            },
+            {
+              "alias": "false_value",
+              "description": "条件为假时的值",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_18_input_false_value_In",
+              "name": "false_value",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "bool"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 3
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "function_output_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "result",
+              "description": "运算结果",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_18_output_result_Out",
+              "name": "result",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "bool"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 1
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "instanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_18",
+      "isAtomic": true,
+      "isCustom": false,
+      "isSourceCode": 1,
+      "name": "Ternary",
+      "originId": "e8514dab-da83-52a5-b0cc-484fc6f86b96",
+      "parent": "",
+      "tags": [
+        "应用模块库",
+        "复现包",
+        "BUG9组"
+      ],
+      "vendor": "THICV",
+      "version": ""
+    },
+    {
+      "alias": "常量",
+      "author": "GAASD复现",
+      "childComponents": [],
+      "childConnections": [],
+      "children": [],
+      "componentType": "constant",
+      "cppClass": "DualBranchDispatch",
+      "customType": 0,
+      "description": "常量 0",
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [],
+          "value": [
+            {
+              "category": 0,
+              "dataType": "int",
+              "dataValue": 0,
+              "name": "const_3"
+            }
+          ]
+        },
+        {
+          "key": "function_input_ports",
+          "props": [],
+          "value": []
+        },
+        {
+          "key": "function_output_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "value",
+              "description": "常量 0",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_constant_const_3_19_output_value_Out",
+              "name": "value",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "int"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "instanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_constant_const_3_19",
+      "isAtomic": true,
+      "isCustom": false,
+      "isSourceCode": 1,
+      "name": "const_3",
+      "originId": "e07838ec-71b2-59b9-836e-065b26e70701",
+      "parent": "",
+      "tags": [
+        "应用模块库",
+        "复现包",
+        "BUG9组"
+      ],
+      "vendor": "THICV",
+      "version": ""
+    },
+    {
+      "alias": "大于比较",
+      "author": "GAASD复现",
+      "childComponents": [],
+      "childConnections": [],
+      "children": [],
+      "componentType": "greater-than",
+      "cppClass": "DualBranchDispatch",
+      "customType": 0,
+      "description": "二元操作符: >",
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [],
+          "value": [
+            {
+              "inputNumber": 2,
+              "isReal": true
+            }
+          ]
+        },
+        {
+          "key": "function_input_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "a",
+              "description": "左操作数",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_greater_than_GreaterThan_20_input_a_In",
+              "name": "a",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "int"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 1
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            },
+            {
+              "alias": "b",
+              "description": "右操作数",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_greater_than_GreaterThan_20_input_b_In",
+              "name": "b",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "int"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 2
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "function_output_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "result",
+              "description": "运算结果",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_greater_than_GreaterThan_20_output_result_Out",
+              "name": "result",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "bool"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 1
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "instanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_greater_than_GreaterThan_20",
+      "isAtomic": true,
+      "isCustom": false,
+      "isSourceCode": 1,
+      "name": "GreaterThan",
+      "originId": "21b36a0a-0a77-5906-8ffc-882a9bbda5f5",
+      "parent": "",
+      "tags": [
+        "应用模块库",
+        "复现包",
+        "BUG9组"
+      ],
+      "vendor": "THICV",
+      "version": ""
+    },
+    {
+      "alias": "常量",
+      "author": "GAASD复现",
+      "childComponents": [],
+      "childConnections": [],
+      "children": [],
+      "componentType": "constant",
+      "cppClass": "DualBranchDispatch",
+      "customType": 0,
+      "description": "常量 false",
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [],
+          "value": [
+            {
+              "category": 0,
+              "dataType": "bool",
+              "dataValue": "false",
+              "name": "const_4"
+            }
+          ]
+        },
+        {
+          "key": "function_input_ports",
+          "props": [],
+          "value": []
+        },
+        {
+          "key": "function_output_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "value",
+              "description": "常量 false",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_constant_const_4_21_output_value_Out",
+              "name": "value",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "bool"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "instanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_constant_const_4_21",
+      "isAtomic": true,
+      "isCustom": false,
+      "isSourceCode": 1,
+      "name": "const_4",
+      "originId": "5abb5193-370d-51f6-870e-464d83ef85b2",
+      "parent": "",
+      "tags": [
+        "应用模块库",
+        "复现包",
+        "BUG9组"
+      ],
+      "vendor": "THICV",
+      "version": ""
+    },
+    {
+      "alias": "三元条件运算",
+      "author": "GAASD复现",
+      "childComponents": [],
+      "childConnections": [],
+      "children": [],
+      "componentType": "ternary",
+      "cppClass": "DualBranchDispatch",
+      "customType": 0,
+      "description": "三元操作符: ?:",
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [],
+          "value": [
+            {
+              "inputNumber": 3,
+              "isReal": true
+            }
+          ]
+        },
+        {
+          "key": "function_input_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "condition",
+              "description": "条件表达式",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_22_input_condition_In",
+              "name": "condition",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "bool"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 1
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            },
+            {
+              "alias": "true_value",
+              "description": "条件为真时的值",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_22_input_true_value_In",
+              "name": "true_value",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "bool"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 2
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            },
+            {
+              "alias": "false_value",
+              "description": "条件为假时的值",
+              "direction": "In",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_22_input_false_value_In",
+              "name": "false_value",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "bool"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 3
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "function_output_ports",
+          "props": [],
+          "value": [
+            {
+              "alias": "result",
+              "description": "运算结果",
+              "direction": "Out",
+              "id": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_22_output_result_Out",
+              "name": "result",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "bool"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 1
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "instanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_22",
+      "isAtomic": true,
+      "isCustom": false,
+      "isSourceCode": 1,
+      "name": "Ternary",
+      "originId": "e8514dab-da83-52a5-b0cc-484fc6f86b96",
+      "parent": "",
+      "tags": [
+        "应用模块库",
+        "复现包",
+        "BUG9组"
+      ],
+      "vendor": "THICV",
+      "version": ""
+    }
+  ],
+  "childConnections": [
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 17,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 17
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_input_Input_1",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_input_Input_1_output_member_2e76616c41_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_greater_than_GreaterThan_16",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_greater_than_GreaterThan_16_input_a_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 17,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 17
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_constant_const_1_15",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_constant_const_1_15_output_value_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_greater_than_GreaterThan_16",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_greater_than_GreaterThan_16_input_b_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 17,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 17
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_input_Input_1",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_input_Input_1_output_member_2e72756e41_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_18",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_18_input_condition_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 17,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 17
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_greater_than_GreaterThan_16",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_greater_than_GreaterThan_16_output_result_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_18",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_18_input_true_value_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 17,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 17
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_constant_const_2_17",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_constant_const_2_17_output_value_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_18",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_18_input_false_value_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 17,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 17
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_18",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_18_output_result_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_aEnabled0_14",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_aEnabled0_14_input_aEnabled0_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 17,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 18
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_input_Input_1",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_input_Input_1_output_member_2e76616c42_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_greater_than_GreaterThan_20",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_greater_than_GreaterThan_20_input_a_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 17,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 18
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_constant_const_3_19",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_constant_const_3_19_output_value_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_greater_than_GreaterThan_20",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_greater_than_GreaterThan_20_input_b_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 17,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 18
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_input_Input_1",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_input_Input_1_output_member_2e72756e42_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_22",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_22_input_condition_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 17,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 18
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_greater_than_GreaterThan_20",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_greater_than_GreaterThan_20_output_result_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_22",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_22_input_true_value_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 17,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 18
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_constant_const_4_21",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_constant_const_4_21_output_value_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_22",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_22_input_false_value_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 17,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 18
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_22",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_ternary_Ternary_22_output_result_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_bEnabled0_13",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_bEnabled0_13_input_bEnabled0_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 22,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 21
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_aEnabled0_14",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_aEnabled0_14_output_aEnabled0_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerA_in_enabled_11",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerA_in_enabled_11_input_workerA_in_enabled_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 20,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 22
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_input_Input_1",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_input_Input_1_output_member_2e76616c41_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerA_in_value_12",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerA_in_value_12_input_workerA_in_value_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 16,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 24
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerA_in_enabled_11",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerA_in_enabled_11_output_workerA_in_enabled_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_core_block_workerA_8",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_core_block_workerA_8_input_enabled_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 16,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 24
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerA_in_value_12",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerA_in_value_12_output_workerA_in_value_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_core_block_workerA_8",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_core_block_workerA_8_input_value_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 22,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 27
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_bEnabled0_13",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_bEnabled0_13_output_bEnabled0_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerB_in_enabled_9",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerB_in_enabled_9_input_workerB_in_enabled_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 20,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 28
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_input_Input_1",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_input_Input_1_output_member_2e76616c42_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerB_in_value_10",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerB_in_value_10_input_workerB_in_value_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 16,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 30
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerB_in_enabled_9",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerB_in_enabled_9_output_workerB_in_enabled_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_core_block_workerB_7",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_core_block_workerB_7_input_enabled_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 16,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 30
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerB_in_value_10",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_variable_workerB_in_value_10_output_workerB_in_value_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_core_block_workerB_7",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_core_block_workerB_7_input_value_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 15,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 32
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_core_block_workerA_8",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_core_block_workerA_8_output_result_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_output_Output_1",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_output_Output_1_input_member_2e6f757441_In"
+    },
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        },
+        {
+          "key": "codescan_location",
+          "props": [],
+          "value": [
+            {
+              "column": 15,
+              "file": "/data/aiden/文档/Pro/APA/GAASD_codegen_bug_repro_20261221/case2_bug9_same_name_var_overwrite/src/DualBranchDispatch/src/mbd/DualBranchDispatch.cpp",
+              "line": 33
+            }
+          ]
+        }
+      ],
+      "fromInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_core_block_workerB_7",
+      "fromInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_core_block_workerB_7_output_result_Out",
+      "toInstanceId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_output_Output_1",
+      "toInstancePortId": "Component_Module_e955c5ef62ea5127bfae9838881415b0_output_Output_1_input_member_2e6f757442_In"
+    }
+  ],
+  "children": [],
+  "componentType": "composite-block",
+  "cppClass": "DualBranchDispatch",
+  "customType": 0,
+  "description": "双分支独立使能分发（无 if/else，独立于 BUG-7 与 BUG-8）",
+  "extensionProps": [
+    {
+      "key": "base_config",
+      "props": [],
+      "value": [
+        {
+          "instanceName": "DualBranchDispatchInstance",
+          "param": [],
+          "state": []
+        }
+      ]
+    },
+    {
+      "key": "function_input_ports",
+      "props": [],
+      "value": [
+        {
+          "alias": "runA",
+          "description": "",
+          "direction": "In",
+          "id": "e955c5ef-62ea-5127-bfae-9838881415b0_param_runA_In",
+          "name": "runA",
+          "props": [
+            {
+              "key": "dataType",
+              "props": [],
+              "value": "Boolean"
+            },
+            {
+              "key": "category",
+              "props": [],
+              "value": 0
+            },
+            {
+              "key": "shape",
+              "props": [],
+              "value": []
+            },
+            {
+              "key": "idx",
+              "props": [],
+              "value": 1
+            },
+            {
+              "key": "isReturnFlag",
+              "props": [],
+              "value": false
+            }
+          ]
+        },
+        {
+          "alias": "runB",
+          "description": "",
+          "direction": "In",
+          "id": "e955c5ef-62ea-5127-bfae-9838881415b0_param_runB_In",
+          "name": "runB",
+          "props": [
+            {
+              "key": "dataType",
+              "props": [],
+              "value": "Boolean"
+            },
+            {
+              "key": "category",
+              "props": [],
+              "value": 0
+            },
+            {
+              "key": "shape",
+              "props": [],
+              "value": []
+            },
+            {
+              "key": "idx",
+              "props": [],
+              "value": 2
+            },
+            {
+              "key": "isReturnFlag",
+              "props": [],
+              "value": false
+            }
+          ]
+        },
+        {
+          "alias": "valA",
+          "description": "",
+          "direction": "In",
+          "id": "e955c5ef-62ea-5127-bfae-9838881415b0_param_valA_In",
+          "name": "valA",
+          "props": [
+            {
+              "key": "dataType",
+              "props": [],
+              "value": "Integer"
+            },
+            {
+              "key": "category",
+              "props": [],
+              "value": 0
+            },
+            {
+              "key": "shape",
+              "props": [],
+              "value": []
+            },
+            {
+              "key": "idx",
+              "props": [],
+              "value": 3
+            },
+            {
+              "key": "isReturnFlag",
+              "props": [],
+              "value": false
+            }
+          ]
+        },
+        {
+          "alias": "valB",
+          "description": "",
+          "direction": "In",
+          "id": "e955c5ef-62ea-5127-bfae-9838881415b0_param_valB_In",
+          "name": "valB",
+          "props": [
+            {
+              "key": "dataType",
+              "props": [],
+              "value": "Integer"
+            },
+            {
+              "key": "category",
+              "props": [],
+              "value": 0
+            },
+            {
+              "key": "shape",
+              "props": [],
+              "value": []
+            },
+            {
+              "key": "idx",
+              "props": [],
+              "value": 4
+            },
+            {
+              "key": "isReturnFlag",
+              "props": [],
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "function_output_ports",
+      "props": [],
+      "value": [
+        {
+          "alias": "outA",
+          "description": "",
+          "direction": "Out",
+          "id": "e955c5ef-62ea-5127-bfae-9838881415b0_param_outA_Out",
+          "name": "outA",
+          "props": [
+            {
+              "key": "dataType",
+              "props": [],
+              "value": "Integer"
+            },
+            {
+              "key": "category",
+              "props": [],
+              "value": 0
+            },
+            {
+              "key": "shape",
+              "props": [],
+              "value": []
+            },
+            {
+              "key": "idx",
+              "props": [],
+              "value": 1
+            },
+            {
+              "key": "isReturnFlag",
+              "props": [],
+              "value": false
+            }
+          ]
+        },
+        {
+          "alias": "outB",
+          "description": "",
+          "direction": "Out",
+          "id": "e955c5ef-62ea-5127-bfae-9838881415b0_param_outB_Out",
+          "name": "outB",
+          "props": [
+            {
+              "key": "dataType",
+              "props": [],
+              "value": "Integer"
+            },
+            {
+              "key": "category",
+              "props": [],
+              "value": 0
+            },
+            {
+              "key": "shape",
+              "props": [],
+              "value": []
+            },
+            {
+              "key": "idx",
+              "props": [],
+              "value": 2
+            },
+            {
+              "key": "isReturnFlag",
+              "props": [],
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "other_config",
+      "props": [],
+      "value": [
+        {
+          "designDocName": "",
+          "function_body": "",
+          "function_link_obj": "",
+          "standard_library_function": false
+        }
+      ]
+    }
+  ],
+  "instanceId": "",
+  "isAtomic": false,
+  "isCustom": false,
+  "isSourceCode": 1,
+  "name": "DualBranchDispatch",
+  "originId": "e955c5ef-62ea-5127-bfae-9838881415b0",
+  "parent": "",
+  "tags": [
+    "应用模块库",
+    "复现包",
+    "BUG9组"
+  ],
+  "vendor": "THICV",
+  "version": "1.0.0"
+}

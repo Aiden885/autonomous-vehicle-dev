@@ -1,0 +1,130 @@
+{
+  "alias": "倍增计算",
+  "author": "GAASD复现",
+  "childComponents": [],
+  "childConnections": [],
+  "children": [],
+  "componentType": "core-block",
+  "cppClass": "ScaleValue",
+  "customType": 0,
+  "description": "将输入乘以 2",
+  "extensionProps": [
+    {
+      "key": "base_config",
+      "props": [],
+      "value": [
+        {
+          "instanceName": "ScaleValueInstance",
+          "param": [],
+          "state": []
+        }
+      ]
+    },
+    {
+      "key": "function_input_ports",
+      "props": [],
+      "value": [
+        {
+          "alias": "x",
+          "description": "",
+          "direction": "In",
+          "id": "a1559ce1-8c15-5be3-96d1-58bcb7ee4d08_param_x_In",
+          "name": "x",
+          "props": [
+            {
+              "key": "dataType",
+              "props": [],
+              "value": "Integer"
+            },
+            {
+              "key": "category",
+              "props": [],
+              "value": 0
+            },
+            {
+              "key": "shape",
+              "props": [],
+              "value": []
+            },
+            {
+              "key": "idx",
+              "props": [],
+              "value": 1
+            },
+            {
+              "key": "isReturnFlag",
+              "props": [],
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "function_output_ports",
+      "props": [],
+      "value": [
+        {
+          "alias": "scaled",
+          "description": "",
+          "direction": "Out",
+          "id": "a1559ce1-8c15-5be3-96d1-58bcb7ee4d08_param_scaled_Out",
+          "name": "scaled",
+          "props": [
+            {
+              "key": "dataType",
+              "props": [],
+              "value": "Integer"
+            },
+            {
+              "key": "category",
+              "props": [],
+              "value": 0
+            },
+            {
+              "key": "shape",
+              "props": [],
+              "value": []
+            },
+            {
+              "key": "idx",
+              "props": [],
+              "value": 1
+            },
+            {
+              "key": "isReturnFlag",
+              "props": [],
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "other_config",
+      "props": [],
+      "value": [
+        {
+          "designDocName": "",
+          "function_body": "void ScaleValue::run(const Input& input, Output& output) {\n  output.scaled = input.x * 2;\n}",
+          "function_link_obj": "",
+          "standard_library_function": false
+        }
+      ]
+    }
+  ],
+  "instanceId": "",
+  "isAtomic": true,
+  "isCustom": false,
+  "isSourceCode": 1,
+  "name": "ScaleValue",
+  "originId": "a1559ce1-8c15-5be3-96d1-58bcb7ee4d08",
+  "parent": "",
+  "tags": [
+    "应用模块库",
+    "复现包",
+    "BUG8组"
+  ],
+  "vendor": "THICV",
+  "version": "1.0.0"
+}

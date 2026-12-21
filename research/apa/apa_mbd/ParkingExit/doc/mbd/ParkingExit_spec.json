@@ -79,8 +79,8 @@
   },
   "test_cases": [
     {
-      "id": "parkout_keeps_native_direction_change",
-      "description": "Use the park-out target-frame request from the planner regression; the native path has two gear runs.",
+      "id": "parkout_straight_reverse_single_segment",
+      "description": "Use the park-out target-frame request from the planner regression; with fixed 1112 discretization the unobstructed 5 m straight reverse exit completes in a single reverse segment (43 points).",
       "evidence": {
         "kind": "source_contract",
         "source": "ParkingExit/src/mbd/ParkingExit.cpp:17-25"
@@ -119,7 +119,8 @@
         "candidatePath": {
           "planOk": true,
           "pathType": 5,
-          "segmentCount": 2,
+          "segmentCount": 1,
+          "pointCount": 43,
           "gear": [
             2
           ]

@@ -1,0 +1,164 @@
+{
+  "alias": "分支计算A",
+  "author": "GAASD复现",
+  "childComponents": [],
+  "childConnections": [],
+  "children": [],
+  "componentType": "core-block",
+  "cppClass": "BranchWorkerA",
+  "customType": 0,
+  "description": "使能时透传输入值，否则输出 0",
+  "extensionProps": [
+    {
+      "key": "base_config",
+      "props": [],
+      "value": [
+        {
+          "instanceName": "BranchWorkerAInstance",
+          "param": [],
+          "state": []
+        }
+      ]
+    },
+    {
+      "key": "function_input_ports",
+      "props": [],
+      "value": [
+        {
+          "alias": "enabled",
+          "description": "",
+          "direction": "In",
+          "id": "99914214-1b69-51e6-b8d6-528b58f1993f_param_enabled_In",
+          "name": "enabled",
+          "props": [
+            {
+              "key": "dataType",
+              "props": [],
+              "value": "Boolean"
+            },
+            {
+              "key": "category",
+              "props": [],
+              "value": 0
+            },
+            {
+              "key": "shape",
+              "props": [],
+              "value": []
+            },
+            {
+              "key": "idx",
+              "props": [],
+              "value": 1
+            },
+            {
+              "key": "isReturnFlag",
+              "props": [],
+              "value": false
+            }
+          ]
+        },
+        {
+          "alias": "value",
+          "description": "",
+          "direction": "In",
+          "id": "99914214-1b69-51e6-b8d6-528b58f1993f_param_value_In",
+          "name": "value",
+          "props": [
+            {
+              "key": "dataType",
+              "props": [],
+              "value": "Integer"
+            },
+            {
+              "key": "category",
+              "props": [],
+              "value": 0
+            },
+            {
+              "key": "shape",
+              "props": [],
+              "value": []
+            },
+            {
+              "key": "idx",
+              "props": [],
+              "value": 2
+            },
+            {
+              "key": "isReturnFlag",
+              "props": [],
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "function_output_ports",
+      "props": [],
+      "value": [
+        {
+          "alias": "result",
+          "description": "",
+          "direction": "Out",
+          "id": "99914214-1b69-51e6-b8d6-528b58f1993f_param_result_Out",
+          "name": "result",
+          "props": [
+            {
+              "key": "dataType",
+              "props": [],
+              "value": "Integer"
+            },
+            {
+              "key": "category",
+              "props": [],
+              "value": 0
+            },
+            {
+              "key": "shape",
+              "props": [],
+              "value": []
+            },
+            {
+              "key": "idx",
+              "props": [],
+              "value": 1
+            },
+            {
+              "key": "isReturnFlag",
+              "props": [],
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "other_config",
+      "props": [],
+      "value": [
+        {
+          "designDocName": "",
+          "function_body": "void BranchWorkerA::run(const Input& input, Output& output) {\n  if (input.enabled) {\n    output.result = input.value;\n  } else {\n    output.result = 0;\n  }\n}",
+          "function_link_obj": "",
+          "standard_library_function": false
+        }
+      ]
+    }
+  ],
+  "instanceId": "",
+  "isAtomic": true,
+  "isCustom": false,
+  "isSourceCode": 1,
+  "name": "BranchWorkerA",
+  "originId": "99914214-1b69-51e6-b8d6-528b58f1993f",
+  "parent": "",
+  "tags": [
+    "应用模块库",
+    "复现包",
+    "BUG9组"
+  ],
+  "vendor": "THICV",
+  "version": "1.0.0"
+}

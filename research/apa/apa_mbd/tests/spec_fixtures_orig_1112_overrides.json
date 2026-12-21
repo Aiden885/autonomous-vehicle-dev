@@ -1,0 +1,35 @@
+{
+  "description": "Explicit historical expected outputs when built with -DAPA_USE_FIXED_1112_DISCRETIZATION=OFF (unmodified 1112 vendor baseline).",
+  "overrides": {
+    "ApaPlanning/long_aligned_uses_native_geometry": {
+      "planningSuccess": true,
+      "errorCode": 0,
+      "plannedPath": {
+        "planOk": true,
+        "candidateRejected": false,
+        "errorType": 0,
+        "segmentCount": 1,
+        "pointCount": 44
+      },
+      "diagnostics": {
+        "source": 2,
+        "nativeSearchAttempted": true
+      }
+    },
+    "ParkingExit/parkout_straight_reverse_single_segment": {
+      "result": {
+        "source": 2,
+        "searchAttempted": true
+      },
+      "candidatePath": {
+        "planOk": true,
+        "pathType": 5,
+        "segmentCount": 2,
+        "pointCount": 83,
+        "gear": [
+          2
+        ]
+      }
+    }
+  }
+}

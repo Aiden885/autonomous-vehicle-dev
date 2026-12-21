@@ -1,0 +1,332 @@
+{
+  "alias": "执行体",
+  "author": "GAASD复现",
+  "childComponents": [
+    {
+      "alias": "输入",
+      "author": "",
+      "childComponents": [],
+      "childConnections": [],
+      "children": [],
+      "componentType": "input",
+      "customType": 0,
+      "description": "rawX",
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "value": [
+            {
+              "category": 0,
+              "dataType": "Integer",
+              "getKeys": [],
+              "name": "rawX",
+              "portRole": "input",
+              "shape": [],
+              "variableName": "rawX"
+            }
+          ]
+        },
+        {
+          "key": "function_input_ports",
+          "value": []
+        },
+        {
+          "key": "function_output_ports",
+          "value": [
+            {
+              "alias": "out",
+              "description": "out",
+              "direction": "Out",
+              "id": "Component_Module_1e98991eb8f3574ab8cc0003108ffd8a_execute_block_if_then_body_1_9_boundary_input_6e94f5b2-877_output_out_Out",
+              "name": "out",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Integer"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 1
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "instanceId": "Component_Module_1e98991eb8f3574ab8cc0003108ffd8a_execute_block_if_then_body_1_9_boundary_input_6e94f5b2-877",
+      "isAtomic": true,
+      "isCustom": false,
+      "isSourceCode": 0,
+      "name": "Input",
+      "originId": "6e94f5b2-877b-531b-9cc5-8a4180f214ef",
+      "parent": "Component_Module_1e98991eb8f3574ab8cc0003108ffd8a_execute_block_if_then_body_1_9",
+      "tags": [
+        "应用模块库",
+        "复现包",
+        "BUG8组"
+      ],
+      "vendor": "THICV",
+      "version": "0.0.1"
+    },
+    {
+      "alias": "输出",
+      "author": "",
+      "childComponents": [],
+      "childConnections": [],
+      "children": [],
+      "componentType": "output",
+      "customType": 0,
+      "description": "chosen0",
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "value": [
+            {
+              "category": 0,
+              "dataType": "Integer",
+              "isReturnFlag": false,
+              "name": "chosen0",
+              "portRole": "output",
+              "setKeys": [],
+              "shape": [],
+              "variableName": "chosen0"
+            }
+          ]
+        },
+        {
+          "key": "function_input_ports",
+          "value": [
+            {
+              "alias": "in",
+              "description": "in",
+              "direction": "In",
+              "id": "Component_Module_1e98991eb8f3574ab8cc0003108ffd8a_execute_block_if_then_body_1_9_boundary_output_f190232d-bf5_input_in_In",
+              "name": "in",
+              "props": [
+                {
+                  "key": "dataType",
+                  "props": [],
+                  "value": "Integer"
+                },
+                {
+                  "key": "category",
+                  "props": [],
+                  "value": 0
+                },
+                {
+                  "key": "shape",
+                  "props": [],
+                  "value": []
+                },
+                {
+                  "key": "idx",
+                  "props": [],
+                  "value": 1
+                },
+                {
+                  "key": "isReturnFlag",
+                  "props": [],
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "function_output_ports",
+          "value": []
+        }
+      ],
+      "instanceId": "Component_Module_1e98991eb8f3574ab8cc0003108ffd8a_execute_block_if_then_body_1_9_boundary_output_f190232d-bf5",
+      "isAtomic": true,
+      "isCustom": false,
+      "isSourceCode": 0,
+      "name": "Output",
+      "originId": "f190232d-bf55-5ade-bbbd-a14802920c1f",
+      "parent": "Component_Module_1e98991eb8f3574ab8cc0003108ffd8a_execute_block_if_then_body_1_9",
+      "tags": [
+        "应用模块库",
+        "复现包",
+        "BUG8组"
+      ],
+      "vendor": "THICV",
+      "version": "0.0.1"
+    }
+  ],
+  "childConnections": [
+    {
+      "extensionProps": [
+        {
+          "key": "base_config",
+          "props": [
+            {
+              "key": "connectionType",
+              "props": [],
+              "value": 0
+            }
+          ],
+          "value": []
+        }
+      ],
+      "fromInstanceId": "Component_Module_1e98991eb8f3574ab8cc0003108ffd8a_execute_block_if_then_body_1_9_boundary_input_6e94f5b2-877",
+      "fromInstancePortId": "Component_Module_1e98991eb8f3574ab8cc0003108ffd8a_execute_block_if_then_body_1_9_boundary_input_6e94f5b2-877_output_out_Out",
+      "toInstanceId": "Component_Module_1e98991eb8f3574ab8cc0003108ffd8a_execute_block_if_then_body_1_9_boundary_output_f190232d-bf5",
+      "toInstancePortId": "Component_Module_1e98991eb8f3574ab8cc0003108ffd8a_execute_block_if_then_body_1_9_boundary_output_f190232d-bf5_input_in_In"
+    }
+  ],
+  "children": [],
+  "componentType": "execute-block",
+  "cppClass": "DirectBranchAssign",
+  "customType": 0,
+  "description": "执行体",
+  "extensionProps": [
+    {
+      "key": "base_config",
+      "props": [],
+      "value": []
+    },
+    {
+      "key": "function_input_ports",
+      "props": [],
+      "value": [
+        {
+          "alias": "rawX",
+          "description": "rawX",
+          "direction": "In",
+          "id": "Component_Module_1e98991eb8f3574ab8cc0003108ffd8a_execute_block_if_then_body_1_9_input_rawX_In",
+          "name": "rawX",
+          "props": [
+            {
+              "key": "dataType",
+              "props": [],
+              "value": "Integer"
+            },
+            {
+              "key": "category",
+              "props": [],
+              "value": 0
+            },
+            {
+              "key": "shape",
+              "props": [],
+              "value": []
+            },
+            {
+              "key": "idx",
+              "props": [],
+              "value": 1
+            },
+            {
+              "key": "isReturnFlag",
+              "props": [],
+              "value": false
+            },
+            {
+              "key": "portRole",
+              "props": [],
+              "value": "input"
+            },
+            {
+              "key": "variableName",
+              "props": [],
+              "value": "rawX"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "function_output_ports",
+      "props": [],
+      "value": [
+        {
+          "alias": "chosen0",
+          "description": "chosen0",
+          "direction": "Out",
+          "id": "Component_Module_1e98991eb8f3574ab8cc0003108ffd8a_execute_block_if_then_body_1_9_output_chosen0_Out",
+          "name": "chosen0",
+          "props": [
+            {
+              "key": "dataType",
+              "props": [],
+              "value": "Integer"
+            },
+            {
+              "key": "category",
+              "props": [],
+              "value": 0
+            },
+            {
+              "key": "shape",
+              "props": [],
+              "value": []
+            },
+            {
+              "key": "idx",
+              "props": [],
+              "value": 1
+            },
+            {
+              "key": "isReturnFlag",
+              "props": [],
+              "value": false
+            },
+            {
+              "key": "portRole",
+              "props": [],
+              "value": "output"
+            },
+            {
+              "key": "variableName",
+              "props": [],
+              "value": "chosen0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "other_config",
+      "props": [],
+      "value": [
+        {
+          "designDocName": "",
+          "function_body": "",
+          "function_link_obj": "",
+          "standard_library_function": false
+        }
+      ]
+    }
+  ],
+  "instanceId": "",
+  "isAtomic": false,
+  "isCustom": false,
+  "isSourceCode": 1,
+  "name": "execute",
+  "originId": "391e2313-a43f-5ff6-a3f5-a92bc7e52aad",
+  "parent": "Component_Module_1e98991eb8f3574ab8cc0003108ffd8a_if_ctrl_body_if_1_8",
+  "tags": [
+    "应用模块库",
+    "复现包",
+    "BUG8组"
+  ],
+  "vendor": "THICV",
+  "version": ""
+}

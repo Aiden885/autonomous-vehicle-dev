@@ -437,7 +437,8 @@ class Project:
             path = (self.root / match[1]).resolve()
             start, end = int(match[2]), int(match[3] or match[2])
             try:
-                if not path.is_relative_to(self.root) or not 0 < start <= end <= len(path.read_text(encoding="utf-8").splitlines()):
+                path.relative_to(self.root)
+                if not 0 < start <= end <= len(path.read_text(encoding="utf-8").splitlines()):
                     raise ValueError("invalid line reference")
             except (OSError, ValueError):
                 self.error(f"{where}.evidence", f"unavailable source reference {source!r}")

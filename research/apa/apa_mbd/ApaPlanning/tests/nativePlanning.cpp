@@ -106,17 +106,35 @@ void checkTrajectory(const ApaPlanningTraits::Input& input, const ApaPlanningTra
 
 } // namespace
 
+#ifndef APA_USE_FIXED_1112_DISCRETIZATION
+#error "APA_USE_FIXED_1112_DISCRETIZATION must be defined explicitly as 0 or 1"
+#endif
+
 int main() {
   ApaPlanning planner;
   auto input = lifecycleScene();
   ApaPlanningTraits::Output output{};
   planner.run(input, output);
   checkTrajectory(input, output);
+#if APA_USE_FIXED_1112_DISCRETIZATION
+  // With fixed 1112 discretization, the 5 m aligned VT primitive passes the
+  // safety gate directly without falling back to search.
+  check(output.diagnostics.source == 1 &&
+            !output.diagnostics.nativeSearchAttempted &&
+            output.diagnostics.nativeGeometryFault == 0 &&
+            output.plannedPath.segmentCount == 1 &&
+            output.plannedPath.pointCount == 43 &&
+            std::abs(output.plannedPath.totalLength - 5.0) < 0.05 &&
+            output.plannedPath.gear[0] == 1 &&
+            output.plannedPath.gear[output.plannedPath.pointCount - 1] == 1,
+        "fixed 1112 must accept the 5 m aligned primitive directly via geometry");
+#else
   // The original 1112 sampler can skip the first sample without extending the
   // outgoing odometer. The original safety gate rejects this 5 m geometry.
   check(output.diagnostics.source == 2 &&
             output.diagnostics.nativeSearchAttempted && output.diagnostics.nativeGeometryFault != 0,
         "unmodified 1112 must reject the long aligned primitive and use search");
+#endif
   auto shortAligned = input;
   shortAligned.feedback.vehicleX = 4.5;
   planner.run(shortAligned, output);
@@ -173,8 +191,6 @@ int main() {
             geometry.gear[0] == 2 && geometry.gear[geometry.pointCount - 1] == 2,
         "native VT geometry must start and finish in Reverse and preserve the cusps");
 
-  // With the unmodified 1112 sampler this route starts in reverse and the
-  // selected search candidate finishes with a short forward correction.
   input = lifecycleScene();
   input.feedback.vehicleX = 5.0;
   input.task.parkingAction = 2;
@@ -182,11 +198,24 @@ int main() {
   planner.run(input, output);
   checkTrajectory(input, output);
   const auto& exit = output.plannedPath;
+#if APA_USE_FIXED_1112_DISCRETIZATION
+  // With fixed 1112 discretization, the unobstructed 5 m straight reverse exit
+  // completes in a single reverse segment (43 points).
+  check(output.diagnostics.source == 2 &&
+            output.diagnostics.nativeSearchAttempted && exit.pathType == 5 &&
+            exit.segmentCount == 1 && exit.pointCount == 43 &&
+            std::abs(exit.totalLength - 5.0) < 0.05 &&
+            exit.gear[0] == 2 && exit.gear[exit.pointCount - 1] == 2,
+        "fixed 1112 park-out must produce a single reverse straight segment");
+#else
+  // With the unmodified 1112 sampler this route starts in reverse and the
+  // selected search candidate finishes with a short forward correction.
   check(output.diagnostics.source == 2 &&
             output.diagnostics.nativeSearchAttempted && exit.pathType == 5 &&
             exit.segmentCount == 2 && exit.gear[0] == 2 &&
             exit.gear[exit.pointCount - 1] == 1,
         "park-out must use native search and keep the native execution direction");
+#endif
 
   // Requested r_min overrides default 4.8 when positive and falls back to 4.8 when 0.
   apa::BuildTargetConstraints constraints;

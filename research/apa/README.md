@@ -2,7 +2,13 @@
 
 这里保存 APA 原版代码基线（1112）、GAASD 架构及当前 45 组件 MBD 源码（`apa_mbd/`）。
 
-## 当前版本（2026-12-21）
+## 当前版本（2026-12-21-v3a）
+
+- 45 组件（13 复合、32 元件），合入 1112 路径离散化 `v3a` 补丁集（3 个覆盖文件，原始 `vendor` 保持 331/331 零差异）：原生 Docker GCC 9.4.0 CTest **`40/40 PASS`**、离线 Clang 10 **`24/24 PASS`**、Round-3 **`898/0`**。
+- 同步 [GAASD 局部状态与参数共享可行性验证](APA_GAASD局部状态与参数共享可行性验证.md) 与 `gaas_codegen 2.26.12.21` 最小复现包 [GAASD_codegen_bug_repro_20261221/](GAASD_codegen_bug_repro_20261221/)。
+- [交付与验证](docs/APA_20261221_v3a交付与验证.md)含散列、两个 Worker 的部署方法与 1126 解包扫描结果。下载 [GitHub 预发布附件](https://github.com/Aiden885/autonomous-vehicle-dev/releases/tag/apa-mbd-20261221-v3a)，既有 `apa-mbd-20261221` 保持不变，不要混用旧库。
+
+## 阶段记录（2026-12-21）
 
 - 45 组件（13 复合、32 元件），完成规划坐标归一化与结果组织拆分、45 组件中文名称与别名统一、`TransformPathToWorld` 路径保护及文档/PDF 校准，函数级与节点通信解耦。源码包和动态库包沿用 1203_noproto 布局。
 - [交付与验证](docs/APA_20261221交付与验证.md)含散列、两个 Worker 的部署方法、1126 双端扫描与已知限制。下载 [GitHub 预发布附件](https://github.com/Aiden885/autonomous-vehicle-dev/releases/tag/apa-mbd-20261221)，不要混用旧库。

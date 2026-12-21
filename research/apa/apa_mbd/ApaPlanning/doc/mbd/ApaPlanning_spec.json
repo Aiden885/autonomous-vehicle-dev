@@ -151,11 +151,11 @@
   },
   "test_cases": [
     {
-      "id": "long_aligned_uses_native_search",
-      "description": "A 5 m aligned maneuver falls back to native search rather than publishing the rejected primitive.",
+      "id": "long_aligned_uses_native_geometry",
+      "description": "With fixed 1112 discretization, a 5 m aligned maneuver succeeds directly via native geometry (source=1, 1 segment, 43 points) without falling back to search.",
       "evidence": {
         "kind": "existing_regression",
-        "source": "ApaPlanning/tests/nativePlanning.cpp:110-120"
+        "source": "ApaPlanning/tests/nativePlanning.cpp:114-137"
       },
       "input": {
         "feedback": {
@@ -194,11 +194,13 @@
         "plannedPath": {
           "planOk": true,
           "candidateRejected": false,
-          "errorType": 0
+          "errorType": 0,
+          "segmentCount": 1,
+          "pointCount": 43
         },
         "diagnostics": {
-          "source": 2,
-          "nativeSearchAttempted": true
+          "source": 1,
+          "nativeSearchAttempted": false
         }
       }
     },

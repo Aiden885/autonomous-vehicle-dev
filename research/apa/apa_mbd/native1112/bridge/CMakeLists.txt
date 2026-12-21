@@ -10,6 +10,21 @@ apa_generate_vehicle_profile(profile)
 
 set(alg "${native}/module_lib/apa_algorithm")
 file(GLOB native_c CONFIGURE_DEPENDS "${alg}/apa/*.c")
+option(APA_USE_FIXED_1112_DISCRETIZATION "Use fixed 1112 path discretization overrides (OFF builds original 1112 baseline)" ON)
+if(APA_USE_FIXED_1112_DISCRETIZATION)
+  set(apa_1112_patches "${CMAKE_CURRENT_LIST_DIR}/../patches/apa_algorithm/apa")
+  list(REMOVE_ITEM native_c
+    "${alg}/apa/geoLnDirectDisctet.c"
+    "${alg}/apa/geoPthDiscretCommon.c"
+    "${alg}/apa/geoTrnDirectDisctet.c")
+  list(APPEND native_c
+    "${apa_1112_patches}/geoLnDirectDisctet.c"
+    "${apa_1112_patches}/geoPthDiscretCommon.c"
+    "${apa_1112_patches}/geoTrnDirectDisctet.c")
+  message(STATUS "APA native runtime core: using FIXED 1112 discretization patches (v3: Ln/Trn/Common)")
+else()
+  message(STATUS "APA native runtime core: using ORIGINAL 1112 vendor discretization")
+endif()
 file(GLOB native_modules CONFIGURE_DEPENDS "${alg}/XXX/src/*.cpp")
 add_library(apa1112_runtime_core STATIC
     ${native_c} ${native_modules}

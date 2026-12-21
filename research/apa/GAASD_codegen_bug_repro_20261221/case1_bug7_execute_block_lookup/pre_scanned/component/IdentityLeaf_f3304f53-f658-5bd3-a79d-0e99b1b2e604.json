@@ -1,0 +1,130 @@
+{
+  "alias": "透传元件",
+  "author": "GAASD复现",
+  "childComponents": [],
+  "childConnections": [],
+  "children": [],
+  "componentType": "core-block",
+  "cppClass": "IdentityLeaf",
+  "customType": 0,
+  "description": "透传输入整数",
+  "extensionProps": [
+    {
+      "key": "base_config",
+      "props": [],
+      "value": [
+        {
+          "instanceName": "IdentityLeafInstance",
+          "param": [],
+          "state": []
+        }
+      ]
+    },
+    {
+      "key": "function_input_ports",
+      "props": [],
+      "value": [
+        {
+          "alias": "value",
+          "description": "",
+          "direction": "In",
+          "id": "f3304f53-f658-5bd3-a79d-0e99b1b2e604_param_value_In",
+          "name": "value",
+          "props": [
+            {
+              "key": "dataType",
+              "props": [],
+              "value": "Integer"
+            },
+            {
+              "key": "category",
+              "props": [],
+              "value": 0
+            },
+            {
+              "key": "shape",
+              "props": [],
+              "value": []
+            },
+            {
+              "key": "idx",
+              "props": [],
+              "value": 1
+            },
+            {
+              "key": "isReturnFlag",
+              "props": [],
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "function_output_ports",
+      "props": [],
+      "value": [
+        {
+          "alias": "out",
+          "description": "",
+          "direction": "Out",
+          "id": "f3304f53-f658-5bd3-a79d-0e99b1b2e604_param_out_Out",
+          "name": "out",
+          "props": [
+            {
+              "key": "dataType",
+              "props": [],
+              "value": "Integer"
+            },
+            {
+              "key": "category",
+              "props": [],
+              "value": 0
+            },
+            {
+              "key": "shape",
+              "props": [],
+              "value": []
+            },
+            {
+              "key": "idx",
+              "props": [],
+              "value": 1
+            },
+            {
+              "key": "isReturnFlag",
+              "props": [],
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "other_config",
+      "props": [],
+      "value": [
+        {
+          "designDocName": "",
+          "function_body": "void IdentityLeaf::run(const Input& input, Output& output) {\n  output.out = input.value;\n}",
+          "function_link_obj": "",
+          "standard_library_function": false
+        }
+      ]
+    }
+  ],
+  "instanceId": "",
+  "isAtomic": true,
+  "isCustom": false,
+  "isSourceCode": 1,
+  "name": "IdentityLeaf",
+  "originId": "f3304f53-f658-5bd3-a79d-0e99b1b2e604",
+  "parent": "",
+  "tags": [
+    "应用模块库",
+    "复现包",
+    "BUG7组"
+  ],
+  "vendor": "THICV",
+  "version": "1.0.0"
+}

@@ -4,6 +4,8 @@ set(algorithm "${module}/apa_algorithm/apa")
 
 include("${vendor}/cmake/ApaVehicleProfile.cmake")
 apa_generate_vehicle_profile(vehicle_profile)
+set(APA_PLANNING_VEHICLE_PROFILE_DIR "${vehicle_profile}" CACHE INTERNAL
+  "Generated APA vehicle profile include directory")
 
 # Link only the dependency closure of the native slot planner and search.
 set(sources
@@ -58,6 +60,21 @@ set(sources
   rectCollisionCheckForBoundary.c
   vehicleCollisionCheck.c)
 list(TRANSFORM sources PREPEND "${algorithm}/")
+option(APA_USE_FIXED_1112_DISCRETIZATION "Use fixed 1112 path discretization overrides (OFF builds original 1112 baseline)" ON)
+if(APA_USE_FIXED_1112_DISCRETIZATION)
+  set(apa_1112_patches "${CMAKE_CURRENT_SOURCE_DIR}/../patches/apa_algorithm/apa")
+  list(REMOVE_ITEM sources
+    "${algorithm}/geoLnDirectDisctet.c"
+    "${algorithm}/geoPthDiscretCommon.c"
+    "${algorithm}/geoTrnDirectDisctet.c")
+  list(APPEND sources
+    "${apa_1112_patches}/geoLnDirectDisctet.c"
+    "${apa_1112_patches}/geoPthDiscretCommon.c"
+    "${apa_1112_patches}/geoTrnDirectDisctet.c")
+  message(STATUS "APA native planning: using FIXED 1112 discretization patches (v3: Ln/Trn/Common)")
+else()
+  message(STATUS "APA native planning: using ORIGINAL 1112 vendor discretization")
+endif()
 add_library(apa_mbd_native1112_planning STATIC
   nativePlanning.c "${module}/apa_parking_search.cpp" ${sources})
 target_include_directories(apa_mbd_native1112_planning
