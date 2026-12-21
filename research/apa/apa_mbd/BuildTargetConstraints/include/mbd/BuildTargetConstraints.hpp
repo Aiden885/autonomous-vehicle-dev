@@ -53,7 +53,7 @@ class BuildTargetConstraints : public FuncModule<BuildTargetConstraintsTraits> {
 
   /**
    * @brief 提取车位物理约束并绑定运动学转弯能力极值
-   * @cn_name 目标约束边界构建元件
+   * @cn_name 确定规划约束
    * @type element
    * @tag_level0 应用模块库
    * @tag_level1 APA包

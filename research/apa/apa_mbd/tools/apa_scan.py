@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Local Qing-style model and spec checks. No GAASD scanner or C++ execution."""
+"""Local model and spec checks. APA design documents require Poppler's pdftotext."""
 
 import argparse
 from collections import Counter
 import json
 from pathlib import Path
 import re
+import subprocess
 
 from apa_scan_contract import (Expression, GROUPS, check_type, declaration, put,
                                read_component, read_json, read_payloads, type_name)
@@ -26,6 +27,8 @@ APA_CHILDREN = {
     "ClearanceRecoveryPlan": ("CheckRecoveryEligibility", "PlanRecoveryTrajectory", "AssembleRecoveryPath"),
     "PreparePlanningScene": ("InitializeScene", "CheckSnapshotStart"),
     "ResolvePlanningRequest": ("ValidateSlotGeometry", "NormalizePlanningFrame", "BuildTargetConstraints"),
+    "NormalizePlanningFrame": ("ComputeLocalStartPose", "TransformSlotToLocalFrame"),
+    "BuildPlanResult": ("TransformPathToWorld", "AssemblePlanningDiagnostics"),
     "GenerateCandidates": ("ParkingExit", "GenerateGeometry", "SearchParkingRoute", "SelectCandidateResult"),
     "GenerateGeometry": ("VerticalTailIn", "ParallelParking", "DiagonalParking", "VerticalHeadIn",
                          "DiscretizeParkingPath"),
@@ -375,8 +378,12 @@ class Project:
             if not isinstance(value, str) or not value.strip():
                 self.error(f"{where}.category.{key}", "missing category label")
         if self.profile == "apa":
-            if "author" in raw and raw["author"] != component.tags.get("author"):
-                self.error(f"{where}.author", "differs from the source @author")
+            for key, tag in (("author", "author"), ("version", "version"), ("chinese_name", "cn_name")):
+                if raw.get(key) != component.tags.get(tag):
+                    self.error(f"{where}.{key}", f"differs from the source @{tag}")
+            for i in self.levels:
+                if category.get(f"level_{i}") != component.tags.get(f"tag_level{i}"):
+                    self.error(f"{where}.category.level_{i}", f"differs from @tag_level{i}")
             for key in sorted(set(category) - required):
                 if re.fullmatch(r"level_\d+", key):
                     self.error(f"{where}.category.{key}", "unexpected category level")
@@ -435,6 +442,10 @@ class Project:
             except (OSError, ValueError):
                 self.error(f"{where}.evidence", f"unavailable source reference {source!r}")
 
+    @staticmethod
+    def uses_target_frame(component):
+        return component.name in {"ComputeLocalStartPose", "NormalizePlanningFrame"}
+
     def check_spec_fields(self, component, interface, group, where):
         key = "sub_modules" if group == "Sub" else group.lower()
         location = f"{where}.interface.{key}"
@@ -458,6 +469,13 @@ class Project:
             if kind != declared.type:
                 self.error(location, f"{name!r} expected {declared.type}, got {kind}")
             if group == "Sub" and self.profile == "apa":
+                child = self.components.get(declared.type)
+                if child:
+                    expected_type = "CompositeComponent" if child.is_block else "LeafElement"
+                    if field.get("type") != expected_type:
+                        self.error(f"{location}.{name}.type", f"expected {expected_type}")
+                    if field.get("description") != child.tags.get("cn_name"):
+                        self.error(f"{location}.{name}.description", "differs from child @cn_name")
                 for path_key, path in self.child_paths(declared.type).items():
                     if field.get(path_key) != path:
                         self.error(f"{location}.{name}.{path_key}", f"expected {path!r}")
@@ -465,6 +483,10 @@ class Project:
                 description = field.get("description")
                 if not isinstance(description, str) or not description.strip():
                     self.error(location, f"{name!r} has no source-backed description")
+                elif (group == "Output" and self.uses_target_frame(component)
+                      and name in {"localStartX", "localStartY", "localStartYaw"}):
+                    if "目标停靠位姿系" not in declared.description or description != declared.description:
+                        self.error(f"{location}.{name}", "header and spec must agree on 目标停靠位姿系")
             if group != "Sub" and "default" in field:
                 default = declared.spec().get("default")
                 if (default is None or field["default"] != default or
@@ -474,6 +496,38 @@ class Project:
                 source = field["cpp_initializer"]
                 if not isinstance(source, str) or type_name(source) != type_name(declared.initializer):
                     self.error(location, f"initializer for {name!r} differs from the header")
+
+    def check_design_pdf(self, component, path):
+        """Verify the visible title, classification and child rows in both APA PDF layouts."""
+        where = str(path.relative_to(self.root))
+        try:
+            text = subprocess.check_output(
+                ["pdftotext", "-layout", "-enc", "UTF-8", str(path), "-"],
+                stderr=subprocess.PIPE, encoding="utf-8", timeout=10)
+        except (OSError, subprocess.SubprocessError, UnicodeError) as exc:
+            self.error(where, f"cannot read design PDF using pdftotext (poppler-utils): {exc}")
+            return
+        tags = component.tags
+        front = "".join(text.split("\f", 1)[0].split())
+        category = "/".join(tags.get(f"tag_level{i}", "") for i in sorted(self.levels))
+        for value in (component.name + "（" + tags.get("cn_name", "") + "）",
+                      tags.get("version"), tags.get("author"), category):
+            if not value or value not in front:
+                self.error(where, f"missing or stale PDF metadata: expected {value!r}")
+        if self.uses_target_frame(component):
+            compact = "".join(text.split())
+            for name in ("localStartX", "localStartY", "localStartYaw"):
+                field = component.groups["Output"].get(name)
+                if field and "".join(field.description.split()) not in compact:
+                    self.error(where, f"{name}: expected the documented target frame from the header")
+        for sub in component.groups["Sub"].values():
+            child = self.components.get(sub.type)
+            if not child:
+                continue
+            kind = "CompositeComponent" if child.is_block else "LeafElement"
+            row = rf"\b{re.escape(sub.name)}\s+{re.escape(sub.type)}\s+(LeafElement|CompositeComponent)\b"
+            if any(actual != kind for actual in re.findall(row, text)):
+                self.error(where, f"{sub.name}: expected {kind}")
 
     def check(self):
         self.check_tags()
@@ -491,6 +545,8 @@ class Project:
             spec = spec_path(self.root, name)
             if spec.is_file():
                 self.check_spec(component, spec)
+                if self.profile == "apa":
+                    self.check_design_pdf(component, spec.with_name(name + ".pdf"))
             else:
                 self.error(str(spec.relative_to(self.root)), "missing component spec")
         for path in sorted(self.root.glob("*/models/*.json")):

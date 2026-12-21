@@ -1,7 +1,7 @@
 {
   "project_name": "APA_MBD",
   "module_name": "ApaSystem",
-  "chinese_name": "自动泊车系统编排组件",
+  "chinese_name": "执行APA",
   "version": "2.0.0",
   "author": "赵煜坤",
   "paradigm": "MBD",
@@ -213,10 +213,10 @@
       {
         "instance_name": "apaDecision",
         "class_name": "ApaDecision",
-        "type": "LeafElement",
+        "type": "CompositeComponent",
         "header_path": "../ApaDecision/include/mbd/ApaDecision.hpp",
         "source_path": "../ApaDecision/src/mbd/ApaDecision.cpp",
-        "description": "任务与恢复决策元件"
+        "description": "APA决策"
       },
       {
         "instance_name": "apaPlanning",
@@ -224,15 +224,15 @@
         "type": "CompositeComponent",
         "header_path": "../ApaPlanning/include/mbd/ApaPlanning.hpp",
         "source_path": "../ApaPlanning/src/mbd/ApaPlanning.cpp",
-        "description": "异步路径规划主干组件"
+        "description": "APA规划"
       },
       {
         "instance_name": "apaControl",
         "class_name": "ApaControl",
-        "type": "LeafElement",
+        "type": "CompositeComponent",
         "header_path": "../ApaControl/include/mbd/ApaControl.hpp",
         "source_path": "../ApaControl/src/mbd/ApaControl.cpp",
-        "description": "安全运动控制与执行元件"
+        "description": "APA控制"
       }
     ]
   },

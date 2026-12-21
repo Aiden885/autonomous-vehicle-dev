@@ -4,7 +4,7 @@ namespace apa {
 
 /**
  * @brief 编排场景准备、请求解析、1112几何及搜索、恢复前缀与世界坐标系安全门
- * @cn_name 异步路径规划主干组件
+ * @cn_name APA规划
  * @type component
  * @tag_level0 应用模块库
  * @tag_level1 APA包

@@ -1,0 +1,69 @@
+{
+  "name": "BuildPlanResult",
+  "includes": [
+    "FuncModule.hpp",
+    "ApaTypes.hpp",
+    "ApaNativePlanningTypes.hpp",
+    "TransformPathToWorld.hpp",
+    "AssemblePlanningDiagnostics.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "ParkingPathData localPath{};",
+      "ParkingTaskData task{};",
+      "NativeParkingResult nativeResult{};",
+      "Integer errorCode = 0;",
+      "Boolean enabled = true;"
+    ],
+    "Output": [
+      "ParkingPathData finalPath{};",
+      "Boolean resultValid = false;",
+      "ApaPlanningDiagnostics diagnostics{};",
+      "Integer errorCode = 0;"
+    ],
+    "Param": [],
+    "State": [],
+    "Sub": [
+      "TransformPathToWorld transformPath;",
+      "AssemblePlanningDiagnostics assembleDiagnostics;"
+    ]
+  },
+  "nodes": [
+    {
+      "name": "transformPath",
+      "type": "TransformPathToWorld"
+    },
+    {
+      "name": "assembleDiagnostics",
+      "type": "AssemblePlanningDiagnostics"
+    }
+  ],
+  "execution_sequence": [
+    {
+      "node": "transformPath",
+      "type": "TransformPathToWorld",
+      "inputs": {
+        "localPath": "input.localPath",
+        "task": "input.task",
+        "errorCode": "input.errorCode",
+        "enabled": "input.enabled"
+      }
+    },
+    {
+      "node": "assembleDiagnostics",
+      "type": "AssemblePlanningDiagnostics",
+      "inputs": {
+        "nativeResult": "input.nativeResult",
+        "resultValid": "transformPathOut.resultValid",
+        "enabled": "input.enabled"
+      }
+    }
+  ],
+  "outputs": {
+    "finalPath": "transformPathOut.finalPath",
+    "resultValid": "transformPathOut.resultValid",
+    "diagnostics": "assembleDiagnosticsOut.diagnostics",
+    "errorCode": "transformPathOut.errorCode"
+  },
+  "parameter_bindings": {}
+}

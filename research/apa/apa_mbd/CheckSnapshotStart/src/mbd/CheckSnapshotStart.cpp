@@ -4,7 +4,7 @@ namespace apa {
 
 /**
  * @brief 校验规划起点是否与静态障碍物重叠或初始净距不足
- * @cn_name 快照起点安全性检查元件
+ * @cn_name 检查起点安全
  * @type element
  * @tag_level0 应用模块库
  * @tag_level1 APA包

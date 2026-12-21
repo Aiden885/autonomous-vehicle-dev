@@ -4,7 +4,7 @@ namespace apa {
 
 /**
  * @brief 根据底盘速度、停稳标志与持续时长确认车辆停稳
- * @cn_name 车辆停稳确认
+ * @cn_name 确认车辆停稳
  * @type element
  * @tag_level0 应用模块库
  * @tag_level1 APA包

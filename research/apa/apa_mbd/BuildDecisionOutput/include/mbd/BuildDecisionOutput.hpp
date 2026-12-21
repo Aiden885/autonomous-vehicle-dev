@@ -36,7 +36,7 @@ class BuildDecisionOutput : public FuncModule<BuildDecisionOutputTraits> {
 
   /**
    * @brief 将决策结果映射为规划许可、决策上下文、接纳路径及错误码
-   * @cn_name 装配决策输出
+   * @cn_name 生成决策输出
    * @type element
    * @tag_level0 应用模块库
    * @tag_level1 APA包

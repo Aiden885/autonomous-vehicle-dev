@@ -68,7 +68,7 @@ class ResolvePlanningRequest : public FuncModule<ResolvePlanningRequestTraits> {
 
   /**
    * @brief 调度车位校验、坐标归一化与目标约束构造流水线
-   * @cn_name 规划请求解析组件
+   * @cn_name 解析规划请求
    * @type component
    * @tag_level0 应用模块库
    * @tag_level1 APA包

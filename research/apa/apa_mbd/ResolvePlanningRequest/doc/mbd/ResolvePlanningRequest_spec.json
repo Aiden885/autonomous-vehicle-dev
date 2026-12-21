@@ -1,7 +1,7 @@
 {
   "project_name": "APA_MBD",
   "module_name": "ResolvePlanningRequest",
-  "chinese_name": "规划请求解析组件",
+  "chinese_name": "解析规划请求",
   "version": "2.0.0",
   "author": "赵煜坤",
   "paradigm": "MBD",
@@ -125,15 +125,15 @@
         "type": "LeafElement",
         "header_path": "../ValidateSlotGeometry/include/mbd/ValidateSlotGeometry.hpp",
         "source_path": "../ValidateSlotGeometry/src/mbd/ValidateSlotGeometry.cpp",
-        "description": "车位几何参数校验元件"
+        "description": "校验车位尺寸"
       },
       {
         "instance_name": "normFrame",
         "class_name": "NormalizePlanningFrame",
-        "type": "LeafElement",
+        "type": "CompositeComponent",
         "header_path": "../NormalizePlanningFrame/include/mbd/NormalizePlanningFrame.hpp",
         "source_path": "../NormalizePlanningFrame/src/mbd/NormalizePlanningFrame.cpp",
-        "description": "规划坐标归一化转换元件"
+        "description": "统一规划坐标"
       },
       {
         "instance_name": "buildConstraints",
@@ -141,7 +141,7 @@
         "type": "LeafElement",
         "header_path": "../BuildTargetConstraints/include/mbd/BuildTargetConstraints.hpp",
         "source_path": "../BuildTargetConstraints/src/mbd/BuildTargetConstraints.cpp",
-        "description": "目标约束边界构建元件"
+        "description": "确定规划约束"
       }
     ]
   },

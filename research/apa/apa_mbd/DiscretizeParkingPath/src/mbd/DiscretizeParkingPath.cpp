@@ -6,7 +6,7 @@ namespace apa {
 
 /**
  * @brief 按车位类型选择原生结果并装配点列，保留有符号区间里程
- * @cn_name 路径离散装配
+ * @cn_name 离散泊车路径
  * @type element
  * @tag_level0 应用模块库
  * @tag_level1 APA包

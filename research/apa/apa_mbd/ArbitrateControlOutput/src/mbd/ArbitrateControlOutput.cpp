@@ -4,7 +4,7 @@ namespace apa {
 
 /**
  * @brief 保持故障制动并映射执行指令和已提交投影
- * @cn_name 控制输出仲裁
+ * @cn_name 仲裁控制指令
  * @type element
  * @tag_level0 应用模块库
  * @tag_level1 APA包

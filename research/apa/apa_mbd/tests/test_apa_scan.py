@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,6 +42,51 @@ class ScanTest(unittest.TestCase):
         change(model)
         path.write_text(json.dumps(model), encoding="utf-8")
 
+    def test_apa_rejects_stale_delivery_metadata(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        self.addCleanup(sys.path.pop, 0)
+        from apa_scan import Project
+
+        project = Project(ROOT, "apa")
+        component = project.components["ApaSystem"]
+        path = ROOT / "ApaSystem/doc/mbd/ApaSystem_spec.json"
+        spec = json.loads(path.read_text(encoding="utf-8"))
+        spec["interface"]["sub_modules"][0].update(type="LeafElement", description="旧名称")
+        spec["version"] = "1.0"
+        spec["category"]["level_1"] = "旧包"
+        project.document = lambda _: spec
+        project.check_spec(component, path)
+        log = "\n".join(project.errors)
+        for key in ("apaDecision.type", "apaDecision.description", ".version", ".category.level_1"):
+            self.assertIn(key, log)
+
+    def test_apa_checks_coordinate_reference(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        self.addCleanup(sys.path.pop, 0)
+        from apa_scan import Project
+
+        project = Project(ROOT, "apa")
+        for name in ("ComputeLocalStartPose", "NormalizePlanningFrame"):
+            path = ROOT / name / "doc/mbd" / (name + "_spec.json")
+            spec = json.loads(path.read_text(encoding="utf-8"))
+            start = next(f for f in spec["interface"]["output"] if f["name"] == "localStartX")
+            start["description"] = "车位入口局部系起点 X (m)"
+            project.check_spec_fields(project.components[name], spec["interface"], "Output", name)
+            self.assertIn(name + ".interface.output.localStartX", "\n".join(project.errors))
+
+    def test_apa_rejects_outdated_pdf_even_with_correct_title(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        self.addCleanup(sys.path.pop, 0)
+        from apa_scan import Project
+
+        project = Project(ROOT, "apa")
+        text = ("ApaSystem（执行APA） 1.0 / 2026-11-20 / aide 自动泊车库 / 系统包 / 系统编排组\n"
+                "1 apaDecision ApaDecision LeafElement APA决策")
+        with patch("apa_scan.subprocess.check_output", return_value=text):
+            project.check_design_pdf(project.components["ApaSystem"], ROOT / "ApaSystem.pdf")
+        for expected in ("2.0.0", "赵煜坤", "应用模块库/APA包/系统编排组", "apaDecision: expected CompositeComponent"):
+            self.assertIn(expected, "\n".join(project.errors))
+
     def test_qing_model_and_specs_pass(self):
         status, log = self.run_tool("check")
         self.assertEqual(status, 0, log)
@@ -49,7 +95,7 @@ class ScanTest(unittest.TestCase):
     def test_apa_decision_step_one_contract(self):
         status, log = self.run_tool("check", profile="apa", root=ROOT)
         self.assertEqual(status, 0, log)
-        self.assertIn("components=41 models=11 specs=41 errors=0", log)
+        self.assertIn("components=45 models=13 specs=45 errors=0", log)
 
         folder = ROOT / "ApaDecision"
         model = json.loads((folder / "models/ApaDecision.json").read_text(encoding="utf-8"))
@@ -184,6 +230,35 @@ class ScanTest(unittest.TestCase):
             self.assertEqual(spec["interface"]["state"], [])
             self.assertEqual({k["name"]: k["default"] for k in spec["interface"]["param"]}, defaults)
             self.assertEqual(spec["category"]["level_2"], "恢复组")
+
+    def test_apa_planning_phase_four_contract(self):
+        cases = (
+            ("NormalizePlanningFrame", "ResolvePlanningRequest", 3, "解析组",
+             ("ComputeLocalStartPose", "TransformSlotToLocalFrame"), 4,
+             {"localStartX", "localStartY", "localStartYaw", "localTargetX",
+              "localTargetY", "localTargetYaw", "isTransformValid", "nativeRequest"}),
+            ("BuildPlanResult", "ApaPlanning", 2, "结果组",
+             ("TransformPathToWorld", "AssemblePlanningDiagnostics"), 5,
+             {"finalPath", "resultValid", "diagnostics", "errorCode"}),
+        )
+        for owner, parent, depth, group, leaves, input_count, expected_outputs in cases:
+            model = json.loads((ROOT / owner / f"models/{owner}.json").read_text(encoding="utf-8"))
+            self.assertEqual([node["type"] for node in model["nodes"]], list(leaves))
+            self.assertEqual(len(model["ports"]["Input"]), input_count)
+            self.assertEqual(set(model["outputs"]), expected_outputs)
+            self.assertEqual(model["ports"]["Param"], [])
+            self.assertEqual(model["ports"]["State"], [])
+            owner_spec = json.loads((ROOT / owner / f"doc/mbd/{owner}_spec.json").read_text(encoding="utf-8"))
+            self.assertEqual(owner_spec["architecture_type"], "CompositeComponent")
+            self.assertEqual(owner_spec["expected_hierarchy"], {"parent": parent, "depth": depth})
+            self.assertEqual(owner_spec["category"]["level_2"], group)
+            for leaf in leaves:
+                spec = json.loads((ROOT / leaf / f"doc/mbd/{leaf}_spec.json").read_text(encoding="utf-8"))
+                self.assertEqual(spec["architecture_type"], "Element")
+                self.assertEqual(spec["expected_hierarchy"], {"parent": owner, "depth": depth + 1})
+                self.assertEqual(spec["interface"]["param"], [])
+                self.assertEqual(spec["interface"]["state"], [])
+                self.assertEqual(spec["category"]["level_2"], group)
 
     def test_checks_order_condition_and_missing_inputs(self):
         def change(model):

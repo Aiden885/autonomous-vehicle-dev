@@ -54,7 +54,7 @@ struct ApaSystemTraits {
   struct Sub {
     ApaDecision apaDecision;  ///< 泊车任务和恢复决策子组件
     ApaPlanning apaPlanning;  ///< 路径规划主干复合子组件
-    ApaControl apaControl;    ///< 安全运动控制和执行器子组件
+    ApaControl apaControl;    ///< APA控制及执行器指令生成
   };
 };
 
@@ -71,8 +71,8 @@ class ApaSystem : public FuncModule<ApaSystemTraits> {
         }, std::move(param), std::move(state)} {}
 
   /**
-   * @brief 纯顺序串联任务决策、条件使能规划与安全运动控制核心流水线
-   * @cn_name 自动泊车系统编排组件
+   * @brief 依次执行APA决策、按需调用APA规划，再执行APA控制
+   * @cn_name 执行APA
    * @type component
    * @tag_level0 应用模块库
    * @tag_level1 APA包

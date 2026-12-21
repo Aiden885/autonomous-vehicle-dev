@@ -4,7 +4,7 @@ namespace apa {
 
 /**
  * @brief 根据路径总长度、折返次数与障碍物最小净距综合加权评估轨迹综合代价
- * @cn_name 候选路径质量比选元件
+ * @cn_name 计算路径代价
  * @type element
  * @tag_level0 应用模块库
  * @tag_level1 APA包

@@ -67,7 +67,7 @@ class ExecuteSafeTracking : public FuncModule<ExecuteSafeTrackingTraits> {
 
   /**
    * @brief 独占控制状态，原子执行跟踪试算、安全判定和状态提交
-   * @cn_name 安全轨迹跟踪
+   * @cn_name 安全跟踪轨迹
    * @type element
    * @tag_level0 应用模块库
    * @tag_level1 APA包

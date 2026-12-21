@@ -5,7 +5,7 @@ namespace apa {
 
 /**
  * @brief 装配世界坐标轨迹、限制恢复前缀速度并标记拒绝结果
- * @cn_name 恢复路径装配
+ * @cn_name 组装恢复路径
  * @type element
  * @tag_level0 应用模块库
  * @tag_level1 APA包

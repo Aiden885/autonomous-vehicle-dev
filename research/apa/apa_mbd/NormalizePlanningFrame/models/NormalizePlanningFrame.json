@@ -1,0 +1,80 @@
+{
+  "name": "NormalizePlanningFrame",
+  "includes": [
+    "FuncModule.hpp",
+    "ApaTypes.hpp",
+    "ApaNativePlanningTypes.hpp",
+    "ComputeLocalStartPose.hpp",
+    "TransformSlotToLocalFrame.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "VehicleFeedbackData feedback{};",
+      "ParkingTaskData task{};",
+      "EnvironmentObstacleData environment{};",
+      "Boolean enabled = true;"
+    ],
+    "Output": [
+      "Real localStartX = 0.0;",
+      "Real localStartY = 0.0;",
+      "Real localStartYaw = 0.0;",
+      "Real localTargetX = 0.0;",
+      "Real localTargetY = 0.0;",
+      "Real localTargetYaw = 0.0;",
+      "Boolean isTransformValid = false;",
+      "NativeParkingRequest nativeRequest{};"
+    ],
+    "Param": [],
+    "State": [],
+    "Sub": [
+      "ComputeLocalStartPose computeStartPose;",
+      "TransformSlotToLocalFrame transformSlot;"
+    ]
+  },
+  "nodes": [
+    {
+      "name": "computeStartPose",
+      "type": "ComputeLocalStartPose"
+    },
+    {
+      "name": "transformSlot",
+      "type": "TransformSlotToLocalFrame"
+    }
+  ],
+  "execution_sequence": [
+    {
+      "node": "computeStartPose",
+      "type": "ComputeLocalStartPose",
+      "inputs": {
+        "feedback": "input.feedback",
+        "task": "input.task",
+        "environment": "input.environment",
+        "enabled": "input.enabled"
+      }
+    },
+    {
+      "node": "transformSlot",
+      "type": "TransformSlotToLocalFrame",
+      "inputs": {
+        "feedback": "input.feedback",
+        "task": "input.task",
+        "environment": "input.environment",
+        "localStartX": "computeStartPoseOut.localStartX",
+        "localStartY": "computeStartPoseOut.localStartY",
+        "localStartYaw": "computeStartPoseOut.localStartYaw",
+        "isTransformValid": "computeStartPoseOut.isTransformValid"
+      }
+    }
+  ],
+  "outputs": {
+    "localStartX": "computeStartPoseOut.localStartX",
+    "localStartY": "computeStartPoseOut.localStartY",
+    "localStartYaw": "computeStartPoseOut.localStartYaw",
+    "localTargetX": "computeStartPoseOut.localTargetX",
+    "localTargetY": "computeStartPoseOut.localTargetY",
+    "localTargetYaw": "computeStartPoseOut.localTargetYaw",
+    "isTransformValid": "computeStartPoseOut.isTransformValid",
+    "nativeRequest": "transformSlotOut.nativeRequest"
+  },
+  "parameter_bindings": {}
+}

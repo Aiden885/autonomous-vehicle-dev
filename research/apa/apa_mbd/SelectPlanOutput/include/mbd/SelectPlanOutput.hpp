@@ -4,7 +4,7 @@
 
 namespace apa {
 
-/** @brief 规划结果选择接口契约 */
+/** @brief 选择规划输出接口契约 */
 struct SelectPlanOutputTraits {
   /** @brief 分支状态和待选结果 */
   struct Input {
@@ -44,7 +44,7 @@ class SelectPlanOutput : public FuncModule<SelectPlanOutputTraits> {
 
   /**
    * @brief 选择恢复、评估或装配路径并保留规划状态与错误语义
-   * @cn_name 规划结果选择
+   * @cn_name 选择规划输出
    * @type element
    * @tag_level0 应用模块库
    * @tag_level1 APA包

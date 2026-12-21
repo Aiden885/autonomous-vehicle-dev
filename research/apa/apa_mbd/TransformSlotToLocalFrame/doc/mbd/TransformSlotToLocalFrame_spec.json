@@ -1,0 +1,174 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "TransformSlotToLocalFrame",
+  "chinese_name": "转换车位坐标",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "解析组"
+  },
+  "expected_hierarchy": {
+    "parent": "NormalizePlanningFrame",
+    "depth": 4
+  },
+  "interface": {
+    "traits_name": "TransformSlotToLocalFrameTraits",
+    "header_path": "include/mbd/TransformSlotToLocalFrame.hpp",
+    "source_path": "src/mbd/TransformSlotToLocalFrame.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "feedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "原始世界坐标系车辆反馈",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "目标车位几何与任务参数",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "environment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "待转换环境边界与障碍点集",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "localStartX",
+        "type": "Real",
+        "unit": "m",
+        "description": "局部系起点 X (m)",
+        "default": 0.0
+      },
+      {
+        "name": "localStartY",
+        "type": "Real",
+        "unit": "m",
+        "description": "局部系起点 Y (m)",
+        "default": 0.0
+      },
+      {
+        "name": "localStartYaw",
+        "type": "Real",
+        "unit": "rad",
+        "description": "局部系起点航向 (rad)",
+        "default": 0.0
+      },
+      {
+        "name": "isTransformValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "前置校验与起点变换有效标志",
+        "default": false
+      }
+    ],
+    "output": [
+      {
+        "name": "nativeRequest",
+        "type": "NativeParkingRequest",
+        "unit": "-",
+        "description": "目标坐标系场景、起点与原始反馈",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "transforms_slot_boundaries_and_keeps_world_feedback",
+      "description": "Rotate slot boundaries and points into target frame while preserving raw worldFeedback.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "TransformSlotToLocalFrame/src/mbd/TransformSlotToLocalFrame.cpp:17-66"
+      },
+      "input": {
+        "isTransformValid": true,
+        "localStartX": 2.0,
+        "localStartY": 0.0,
+        "localStartYaw": 0.0,
+        "feedback": {
+          "vehicleX": 10.0,
+          "vehicleY": 22.0,
+          "vehicleYaw": 1.5707963267948966
+        },
+        "task": {
+          "targetX": 10.0,
+          "targetY": 20.0,
+          "targetYaw": 1.5707963267948966,
+          "parkingAction": 2,
+          "targetSlotKind": 1,
+          "slotEntranceEdge": 1
+        },
+        "environment": {
+          "environmentValid": true,
+          "boundaryLineCount": 1,
+          "lineStartX": [10.0],
+          "lineStartY": [21.0],
+          "lineEndX": [10.0],
+          "lineEndY": [23.0],
+          "obstaclePointCount": 1,
+          "pointX": [11.0],
+          "pointY": [20.0]
+        }
+      },
+      "output": {
+        "nativeRequest": {
+          "startX": 2.0,
+          "parkingAction": 2,
+          "entranceEdge": 1,
+          "lineCount": 1,
+          "lineStartX": [1.0],
+          "lineStartY": [0.0],
+          "lineEndX": [3.0],
+          "pointCount": 1,
+          "pointX": [0.0],
+          "pointY": [-1.0],
+          "worldFeedback": {
+            "vehicleX": 10.0,
+            "vehicleY": 22.0
+          }
+        }
+      }
+    },
+    {
+      "id": "skips_native_request_when_invalid",
+      "description": "When isTransformValid is false, nativeRequest remains default-initialized.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "TransformSlotToLocalFrame/src/mbd/TransformSlotToLocalFrame.cpp:17-21"
+      },
+      "input": {
+        "isTransformValid": false,
+        "localStartX": 2.0,
+        "feedback": {
+          "vehicleX": 10.0
+        },
+        "environment": {
+          "environmentValid": true,
+          "boundaryLineCount": 1
+        }
+      },
+      "output": {
+        "nativeRequest": {
+          "startX": 0.0,
+          "lineCount": 0,
+          "pointCount": 0,
+          "worldFeedback": {
+            "vehicleX": 0.0
+          }
+        }
+      }
+    }
+  ]
+}

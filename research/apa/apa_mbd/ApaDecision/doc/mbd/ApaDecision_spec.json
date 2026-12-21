@@ -1,7 +1,7 @@
 {
   "project_name": "APA_MBD",
   "module_name": "ApaDecision",
-  "chinese_name": "任务与恢复决策",
+  "chinese_name": "APA决策",
   "version": "2.0.0",
   "author": "赵煜坤",
   "paradigm": "MBD",
@@ -102,7 +102,7 @@
         "type": "CompositeComponent",
         "header_path": "../ValidateDecisionInput/include/mbd/ValidateDecisionInput.hpp",
         "source_path": "../ValidateDecisionInput/src/mbd/ValidateDecisionInput.cpp",
-        "description": "决策输入校验"
+        "description": "校验决策输入"
       },
       {
         "instance_name": "advanceState",
@@ -110,7 +110,7 @@
         "type": "LeafElement",
         "header_path": "../AdvanceDecisionState/include/mbd/AdvanceDecisionState.hpp",
         "source_path": "../AdvanceDecisionState/src/mbd/AdvanceDecisionState.cpp",
-        "description": "推进决策状态"
+        "description": "更新决策状态"
       },
       {
         "instance_name": "buildOutput",
@@ -118,7 +118,7 @@
         "type": "LeafElement",
         "header_path": "../BuildDecisionOutput/include/mbd/BuildDecisionOutput.hpp",
         "source_path": "../BuildDecisionOutput/src/mbd/BuildDecisionOutput.cpp",
-        "description": "装配决策输出"
+        "description": "生成决策输出"
       }
     ]
   },

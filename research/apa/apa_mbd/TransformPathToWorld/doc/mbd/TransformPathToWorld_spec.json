@@ -1,0 +1,190 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "TransformPathToWorld",
+  "chinese_name": "还原世界坐标",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "结果组"
+  },
+  "expected_hierarchy": {
+    "parent": "BuildPlanResult",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "TransformPathToWorldTraits",
+    "header_path": "include/mbd/TransformPathToWorld.hpp",
+    "source_path": "src/mbd/TransformPathToWorld.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "localPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "局部坐标系下的合格轨迹",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "原始任务位姿基准",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "上游失败原因",
+        "default": 0
+      },
+      {
+        "name": "enabled",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "轨迹还原使能开关",
+        "default": true
+      }
+    ],
+    "output": [
+      {
+        "name": "finalPath",
+        "type": "ParkingPathData",
+        "unit": "-",
+        "description": "转换至世界坐标系的最终可执行轨迹",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "resultValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "轨迹还原结果有效性",
+        "default": false
+      },
+      {
+        "name": "errorCode",
+        "type": "Integer",
+        "unit": "-",
+        "description": "结果组装错误码",
+        "default": 0
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "restores_world_path_from_local_frame",
+      "description": "Apply 90-degree goal-frame transform back into world coordinates.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "TransformPathToWorld/src/mbd/TransformPathToWorld.cpp:17-67"
+      },
+      "input": {
+        "enabled": true,
+        "localPath": {
+          "planOk": true,
+          "pointCount": 2,
+          "pointX": [-1.0, 0.0],
+          "pointY": [0.0, 0.0]
+        },
+        "task": {
+          "targetX": 83.0,
+          "targetY": -23.0,
+          "targetYaw": 1.5707963267948966
+        }
+      },
+      "output": {
+        "resultValid": true,
+        "errorCode": 0,
+        "finalPath": {
+          "planOk": true,
+          "pointCount": 2,
+          "pointX": [83.0, 83.0],
+          "pointY": [-24.0, -23.0],
+          "pointYaw": [1.5707963267948966, 1.5707963267948966]
+        }
+      }
+    },
+    {
+      "id": "preserves_upstream_error_or_defaults_42",
+      "description": "Invalid path with zero upstream error defaults to 42; non-zero upstream error takes precedence.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "TransformPathToWorld/src/mbd/TransformPathToWorld.cpp:24-62"
+      },
+      "input": {
+        "enabled": true,
+        "localPath": {
+          "planOk": false
+        },
+        "errorCode": 0
+      },
+      "output": {
+        "resultValid": false,
+        "errorCode": 42,
+        "finalPath": {
+          "planOk": false,
+          "candidateRejected": true,
+          "errorType": 42
+        }
+      },
+      "follow_up": [
+        {
+          "input": {
+            "enabled": true,
+            "localPath": {
+              "planOk": false
+            },
+            "errorCode": 61
+          },
+          "output": {
+            "resultValid": false,
+            "errorCode": 61,
+            "finalPath": {
+              "candidateRejected": true,
+              "errorType": 61
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "rejects_invalid_point_count",
+      "description": "Reject undersized and oversized paths instead of truncating or publishing them.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "TransformPathToWorld/src/mbd/TransformPathToWorld.cpp:24-62"
+      },
+      "input": {"localPath": {"planOk": true, "pointCount": 105}},
+      "output": {
+        "resultValid": false, "errorCode": 52,
+        "finalPath": {"candidateRejected": true, "planOk": false, "pointCount": 0, "errorType": 52}
+      },
+      "follow_up": [
+        {
+          "input": {"localPath": {"planOk": true, "pointCount": 1}},
+          "output": {"resultValid": false, "errorCode": 52}
+        }
+      ]
+    },
+    {
+      "id": "rejects_out_of_range_yaw",
+      "description": "Reject the entire path if its last active sample has an invalid heading.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "TransformPathToWorld/src/mbd/TransformPathToWorld.cpp:41-62"
+      },
+      "input": {"localPath": {"planOk": true, "pointCount": 2, "pointYaw": [0.0, 7.0]}},
+      "output": {
+        "resultValid": false, "errorCode": 42,
+        "finalPath": {"candidateRejected": true, "planOk": false, "pointCount": 0, "errorType": 42}
+      }
+    }
+  ]
+}

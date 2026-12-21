@@ -5,7 +5,7 @@ namespace apa {
 
 /**
  * @brief 只在恢复资格通过后调用原生规划器并保留状态码
- * @cn_name 恢复轨迹规划
+ * @cn_name 规划恢复轨迹
  * @type element
  * @tag_level0 应用模块库
  * @tag_level1 APA包

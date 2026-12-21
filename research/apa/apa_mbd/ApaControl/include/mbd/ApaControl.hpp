@@ -220,8 +220,8 @@ class ApaControl : public FuncModule<ApaControlTraits> {
         }, std::move(param), std::move(state)} {}
 
   /**
-   * @brief 依次准备控制帧、执行安全轨迹跟踪并装配输出
-   * @cn_name 安全运动控制
+   * @brief 依次准备控制帧、安全跟踪轨迹并仲裁控制指令
+   * @cn_name APA控制
    * @type component
    * @tag_level0 应用模块库
    * @tag_level1 APA包

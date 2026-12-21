@@ -46,7 +46,7 @@ class CompareCandidateQuality : public FuncModule<CompareCandidateQualityTraits>
 
   /**
    * @brief 计算候选轨迹多目标综合代价函数，筛除劣质解
-   * @cn_name 候选路径质量比选元件
+   * @cn_name 计算路径代价
    * @type element
    * @tag_level0 应用模块库
    * @tag_level1 APA包

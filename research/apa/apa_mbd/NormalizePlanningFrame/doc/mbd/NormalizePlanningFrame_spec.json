@@ -1,11 +1,11 @@
 {
   "project_name": "APA_MBD",
   "module_name": "NormalizePlanningFrame",
-  "chinese_name": "规划坐标归一化转换元件",
+  "chinese_name": "统一规划坐标",
   "version": "2.0.0",
   "author": "赵煜坤",
   "paradigm": "MBD",
-  "architecture_type": "Element",
+  "architecture_type": "CompositeComponent",
   "category": {
     "level_0": "应用模块库",
     "level_1": "APA包",
@@ -20,6 +20,7 @@
     "header_path": "include/mbd/NormalizePlanningFrame.hpp",
     "source_path": "src/mbd/NormalizePlanningFrame.cpp",
     "path_base": "component_root",
+    "model_path": "models/NormalizePlanningFrame.json",
     "input": [
       {
         "name": "feedback",
@@ -55,21 +56,21 @@
         "name": "localStartX",
         "type": "Real",
         "unit": "m",
-        "description": "车位入口局部系起点 X (m)",
+        "description": "目标停靠位姿系起点 X (m)",
         "default": 0.0
       },
       {
         "name": "localStartY",
         "type": "Real",
         "unit": "m",
-        "description": "车位入口局部系起点 Y (m)",
+        "description": "目标停靠位姿系起点 Y (m)",
         "default": 0.0
       },
       {
         "name": "localStartYaw",
         "type": "Real",
         "unit": "rad",
-        "description": "车位入口局部系起点航向 (rad)",
+        "description": "目标停靠位姿系起点航向 (rad)",
         "default": 0.0
       },
       {
@@ -110,7 +111,24 @@
     ],
     "param": [],
     "state": [],
-    "sub_modules": []
+    "sub_modules": [
+      {
+        "instance_name": "computeStartPose",
+        "class_name": "ComputeLocalStartPose",
+        "type": "LeafElement",
+        "header_path": "../ComputeLocalStartPose/include/mbd/ComputeLocalStartPose.hpp",
+        "source_path": "../ComputeLocalStartPose/src/mbd/ComputeLocalStartPose.cpp",
+        "description": "计算局部起点"
+      },
+      {
+        "instance_name": "transformSlot",
+        "class_name": "TransformSlotToLocalFrame",
+        "type": "LeafElement",
+        "header_path": "../TransformSlotToLocalFrame/include/mbd/TransformSlotToLocalFrame.hpp",
+        "source_path": "../TransformSlotToLocalFrame/src/mbd/TransformSlotToLocalFrame.cpp",
+        "description": "转换车位坐标"
+      }
+    ]
   },
   "test_cases": [
     {
@@ -118,7 +136,7 @@
       "description": "Rotate the start and a boundary segment 90 degrees into the target frame.",
       "evidence": {
         "kind": "source_contract",
-        "source": "NormalizePlanningFrame/src/mbd/NormalizePlanningFrame.cpp:57-93"
+        "source": "NormalizePlanningFrame/src/mbd/NormalizePlanningFrame.cpp:17-46"
       },
       "input": {
         "feedback": {

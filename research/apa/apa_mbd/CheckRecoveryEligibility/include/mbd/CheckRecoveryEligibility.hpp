@@ -5,7 +5,7 @@
 
 namespace apa {
 
-/** @brief 恢复资格检查接口 */
+/** @brief 判定恢复条件接口 */
 struct CheckRecoveryEligibilityTraits {
   /** @brief 输入端口 */
   struct Input {
@@ -43,7 +43,7 @@ class CheckRecoveryEligibility : public FuncModule<CheckRecoveryEligibilityTrait
 
   /**
    * @brief 核验恢复使能、停稳事务、场景视图与超时预算
-   * @cn_name 恢复资格检查
+   * @cn_name 判定恢复条件
    * @type element
    * @tag_level0 应用模块库
    * @tag_level1 APA包

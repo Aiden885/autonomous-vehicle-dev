@@ -8,7 +8,7 @@
 
 namespace apa {
 
-/** @brief 泊车任务与恢复决策的接口 */
+/** @brief APA决策接口 */
 struct ApaDecisionTraits {
   /** @brief 外部输入端口 */
   struct Input {
@@ -32,7 +32,7 @@ struct ApaDecisionTraits {
   /** @brief 决策参数由对应子元件持有 */
   struct Param {};
 
-  /** @brief 跨周期状态由推进决策状态元件独占 */
+  /** @brief 跨周期状态由“更新决策状态”独占 */
   struct State {};
 
   /** @brief 依次执行输入校验、状态推进、输出装配 */
@@ -129,7 +129,7 @@ class ApaDecision : public FuncModule<ApaDecisionTraits> {
 
   /**
    * @brief 依次校验决策输入、推进任务与恢复状态并装配输出
-   * @cn_name 任务与恢复决策
+   * @cn_name APA决策
    * @type component
    * @tag_level0 应用模块库
    * @tag_level1 APA包

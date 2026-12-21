@@ -5,7 +5,7 @@ namespace apa {
 
 /**
  * @brief 核验恢复使能、停稳事务、场景视图与超时预算
- * @cn_name 恢复资格检查
+ * @cn_name 判定恢复条件
  * @type element
  * @tag_level0 应用模块库
  * @tag_level1 APA包

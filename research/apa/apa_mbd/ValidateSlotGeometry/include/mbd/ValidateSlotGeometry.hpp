@@ -44,7 +44,7 @@ class ValidateSlotGeometry : public FuncModule<ValidateSlotGeometryTraits> {
 
   /**
    * @brief 计算车位深度开度并验证是否满足泊车入位尺寸下界
-   * @cn_name 车位几何参数校验元件
+   * @cn_name 校验车位尺寸
    * @type element
    * @tag_level0 应用模块库
    * @tag_level1 APA包

@@ -4,7 +4,7 @@ namespace apa {
 
 /**
  * @brief 校验时间戳有限非负、输入有效性及车体航向有限性
- * @cn_name 决策时间戳与输入校验
+ * @cn_name 校验时间戳与输入
  * @type element
  * @tag_level0 应用模块库
  * @tag_level1 APA包

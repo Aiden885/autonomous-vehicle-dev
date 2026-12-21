@@ -1,13 +1,14 @@
 #pragma once
 
 #include "FuncModule.hpp"
-#include <cmath>
 #include "ApaTypes.hpp"
 #include "ApaNativePlanningTypes.hpp"
+#include "TransformPathToWorld.hpp"
+#include "AssemblePlanningDiagnostics.hpp"
 
 namespace apa {
 
-/** @brief BuildPlanResultTraits 规划输出结果组织特征定义 */
+/** @brief BuildPlanResultTraits 规划输出结果组织复合组件特征定义 */
 struct BuildPlanResultTraits {
   /** @brief 外部输入端口集合 */
   struct Input {
@@ -23,35 +24,44 @@ struct BuildPlanResultTraits {
     ParkingPathData finalPath{};          ///< 转换至世界坐标系的最终可执行轨迹
     Boolean resultValid = false;          ///< 结果有效性
     ApaPlanningDiagnostics diagnostics{}; ///< 原生规划来源和错误明细
-    Integer errorCode = 0; ///< 结果组装错误码
+    Integer errorCode = 0;                ///< 结果组装错误码
   };
 
-  /** @brief 原子元件无配置参数 */
+  /** @brief 参数与实现已下沉至对应子元件 */
   struct Param {};
 
-  /** @brief 原子元件无跨帧状态 */
+  /** @brief 复合组件无跨帧状态 */
   struct State {};
 
-  /** @brief 原子元件无子模块 */
-  struct Sub {};
+  /** @brief 规划结果组装子元件集合 */
+  struct Sub {
+    TransformPathToWorld transformPath;              ///< 还原世界坐标并判定轨迹有效性
+    AssemblePlanningDiagnostics assembleDiagnostics; ///< 原生规划诊断明细装配子元件
+  };
 };
 
 /**
- * @brief 局部轨迹点列逆变换至世界全局坐标系并装配最终结果的原子组件
+ * @brief 局部轨迹点列逆变换至世界全局坐标系并装配最终结果与诊断的复合组件
  */
 class BuildPlanResult : public FuncModule<BuildPlanResultTraits> {
  public:
-  using FuncModule::FuncModule;
+  BuildPlanResult(Param param = Param{}, State state = State{})
+      : FuncModule{Sub{
+            TransformPathToWorld(TransformPathToWorldTraits::Param{},
+                TransformPathToWorldTraits::State{}),
+            AssemblePlanningDiagnostics(AssemblePlanningDiagnosticsTraits::Param{},
+                AssemblePlanningDiagnosticsTraits::State{}),
+        }, std::move(param), std::move(state)} {}
 
   /**
-   * @brief 将车位局部系轨迹通过正齐次变换投影回世界坐标系，输出标准格式轨迹
-   * @cn_name 组织规划结果元件
-   * @type element
+   * @brief 还原世界坐标并生成规划诊断
+   * @cn_name 组装规划结果
+   * @type component
    * @tag_level0 应用模块库
    * @tag_level1 APA包
    * @tag_level2 结果组
    * @version 2.0.0
-   * @date 2026-11-20
+   * @date 2026-12-18
    * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;

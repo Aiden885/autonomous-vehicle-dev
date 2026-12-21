@@ -10,7 +10,8 @@ int main() {
   const double wrongSign[]{-0.2, 0.0};
   const double wrongTerminal[]{0.2, 0.1};
   const int32_t gear[]{1, 1};
-  const Apa1112PredictionScene scene{.Version = 1};
+  Apa1112PredictionScene scene{};
+  scene.Version = 1;
   Apa1112PredictionCandidate candidate{2, 1, x, y, yaw, gear, 0.2, 0.0, 0.0, forward};
   if (apa1112_check_typed_candidate(&scene, &candidate) != Apa1112PredictionClear) {
     std::fprintf(stderr, "valid native intervals were rejected\n");

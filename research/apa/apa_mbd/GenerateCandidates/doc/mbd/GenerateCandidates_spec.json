@@ -1,7 +1,7 @@
 {
   "project_name": "APA_MBD",
   "module_name": "GenerateCandidates",
-  "chinese_name": "泊车候选生成调度组件",
+  "chinese_name": "生成候选路径",
   "version": "2.0.0",
   "author": "赵煜坤",
   "paradigm": "MBD",
@@ -97,7 +97,7 @@
         "type": "LeafElement",
         "header_path": "../ParkingExit/include/mbd/ParkingExit.hpp",
         "source_path": "../ParkingExit/src/mbd/ParkingExit.cpp",
-        "description": "泊出规划"
+        "description": "规划泊出路径"
       },
       {
         "instance_name": "geometryGen",
@@ -105,7 +105,7 @@
         "type": "CompositeComponent",
         "header_path": "../GenerateGeometry/include/mbd/GenerateGeometry.hpp",
         "source_path": "../GenerateGeometry/src/mbd/GenerateGeometry.cpp",
-        "description": "几何路径生成组合组件"
+        "description": "生成几何路径"
       },
       {
         "instance_name": "routeSearch",
@@ -121,7 +121,7 @@
         "type": "LeafElement",
         "header_path": "../SelectCandidateResult/include/mbd/SelectCandidateResult.hpp",
         "source_path": "../SelectCandidateResult/src/mbd/SelectCandidateResult.cpp",
-        "description": "候选结果选择"
+        "description": "选择候选路径"
       }
     ]
   },

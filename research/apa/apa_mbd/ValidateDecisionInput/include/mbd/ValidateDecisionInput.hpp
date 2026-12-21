@@ -66,7 +66,7 @@ class ValidateDecisionInput : public FuncModule<ValidateDecisionInputTraits> {
 
   /**
    * @brief 校验任务、时钟、车辆停稳、候选路径及目标位姿
-   * @cn_name 决策输入校验
+   * @cn_name 校验决策输入
    * @type component
    * @tag_level0 应用模块库
    * @tag_level1 APA包

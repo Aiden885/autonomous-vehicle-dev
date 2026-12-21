@@ -4,7 +4,7 @@ namespace apa {
 
 /**
  * @brief 依次校验决策输入、推进任务与恢复状态并装配输出
- * @cn_name 任务与恢复决策
+ * @cn_name APA决策
  * @type component
  * @tag_level0 应用模块库
  * @tag_level1 APA包

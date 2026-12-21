@@ -4,7 +4,7 @@ namespace apa {
 
 /**
  * @brief 按泊出、搜索和几何的原优先级选择候选，不改变规划算法
- * @cn_name 候选结果选择
+ * @cn_name 选择候选路径
  * @type element
  * @tag_level0 应用模块库
  * @tag_level1 APA包

@@ -1,7 +1,7 @@
 {
   "project_name": "APA_MBD",
   "module_name": "ApaPlanning",
-  "chinese_name": "异步路径规划主干组件",
+  "chinese_name": "APA规划",
   "version": "2.0.0",
   "author": "赵煜坤",
   "paradigm": "MBD",
@@ -97,7 +97,7 @@
         "type": "CompositeComponent",
         "header_path": "../PreparePlanningScene/include/mbd/PreparePlanningScene.hpp",
         "source_path": "../PreparePlanningScene/src/mbd/PreparePlanningScene.cpp",
-        "description": "规划场景准备组件"
+        "description": "准备规划场景"
       },
       {
         "instance_name": "resolveRequest",
@@ -105,15 +105,15 @@
         "type": "CompositeComponent",
         "header_path": "../ResolvePlanningRequest/include/mbd/ResolvePlanningRequest.hpp",
         "source_path": "../ResolvePlanningRequest/src/mbd/ResolvePlanningRequest.cpp",
-        "description": "规划请求解析组件"
+        "description": "解析规划请求"
       },
       {
         "instance_name": "recoveryPlan",
         "class_name": "ClearanceRecoveryPlan",
-        "type": "LeafElement",
+        "type": "CompositeComponent",
         "header_path": "../ClearanceRecoveryPlan/include/mbd/ClearanceRecoveryPlan.hpp",
         "source_path": "../ClearanceRecoveryPlan/src/mbd/ClearanceRecoveryPlan.cpp",
-        "description": "净距恢复前缀规划元件"
+        "description": "净距恢复规划"
       },
       {
         "instance_name": "generateCandidates",
@@ -121,15 +121,15 @@
         "type": "CompositeComponent",
         "header_path": "../GenerateCandidates/include/mbd/GenerateCandidates.hpp",
         "source_path": "../GenerateCandidates/src/mbd/GenerateCandidates.cpp",
-        "description": "泊车候选生成调度组件"
+        "description": "生成候选路径"
       },
       {
         "instance_name": "buildResult",
         "class_name": "BuildPlanResult",
-        "type": "LeafElement",
+        "type": "CompositeComponent",
         "header_path": "../BuildPlanResult/include/mbd/BuildPlanResult.hpp",
         "source_path": "../BuildPlanResult/src/mbd/BuildPlanResult.cpp",
-        "description": "组织规划结果元件"
+        "description": "组装规划结果"
       },
       {
         "instance_name": "evaluateCandidates",
@@ -137,7 +137,7 @@
         "type": "CompositeComponent",
         "header_path": "../EvaluateCandidates/include/mbd/EvaluateCandidates.hpp",
         "source_path": "../EvaluateCandidates/src/mbd/EvaluateCandidates.cpp",
-        "description": "候选路径综合筛选组件"
+        "description": "评估候选路径"
       },
       {
         "instance_name": "selectOutput",
@@ -145,7 +145,7 @@
         "type": "LeafElement",
         "header_path": "../SelectPlanOutput/include/mbd/SelectPlanOutput.hpp",
         "source_path": "../SelectPlanOutput/src/mbd/SelectPlanOutput.cpp",
-        "description": "规划结果选择"
+        "description": "选择规划输出"
       }
     ]
   },

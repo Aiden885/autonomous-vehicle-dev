@@ -41,7 +41,7 @@ class CheckPathStructure : public FuncModule<CheckPathStructureTraits> {
 
   /**
    * @brief 核验候选轨迹点列的拓扑结构、挡位序列与连续性约束
-   * @cn_name 路径结构完整性检查元件
+   * @cn_name 校验路径结构
    * @type element
    * @tag_level0 应用模块库
    * @tag_level1 APA包

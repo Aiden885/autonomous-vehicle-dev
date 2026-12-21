@@ -1,0 +1,158 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "AssemblePlanningDiagnostics",
+  "chinese_name": "生成规划诊断",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "结果组"
+  },
+  "expected_hierarchy": {
+    "parent": "BuildPlanResult",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "AssemblePlanningDiagnosticsTraits",
+    "header_path": "include/mbd/AssemblePlanningDiagnostics.hpp",
+    "source_path": "src/mbd/AssemblePlanningDiagnostics.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "nativeResult",
+        "type": "NativeParkingResult",
+        "unit": "-",
+        "description": "原生候选诊断",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "resultValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "规划结果有效性标志",
+        "default": false
+      },
+      {
+        "name": "enabled",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "诊断装配使能开关",
+        "default": true
+      }
+    ],
+    "output": [
+      {
+        "name": "diagnostics",
+        "type": "ApaPlanningDiagnostics",
+        "unit": "-",
+        "description": "原生规划来源和错误明细",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "reports_source_only_when_result_valid",
+      "description": "Valid search result sets source=2; valid geometry sets source=1.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "AssemblePlanningDiagnostics/src/mbd/AssemblePlanningDiagnostics.cpp:17-36"
+      },
+      "input": {
+        "enabled": true,
+        "resultValid": true,
+        "nativeResult": {
+          "source": 2,
+          "plannerCase": 100,
+          "searchAttempted": true
+        }
+      },
+      "output": {
+        "diagnostics": {
+          "source": 2,
+          "nativePlannerCase": 100,
+          "nativeSearchAttempted": true
+        }
+      },
+      "follow_up": [
+        {
+          "input": {
+            "enabled": true,
+            "resultValid": true,
+            "nativeResult": {
+              "source": 1,
+              "plannerCase": 12,
+              "searchAttempted": false
+            }
+          },
+          "output": {
+            "diagnostics": {
+              "source": 1,
+              "nativePlannerCase": 12,
+              "nativeSearchAttempted": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "retains_native_faults_on_failure_and_resets_when_disabled",
+      "description": "Failure keeps native fault codes with source=0; disabled resets all diagnostics.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "AssemblePlanningDiagnostics/src/mbd/AssemblePlanningDiagnostics.cpp:17-36"
+      },
+      "input": {
+        "enabled": true,
+        "resultValid": false,
+        "nativeResult": {
+          "source": 2,
+          "plannerCase": 44,
+          "geometryFault": 3,
+          "nativeFault": 5,
+          "searchFault": 2,
+          "searchAttempted": true
+        }
+      },
+      "output": {
+        "diagnostics": {
+          "source": 0,
+          "nativePlannerCase": 44,
+          "nativeGeometryFault": 3,
+          "nativeFault": 5,
+          "nativeSearchFault": 2,
+          "nativeSearchAttempted": true
+        }
+      },
+      "follow_up": [
+        {
+          "input": {
+            "enabled": false,
+            "resultValid": true,
+            "nativeResult": {
+              "source": 1,
+              "plannerCase": 44,
+              "searchAttempted": true
+            }
+          },
+          "output": {
+            "diagnostics": {
+              "source": 0,
+              "nativePlannerCase": 0,
+              "nativeGeometryFault": 0,
+              "nativeFault": 0,
+              "nativeSearchFault": 0,
+              "nativeSearchAttempted": false
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

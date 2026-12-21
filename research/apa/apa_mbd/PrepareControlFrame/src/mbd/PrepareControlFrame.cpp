@@ -4,7 +4,7 @@ namespace apa {
 
 /**
  * @brief 核验物理反馈契约并计算沿车体方向的道路重力分量
- * @cn_name 控制帧准备
+ * @cn_name 准备控制帧
  * @type element
  * @tag_level0 应用模块库
  * @tag_level1 APA包

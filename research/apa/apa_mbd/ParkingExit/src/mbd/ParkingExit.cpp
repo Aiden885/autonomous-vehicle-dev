@@ -6,7 +6,7 @@ namespace apa {
 
 /**
  * @brief 复用 1112 原生求解、采样和候选检查，不合成替代路径
- * @cn_name 泊出规划
+ * @cn_name 规划泊出路径
  * @type element
  * @tag_level0 应用模块库
  * @tag_level1 APA包

@@ -5,7 +5,7 @@ namespace apa {
 
 /**
  * @brief 沿候选轨迹均匀离散包络，检测是否与静态障碍物点或边界线发生干涉
- * @cn_name 候选多边形碰撞扫掠元件
+ * @cn_name 检测轨迹碰撞
  * @type element
  * @tag_level0 应用模块库
  * @tag_level1 APA包

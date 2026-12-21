@@ -1,7 +1,65 @@
 #include "fixture.hpp"
+#include "BuildPlanResult.hpp"
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <limits>
+
+int checkWorldPath() {
+  apa::BuildPlanResult builder;
+  apa::BuildPlanResult::Input in{};
+  apa::BuildPlanResult::Output out{};
+  in.enabled = true;
+  in.localPath.planOk = true;
+  in.task.targetYaw = 3.0;
+  in.localPath.pointCount = 100;
+  in.localPath.pointYaw[99] = 1.0;
+  builder.run(in, out);
+  if (!out.resultValid || out.finalPath.pointCount != 100 ||
+      std::abs(out.finalPath.pointYaw[99] - (4.0 - 2.0 * std::acos(-1.0))) > 1e-8) return 10;
+  const auto rejected = [&](int error) {
+    builder.run(in, out);
+    return !out.resultValid && out.errorCode == error && !out.finalPath.planOk &&
+        out.finalPath.candidateRejected && out.finalPath.errorType == error &&
+        out.finalPath.pointCount == 0;
+  };
+  for (int count : {-1, 0, 1, 101, 105}) {
+    in.localPath.pointCount = count;
+    if (!rejected(52)) return 11;
+  }
+  in.errorCode = 61;
+  if (!rejected(61)) return 12;
+  in.errorCode = 0;
+  in.localPath.pointCount = 2;
+  const auto valid = in;
+  for (double value : {std::numeric_limits<double>::quiet_NaN(),
+                       std::numeric_limits<double>::infinity(),
+                       -std::numeric_limits<double>::infinity(), 1e20, -1e20}) {
+    in = valid;
+    in.localPath.pointYaw[1] = value;
+    if (!rejected(42)) return 13;
+    in = valid;
+    in.task.targetYaw = value;
+    if (!rejected(42)) return 14;
+  }
+  in = valid;
+  in.localPath.pointX[1] = std::numeric_limits<double>::quiet_NaN();
+  if (!rejected(42)) return 15;
+  in = valid;
+  in.task.targetY = std::numeric_limits<double>::infinity();
+  if (!rejected(42)) return 16;
+  in = valid;
+  in.task.targetYaw = -3.0;
+  in.localPath.pointYaw[0] = -1.0;
+  in.localPath.pointYaw[2] = std::numeric_limits<double>::quiet_NaN();
+  builder.run(in, out);
+  if (!out.resultValid || out.errorCode != 0 ||
+      std::abs(out.finalPath.pointYaw[0] - (2.0 * std::acos(-1.0) - 4.0)) > 1e-8) return 17;
+  in.enabled = false;
+  builder.run(in, out);
+  return out.resultValid || out.finalPath.planOk || out.errorCode != 0 ? 18 : 0;
+}
 
 int checkNativeReplay() {
   auto frame = clearSlot();
@@ -165,6 +223,7 @@ int checkEndpointStallRecovery(bool rejectReplan) {
 
 int main(int argc, char** argv) {
   if (argc != 2) return 2;
+  if (std::strcmp(argv[1], "world-path") == 0) return checkWorldPath();
   if (std::strcmp(argv[1], "native-replay") == 0) {
     const int replay = checkNativeReplay();
     if (replay != 0) return replay;

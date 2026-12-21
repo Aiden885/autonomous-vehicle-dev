@@ -6,7 +6,7 @@
 
 namespace apa {
 
-/** @brief 恢复轨迹规划接口 */
+/** @brief 规划恢复轨迹接口 */
 struct PlanRecoveryTrajectoryTraits {
   /** @brief 输入端口 */
   struct Input {
@@ -42,7 +42,7 @@ class PlanRecoveryTrajectory : public FuncModule<PlanRecoveryTrajectoryTraits> {
 
   /**
    * @brief 只在恢复资格通过后调用原生规划器并保留状态码
-   * @cn_name 恢复轨迹规划
+   * @cn_name 规划恢复轨迹
    * @type element
    * @tag_level0 应用模块库
    * @tag_level1 APA包

@@ -3,7 +3,7 @@
 namespace apa {
 
 /**
- * @brief 编排恢复资格检查、原生轨迹规划和世界坐标路径装配
+ * @brief 判定恢复条件、规划恢复轨迹并组装恢复路径
  * @cn_name 净距恢复规划
  * @type component
  * @tag_level0 应用模块库

@@ -40,7 +40,7 @@ class ValidateCandidatePlan : public FuncModule<ValidateCandidatePlanTraits> {
 
   /**
    * @brief 在 pathReceived 门控下校验候选轨迹、起点重合及规划错误码
-   * @cn_name 候选规划路径校验
+   * @cn_name 校验规划结果
    * @type element
    * @tag_level0 应用模块库
    * @tag_level1 APA包

@@ -1,11 +1,11 @@
 {
   "project_name": "APA_MBD",
   "module_name": "BuildPlanResult",
-  "chinese_name": "组织规划结果元件",
+  "chinese_name": "组装规划结果",
   "version": "2.0.0",
   "author": "赵煜坤",
   "paradigm": "MBD",
-  "architecture_type": "Element",
+  "architecture_type": "CompositeComponent",
   "category": {
     "level_0": "应用模块库",
     "level_1": "APA包",
@@ -20,6 +20,7 @@
     "header_path": "include/mbd/BuildPlanResult.hpp",
     "source_path": "src/mbd/BuildPlanResult.cpp",
     "path_base": "component_root",
+    "model_path": "models/BuildPlanResult.json",
     "input": [
       {
         "name": "localPath",
@@ -89,7 +90,24 @@
     ],
     "param": [],
     "state": [],
-    "sub_modules": []
+    "sub_modules": [
+      {
+        "instance_name": "transformPath",
+        "class_name": "TransformPathToWorld",
+        "type": "LeafElement",
+        "header_path": "../TransformPathToWorld/include/mbd/TransformPathToWorld.hpp",
+        "source_path": "../TransformPathToWorld/src/mbd/TransformPathToWorld.cpp",
+        "description": "还原世界坐标"
+      },
+      {
+        "instance_name": "assembleDiagnostics",
+        "class_name": "AssemblePlanningDiagnostics",
+        "type": "LeafElement",
+        "header_path": "../AssemblePlanningDiagnostics/include/mbd/AssemblePlanningDiagnostics.hpp",
+        "source_path": "../AssemblePlanningDiagnostics/src/mbd/AssemblePlanningDiagnostics.cpp",
+        "description": "生成规划诊断"
+      }
+    ]
   },
   "test_cases": [
     {
@@ -97,7 +115,7 @@
       "description": "Apply a 90-degree goal-frame transform and report the winning search source.",
       "evidence": {
         "kind": "source_contract",
-        "source": "BuildPlanResult/src/mbd/BuildPlanResult.cpp:18-63"
+        "source": "BuildPlanResult/src/mbd/BuildPlanResult.cpp:17-40"
       },
       "input": {
         "localPath": {
@@ -153,7 +171,7 @@
       "description": "The failure result carries native diagnostics but must not publish the input samples.",
       "evidence": {
         "kind": "source_contract",
-        "source": "BuildPlanResult/src/mbd/BuildPlanResult.cpp:18-63"
+        "source": "BuildPlanResult/src/mbd/BuildPlanResult.cpp:17-40"
       },
       "input": {
         "localPath": {

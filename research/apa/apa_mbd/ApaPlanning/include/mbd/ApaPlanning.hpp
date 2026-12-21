@@ -45,7 +45,7 @@ struct ApaPlanningTraits {
     GenerateCandidates generateCandidates;  ///< 常规泊车候选生成子组件
     BuildPlanResult buildResult;  ///< 规划结果组装子组件
     EvaluateCandidates evaluateCandidates;  ///< 候选路径评估子组件
-    SelectPlanOutput selectOutput;  ///< 恢复与常规规划结果选择元件
+    SelectPlanOutput selectOutput;  ///< 在恢复与常规规划之间选择规划输出
   };
 };
 
@@ -71,7 +71,7 @@ class ApaPlanning : public FuncModule<ApaPlanningTraits> {
 
   /**
    * @brief 编排场景准备、请求解析、1112几何及搜索、恢复前缀与世界坐标系安全门
-   * @cn_name 异步路径规划主干组件
+   * @cn_name APA规划
    * @type component
    * @tag_level0 应用模块库
    * @tag_level1 APA包

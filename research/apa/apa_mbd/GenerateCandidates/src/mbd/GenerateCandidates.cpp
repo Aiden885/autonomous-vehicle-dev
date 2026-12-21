@@ -4,7 +4,7 @@ namespace apa {
 
 /**
  * @brief 协调几何解析、混合A*启发式搜索与泊出分支，产出初步候选轨迹
- * @cn_name 泊车候选生成调度组件
+ * @cn_name 生成候选路径
  * @type component
  * @tag_level0 应用模块库
  * @tag_level1 APA包

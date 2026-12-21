@@ -1,0 +1,173 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "ComputeLocalStartPose",
+  "chinese_name": "计算局部起点",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "解析组"
+  },
+  "expected_hierarchy": {
+    "parent": "NormalizePlanningFrame",
+    "depth": 4
+  },
+  "interface": {
+    "traits_name": "ComputeLocalStartPoseTraits",
+    "header_path": "include/mbd/ComputeLocalStartPose.hpp",
+    "source_path": "src/mbd/ComputeLocalStartPose.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "feedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "规划起点世界位姿",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "task",
+        "type": "ParkingTaskData",
+        "unit": "-",
+        "description": "目标车位世界位姿",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "environment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "待校验环境场景",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "enabled",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "计算局部起点的使能开关",
+        "default": true
+      }
+    ],
+    "output": [
+      {
+        "name": "localStartX",
+        "type": "Real",
+        "unit": "m",
+        "description": "目标停靠位姿系起点 X (m)",
+        "default": 0.0
+      },
+      {
+        "name": "localStartY",
+        "type": "Real",
+        "unit": "m",
+        "description": "目标停靠位姿系起点 Y (m)",
+        "default": 0.0
+      },
+      {
+        "name": "localStartYaw",
+        "type": "Real",
+        "unit": "rad",
+        "description": "目标停靠位姿系起点航向 (rad)",
+        "default": 0.0
+      },
+      {
+        "name": "localTargetX",
+        "type": "Real",
+        "unit": "m",
+        "description": "车位局部系目标停止点 X (m)",
+        "default": 0.0
+      },
+      {
+        "name": "localTargetY",
+        "type": "Real",
+        "unit": "m",
+        "description": "车位局部系目标停止点 Y (m)",
+        "default": 0.0
+      },
+      {
+        "name": "localTargetYaw",
+        "type": "Real",
+        "unit": "rad",
+        "description": "车位局部系目标航向 (rad)",
+        "default": 0.0
+      },
+      {
+        "name": "isTransformValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "前置校验与坐标变换有效标志",
+        "default": false
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "computes_rotated_local_start_pose",
+      "description": "Valid pose and scene transform into the 90-degree target local frame.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ComputeLocalStartPose/src/mbd/ComputeLocalStartPose.cpp:17-57"
+      },
+      "input": {
+        "enabled": true,
+        "feedback": {
+          "vehicleX": 10.0,
+          "vehicleY": 22.0,
+          "vehicleYaw": 1.5707963267948966
+        },
+        "task": {
+          "targetX": 10.0,
+          "targetY": 20.0,
+          "targetYaw": 1.5707963267948966
+        },
+        "environment": {
+          "environmentValid": true
+        }
+      },
+      "output": {
+        "isTransformValid": true,
+        "localStartX": 2.0,
+        "localStartY": 0.0,
+        "localStartYaw": 0.0,
+        "localTargetX": 0.0,
+        "localTargetY": 0.0,
+        "localTargetYaw": 0.0
+      }
+    },
+    {
+      "id": "rejects_disabled_or_invalid_scene_before_transform",
+      "description": "Invalid scene keeps isTransformValid false and all start pose outputs at defaults.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ComputeLocalStartPose/src/mbd/ComputeLocalStartPose.cpp:17-31"
+      },
+      "input": {
+        "enabled": true,
+        "feedback": {
+          "vehicleX": 10.0,
+          "vehicleY": 22.0,
+          "vehicleYaw": 0.0
+        },
+        "task": {
+          "targetX": 10.0,
+          "targetY": 20.0,
+          "targetYaw": 0.0
+        },
+        "environment": {
+          "environmentValid": false
+        }
+      },
+      "output": {
+        "isTransformValid": false,
+        "localStartX": 0.0,
+        "localStartY": 0.0,
+        "localStartYaw": 0.0
+      }
+    }
+  ]
+}

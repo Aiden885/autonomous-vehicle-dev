@@ -64,7 +64,7 @@ class EvaluateCandidates : public FuncModule<EvaluateCandidatesTraits> {
 
   /**
    * @brief 串联结构合规检查、扫掠防撞核验与质量评分门控流水线
-   * @cn_name 候选路径综合筛选组件
+   * @cn_name 评估候选路径
    * @type component
    * @tag_level0 应用模块库
    * @tag_level1 APA包

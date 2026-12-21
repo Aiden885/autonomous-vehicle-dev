@@ -5,7 +5,7 @@ namespace apa {
 
 /**
  * @brief 维护决策状态机、同帧缓存、路径接纳和恢复握手
- * @cn_name 推进决策状态
+ * @cn_name 更新决策状态
  * @type element
  * @tag_level0 应用模块库
  * @tag_level1 APA包

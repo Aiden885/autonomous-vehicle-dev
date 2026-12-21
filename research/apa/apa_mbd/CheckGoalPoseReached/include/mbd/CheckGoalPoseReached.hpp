@@ -40,7 +40,7 @@ class CheckGoalPoseReached : public FuncModule<CheckGoalPoseReachedTraits> {
 
   /**
    * @brief 在使能与航向有限前提下判定车辆是否满足 10 cm / 2° 目标到位门限
-   * @cn_name 目标位姿到位判定
+   * @cn_name 判定车辆到位
    * @type element
    * @tag_level0 应用模块库
    * @tag_level1 APA包

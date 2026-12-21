@@ -41,7 +41,7 @@ class InitializeScene : public FuncModule<InitializeSceneTraits> {
 
   /**
    * @brief 冻结当前车辆位姿与环境边界点列，隔离主线程动态干扰
-   * @cn_name 场景快照初始化元件
+   * @cn_name 初始化场景快照
    * @type element
    * @tag_level0 应用模块库
    * @tag_level1 APA包

@@ -1,7 +1,7 @@
 {
   "project_name": "APA_MBD",
   "module_name": "EvaluateCandidates",
-  "chinese_name": "候选路径综合筛选组件",
+  "chinese_name": "评估候选路径",
   "version": "2.0.0",
   "author": "赵煜坤",
   "paradigm": "MBD",
@@ -76,7 +76,7 @@
         "type": "LeafElement",
         "header_path": "../CheckPathStructure/include/mbd/CheckPathStructure.hpp",
         "source_path": "../CheckPathStructure/src/mbd/CheckPathStructure.cpp",
-        "description": "路径结构完整性检查元件"
+        "description": "校验路径结构"
       },
       {
         "instance_name": "sweepCheck",
@@ -84,7 +84,7 @@
         "type": "LeafElement",
         "header_path": "../CheckCandidateSweep/include/mbd/CheckCandidateSweep.hpp",
         "source_path": "../CheckCandidateSweep/src/mbd/CheckCandidateSweep.cpp",
-        "description": "候选多边形碰撞扫掠元件"
+        "description": "检测轨迹碰撞"
       },
       {
         "instance_name": "qualityCompare",
@@ -92,7 +92,7 @@
         "type": "LeafElement",
         "header_path": "../CompareCandidateQuality/include/mbd/CompareCandidateQuality.hpp",
         "source_path": "../CompareCandidateQuality/src/mbd/CompareCandidateQuality.cpp",
-        "description": "候选路径质量比选元件"
+        "description": "计算路径代价"
       }
     ]
   },

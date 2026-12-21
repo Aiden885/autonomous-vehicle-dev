@@ -4,7 +4,7 @@ namespace apa {
 
 /**
  * @brief 调度场景深拷贝与起点安全检查
- * @cn_name 规划场景准备组件
+ * @cn_name 准备规划场景
  * @type component
  * @tag_level0 应用模块库
  * @tag_level1 APA包

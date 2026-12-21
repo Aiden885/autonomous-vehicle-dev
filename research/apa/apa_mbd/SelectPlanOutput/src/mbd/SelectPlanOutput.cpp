@@ -4,7 +4,7 @@ namespace apa {
 
 /**
  * @brief 选择恢复、评估或装配路径并保留规划状态与错误语义
- * @cn_name 规划结果选择
+ * @cn_name 选择规划输出
  * @type element
  * @tag_level0 应用模块库
  * @tag_level1 APA包
