@@ -21,7 +21,6 @@ target_link_libraries(ApaRuntime PUBLIC
   apa::ApaSystem
   apa::SystemSupport
   apa::RecoverySupport
-  apa::EvaluateCandidates
   PRIVATE apa_native_candidate_admission)
 target_compile_features(ApaRuntime PUBLIC cxx_std_20)
 set_target_properties(ApaRuntime PROPERTIES POSITION_INDEPENDENT_CODE ON)

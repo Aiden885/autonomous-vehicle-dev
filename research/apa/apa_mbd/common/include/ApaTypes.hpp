@@ -248,4 +248,97 @@ struct ApaNativeLongitudinalState {
   Real projectionProgress = 0.0;         ///< 上次接纳的投影沿当前挡位段的距离 (m)
 };
 
+/** @brief 控帧时钟、重放核验与前置门控的阶段间上下文 */
+struct ControlReplayContextData {
+  Boolean validFeedback = false;              ///< 底盘反馈、时钟与位姿有效性标志
+  Boolean sameTick = false;                   ///< 当前帧与上帧时间戳相同标志
+  Boolean fresh = false;                      ///< 当前帧为首帧或时间戳严格前进标志
+  Boolean replayHit = false;                  ///< 同帧幂等重放命中标志
+  Boolean nextReplayInvalid = false;          ///< 更新后的同帧重放失效标志
+  Boolean pathChanged = false;                ///< 决策路径版本号发生变化标志
+  Boolean nativeSelected = false;             ///< 会话是否已启用原版纵向控制标志
+  Boolean sampleValid = false;                ///< 当前原生物理样本校验通过标志
+  std::array<Real, 5> sample{};               ///< 当前原生物理样本五元组快照
+  Boolean cycleMatches = false;               ///< 原生样本周期与时间戳步长匹配标志
+  Boolean motionStopped = false;              ///< 停稳保持允许使用 P 挡与手刹标志
+  Boolean liveContinuous = false;             ///< 在线场景版本连续性校验通过标志
+  Boolean validPath = false;                  ///< 当前路径合法性标志
+  Boolean validScene = false;                 ///< 当前环境场景合法性标志
+  Boolean trackingBranchActive = false;       ///< 是否进入跟踪试算与安全检查主分支
+  Integer earlyErrorCode = 0;                 ///< 前置门控直接拦截的错误码 (0: 无拦截)
+  Boolean earlyEmergency = false;             ///< 前置拦截是否需要置位紧急制动标志
+  Boolean nativeFeedbackActive = false;       ///< 是否存在随帧原生执行反馈
+  Boolean nativeSampleMatches = false;        ///< 原生反馈是否通过帧序与预处理核验
+  Real preparedRoadGravityAlongHeading = 0.0; ///< 预处理沿航向投影的道路重力分量 (m/s^2)
+  Integer workingTargetIndex = 0;             ///< 经复位与路径切换更新后的目标点索引
+  Integer workingSegmentStartIndex = 0;       ///< 经复位与路径切换更新后的段起点索引
+  Real workingLastTimestamp = 0.0;            ///< 经复位更新后的上帧时间戳 (s)
+  Boolean workingClockInitialized = false;    ///< 经复位更新后的时钟初始化标志
+  Boolean workingLiveSceneSeen = false;       ///< 经复位更新后的实时场景会话标志
+  std::uint64_t workingLastLiveSceneVersion = 0; ///< 经复位更新后的实时场景高水位版本
+  std::uint64_t workingLastTypedNativeFrameId = 0; ///< 经复位更新后的最新原生帧号
+  Real workingLastSteerOutput = 0.0;          ///< 经复位更新后的上一转向输出 (rad)
+  Real workingSegmentStallElapsed = 0.0;      ///< 经复位更新后的停滞累计时长 (s)
+  Boolean workingSegmentStallTracking = false; ///< 经复位更新后的停滞计时激活标志
+  Real prevFeedbackSpeed = 0.0;               ///< 供离线加速度差分的上帧车速 (m/s)
+  ActuatorCommand holdActuatorCmd{};          ///< 预初始化的安全制动保持执行器指令
+  ApaControlOutputCache replayOutput{};       ///< 命中同帧重放时直接复用的缓存输出
+  ApaNativeLongitudinalState workingNative{}; ///< 经复位与路径切换更新后的原生纵向状态
+};
+
+/** @brief 路径段投影、换向等待与终点停稳判定的阶段间上下文 */
+struct SegmentTrackingContextData {
+  Boolean active = false;                     ///< 当前上下文是否由有效跟踪分支生成
+  Integer retained = 0;                       ///< 本帧路径扫描前的起始保留索引
+  Integer nearest = 0;                        ///< 当前挡位段内距自车最近的轨迹点索引
+  Integer segmentStart = 0;                   ///< 当前挡位段起点索引
+  Integer segmentEnd = 0;                     ///< 当前挡位段终点索引
+  Integer cusp = 0;                           ///< 换向目标点或末段终点索引
+  Integer target = 0;                         ///< 沿当前段前视选取的跟踪目标索引
+  Integer gear = 0;                           ///< 当前跟踪段的目标挡位
+  Boolean gearBoundary = false;               ///< 当前段末尾是否为挡位换向边界
+  Boolean stationary = false;                 ///< 车辆当前是否满足停稳速度门限
+  Boolean validGoalParams = false;            ///< 终点与停稳标定参数合法性标志
+  Boolean goalHoldConfirmed = false;          ///< 终点停稳保持时长确认标志
+  Boolean shiftHoldConfirmed = false;         ///< 换挡停稳保持时长确认标志（保底 0.20 s）
+  Boolean waitingAtCusp = false;              ///< 是否在换向点容差范围内等待换挡
+  Boolean travelled = false;                  ///< 是否已从当前段起点驶出最小判定距离
+  Boolean canShiftAtCusp = false;             ///< 是否允许在换向点请求换挡
+  Boolean nearGoal = false;                   ///< 是否进入末段终点距离容差范围
+  Boolean poseReached = false;                ///< 是否同时满足终点距离与航向容差
+  Boolean terminalHold = false;               ///< 是否在终点容差内保持静止避免微动起步
+  Boolean stopAtGoal = false;                 ///< 是否执行终点零速停车指令
+  Boolean mayDrive = false;                   ///< 是否满足同挡位同方向驱动条件
+  Real speed = 0.0;                           ///< 自车速度幅值 (m/s)
+  Real configuredLimit = 0.0;                 ///< 标定配置的当前工况速度上限 (m/s)
+  Real limit = 0.0;                           ///< 施加恢复上限钳制后的速度上限 (m/s)
+  Real endpointYaw = 0.0;                     ///< 终点航向相对自车航向误差 (rad)
+  Real endpointDistance = 0.0;                ///< 自车后轴到终点距离 (m)
+  Real steeringRefSpeed = 0.0;                ///< 转向试算用的停车前参考速度幅值 (m/s)
+  Real postStopTargetSpeed = 0.0;             ///< 施加停车与换向等待置零后的目标速度 (m/s)
+  Real referenceCurvature = 0.0;              ///< 目标点参考曲率 (1/m)
+  Real longitudinalError = 0.0;               ///< 车体前向轴目标位置误差 (m)
+  Real lateralError = 0.0;                    ///< 车体横向轴目标位置误差 (m)
+  Real headingError = 0.0;                    ///< 目标点切线相对车体航向误差 (rad)
+};
+
+/** @brief 原生纵向试算与转向限幅结果的阶段间上下文 */
+struct ControlProposalContextData {
+  Boolean active = false;                     ///< 当前上下文是否由有效试算分支生成
+  Boolean proposeNative = false;              ///< 本帧是否执行原版纵向控制试算
+  Boolean proposalValid = false;              ///< 原版纵向试算提案有效性标志
+  Boolean steerValid = false;                 ///< 转向限幅试算有效性标志
+  Boolean overspeedLatched = false;           ///< 试算后是否已触发或保持超速锁存
+  Real targetSpeed = 0.0;                     ///< 纵横向试算后的最终目标车速 (m/s)
+  Real limitedSteer = 0.0;                    ///< 限幅及速率限制后的前轮转角指令 (rad)
+  Real steeringLateralError = 0.0;            ///< 经原生投影覆盖后的横向误差 (m)
+  Real steeringHeadingError = 0.0;            ///< 经原生投影覆盖后的航向误差 (rad)
+  Real proposalRemaining = 0.0;               ///< 原生投影计算的当前段剩余距离 (m)
+  Real proposalProgress = 0.0;                ///< 原生投影计算的当前段沿程进度 (m)
+  Real proposalAcceleration = 0.0;            ///< 原生提案目标纵向加速度 (m/s^2)
+  Real proposalThrottle = 0.0;                ///< 原生提案油门踏板开度 (0~1)
+  Real proposalBrake = 1.0;                   ///< 原生提案制动踏板开度 (0~1)
+  ApaNativeLongitudinalState proposedNativeState{}; ///< 原生提案待提交的纵向状态快照
+};
+
 } // namespace apa

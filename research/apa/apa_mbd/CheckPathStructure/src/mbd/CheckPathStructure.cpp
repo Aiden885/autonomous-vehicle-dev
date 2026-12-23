@@ -1,4 +1,5 @@
 #include "CheckPathStructure.hpp"
+#include "ApaCandidateEvaluation.hpp"
 
 namespace apa {
 
@@ -14,28 +15,9 @@ namespace apa {
  * @author 赵煜坤
  */
 void CheckPathStructure::run(const Input& input, Output& output) {
-  output = {};
-  if (!input.enabled) {
-    return;
-  }
-  if (!input.candidatePath.planOk) {
-    output.structureValid = false;
-    output.structureErrorCode = 50;
-  } else {
-    const Integer pts = input.candidatePath.pointCount;
-    const Integer segs = input.candidatePath.segmentCount;
-
-    if (pts < param_.minRequiredPoints || pts > 100) {
-      output.structureValid = false;
-      output.structureErrorCode = 52; // 点数不足
-    } else if (segs < 1 || segs > param_.maxAllowedSegments) {
-      output.structureValid = false;
-      output.structureErrorCode = 51; // 折返过多
-    } else {
-      output.structureValid = true;
-      output.structureErrorCode = 0;
-    }
-  }
+  candidate_eval::checkPathStructure(input.candidatePath, input.enabled,
+      param_.maxAllowedSegments, param_.minRequiredPoints,
+      output.structureValid, output.structureErrorCode);
 }
 
 } // namespace apa

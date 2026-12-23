@@ -1,7 +1,6 @@
 #include "ApaNativeCandidate.hpp"
+#include "ApaCandidateEvaluation.hpp"
 #include "ApaNativePathAssembly.hpp"
-#include "BuildPlanResult.hpp"
-#include "EvaluateCandidates.hpp"
 #include "nativePlanning.h"
 #ifdef APA_PLANNING_HAS_1112_PREDICTION
 #include "typedPrediction.h"
@@ -25,8 +24,6 @@ static_assert(Apa1112MaxPoints == std::tuple_size_v<decltype(NativeParkingReques
 struct Gate {
   const ParkingTaskData& task;
   const EnvironmentObstacleData& environment;
-  BuildPlanResult builder{};
-  EvaluateCandidates evaluator{};
   const Apa1112ExecutionPreview* preview = nullptr;
   Integer errorCode = 0;
 };
@@ -154,17 +151,20 @@ Integer checkLiveCandidate(const ParkingPathData& path, const ParkingTaskData& t
   return error;
 }
 
-/** @brief Runs the MBD structural and static checks before the native world check. */
+/** @brief Runs the pure library structural and static checks before the native world check. */
 CandidateAdmission evaluateCandidate(const ParkingPathData& path,
-    const ParkingTaskData& task, const EnvironmentObstacleData& environment, EvaluateCandidates& evaluator,
+    const ParkingTaskData& task, const EnvironmentObstacleData& environment,
     const Apa1112ExecutionPreview* preview) {
   CandidateAdmission outcome{};
   if (path.planOk) {
-    EvaluateCandidatesTraits::Output checked{};
-    evaluator.run({.candidatePath = path, .environment = environment}, checked);
-    outcome.errorCode = checked.passedSafetyGate
-        ? checkLiveCandidate(checked.evaluatedPath, task, environment, preview) : checked.errorCode;
-    if (outcome.errorCode == 0 && checked.passedSafetyGate) outcome.path = checked.evaluatedPath;
+    ParkingPathData evaluatedPath{};
+    Boolean passedSafetyGate = false;
+    Integer evalErrorCode = 0;
+    candidate_eval::evaluateWorldPathDefault(path, environment,
+        evaluatedPath, passedSafetyGate, evalErrorCode);
+    outcome.errorCode = passedSafetyGate
+        ? checkLiveCandidate(evaluatedPath, task, environment, preview) : evalErrorCode;
+    if (outcome.errorCode == 0 && passedSafetyGate) outcome.path = evaluatedPath;
   } else {
     outcome.errorCode = kNoCandidate;
   }
@@ -173,11 +173,12 @@ CandidateAdmission evaluateCandidate(const ParkingPathData& path,
 
 /** @brief Restores the candidate to the same world coordinates as scene and feedback. */
 CandidateAdmission evaluateTransformed(const ParkingPathData& path,
-    const ParkingTaskData& task, const EnvironmentObstacleData& environment, BuildPlanResult& builder,
-    EvaluateCandidates& evaluator, const Apa1112ExecutionPreview* preview) {
-  BuildPlanResultTraits::Output world{};
-  builder.run({.localPath = path, .task = task}, world);
-  return world.resultValid ? evaluateCandidate(world.finalPath, task, environment, evaluator, preview) :
+    const ParkingTaskData& task, const EnvironmentObstacleData& environment,
+    const Apa1112ExecutionPreview* preview) {
+  ParkingPathData worldPath{};
+  Boolean resultValid = false;
+  candidate_eval::transformLocalPathDefault(path, task, worldPath, resultValid);
+  return resultValid ? evaluateCandidate(worldPath, task, environment, preview) :
       CandidateAdmission{.errorCode = kNoCandidate};
 }
 
@@ -194,7 +195,7 @@ extern "C" bool mbdCheckNativeCandidate(const Apa1112Candidate* candidate, void*
     }
   }
   const auto checked = evaluateTransformed(assembleNativePath(samples, gate.task),
-      gate.task, gate.environment, gate.builder, gate.evaluator, gate.preview);
+      gate.task, gate.environment, gate.preview);
   if (checked.errorCode != 0 && (gate.errorCode == 0 || checked.errorCode == kSweepCollision)) {
     gate.errorCode = checked.errorCode;
   }
@@ -203,16 +204,9 @@ extern "C" bool mbdCheckNativeCandidate(const Apa1112Candidate* candidate, void*
 
 } // namespace
 
-CandidateAdmission evaluateLocal(const ParkingPathData& path,
-    const ParkingTaskData& task, const EnvironmentObstacleData& environment,
-    BuildPlanResult& builder, EvaluateCandidates& evaluator) {
-  return evaluateTransformed(path, task, environment, builder, evaluator, nullptr);
-}
-
 CandidateAdmission evaluateWorld(const ParkingPathData& path,
-    const ParkingTaskData& task, const EnvironmentObstacleData& environment,
-    EvaluateCandidates& evaluator) {
-  return evaluateCandidate(path, task, environment, evaluator, nullptr);
+    const ParkingTaskData& task, const EnvironmentObstacleData& environment) {
+  return evaluateCandidate(path, task, environment, nullptr);
 }
 
 NativeParkingResult runCandidateStage(const NativeParkingRequest& request,

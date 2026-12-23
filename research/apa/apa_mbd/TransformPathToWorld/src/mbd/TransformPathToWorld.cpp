@@ -1,5 +1,5 @@
 #include "TransformPathToWorld.hpp"
-#include "ApaStaticSweep.hpp"
+#include "ApaCandidateEvaluation.hpp"
 
 namespace apa {
 
@@ -15,55 +15,8 @@ namespace apa {
  * @author 赵煜坤
  */
 void TransformPathToWorld::run(const Input& input, Output& output) {
-  output = {};
-  if (!input.enabled) {
-    return;
-  }
-  const auto& path = input.localPath;
-  const staticSweep::Pose goal{input.task.targetX, input.task.targetY, input.task.targetYaw};
-  Integer error = input.errorCode;
-  if (error == 0) {
-    if (!path.planOk || path.candidateRejected) {
-      error = 42;
-    } else if (path.pointCount < 2 || path.pointCount > 100) {
-      error = 52;
-    } else if (!staticSweep::validPose(goal)) {
-      error = 42;
-    }
-  }
-
-  // 只提交完整有效的轨迹，不让部分转换的坐标进入下游。
-  ParkingPathData world = path;
-  if (error == 0) {
-    const Real cosTh = std::cos(goal.yaw);
-    const Real sinTh = std::sin(goal.yaw);
-    const Real pi = 3.141592653589793;
-    for (Integer i = 0; i < path.pointCount && error == 0; i = i + 1) {
-      const staticSweep::Pose local{path.pointX[i], path.pointY[i], path.pointYaw[i]};
-      if (!staticSweep::validPose(local)) {
-        error = 42;
-      } else {
-        world.pointX[i] = goal.x + local.x * cosTh - local.y * sinTh;
-        world.pointY[i] = goal.y + local.x * sinTh + local.y * cosTh;
-        Real yaw = std::fmod(goal.yaw + local.yaw, 2.0 * pi);
-        if (yaw > pi) yaw -= 2.0 * pi;
-        if (yaw < -pi) yaw += 2.0 * pi;
-        world.pointYaw[i] = yaw;
-        if (!staticSweep::validCoordinate(world.pointX[i]) ||
-            !staticSweep::validCoordinate(world.pointY[i])) {
-          error = 42;
-        }
-      }
-    }
-  }
-  if (error != 0) {
-    output.errorCode = error;
-    output.finalPath.errorType = error;
-    output.finalPath.candidateRejected = true;
-  } else {
-    output.finalPath = world;
-    output.resultValid = true;
-  }
+  candidate_eval::transformPathToWorld(input.localPath, input.task, input.errorCode,
+      input.enabled, output.finalPath, output.resultValid, output.errorCode);
 }
 
 } // namespace apa

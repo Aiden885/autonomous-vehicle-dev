@@ -60,6 +60,7 @@ set(sources
   rectCollisionCheckForBoundary.c
   vehicleCollisionCheck.c)
 list(TRANSFORM sources PREPEND "${algorithm}/")
+set(apa_parking_search_src "${module}/apa_parking_search.cpp")
 option(APA_USE_FIXED_1112_DISCRETIZATION "Use fixed 1112 path discretization overrides (OFF builds original 1112 baseline)" ON)
 if(APA_USE_FIXED_1112_DISCRETIZATION)
   set(apa_1112_patches "${CMAKE_CURRENT_SOURCE_DIR}/../patches/apa_algorithm/apa")
@@ -72,14 +73,16 @@ if(APA_USE_FIXED_1112_DISCRETIZATION)
     "${apa_1112_patches}/geoPthDiscretCommon.c"
     "${apa_1112_patches}/geoTrnDirectDisctet.c")
   message(STATUS "APA native planning: using FIXED 1112 discretization patches (v3: Ln/Trn/Common)")
+  set(apa_parking_search_src "${CMAKE_CURRENT_SOURCE_DIR}/../patches/module_lib/apa_parking_search.cpp")
+  message(STATUS "APA native planning: using park-out terminal straightening patch (apa_parking_search.cpp)")
 else()
   message(STATUS "APA native planning: using ORIGINAL 1112 vendor discretization")
 endif()
 add_library(apa_mbd_native1112_planning STATIC
-  nativePlanning.c "${module}/apa_parking_search.cpp" ${sources})
+  nativePlanning.c "${apa_parking_search_src}" ${sources})
 target_include_directories(apa_mbd_native1112_planning
   INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}"
-  PRIVATE "${vehicle_profile}" "${algorithm}")
+  PRIVATE "${vehicle_profile}" "${module}" "${algorithm}")
 target_compile_features(apa_mbd_native1112_planning PRIVATE c_std_11 cxx_std_20)
 set_target_properties(apa_mbd_native1112_planning PROPERTIES
   POSITION_INDEPENDENT_CODE ON

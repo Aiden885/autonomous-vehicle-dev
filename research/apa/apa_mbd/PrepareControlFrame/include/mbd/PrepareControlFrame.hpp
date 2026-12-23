@@ -1,7 +1,9 @@
 #pragma once
 
+#include "FuncModule.hpp"
 #include "ApaTypes.hpp"
-#include <cmath>
+#include "ValidateNativeTelemetry.hpp"
+#include "ComputeRoadGravityProjection.hpp"
 
 namespace apa {
 
@@ -25,22 +27,34 @@ struct PrepareControlFrameTraits {
   struct State {};
 
   /** @brief 子模块集合 */
-  struct Sub {};
+  struct Sub {
+    ValidateNativeTelemetry validateTelemetry;      ///< 核验原生遥测契约
+    ComputeRoadGravityProjection projectGravity;    ///< 计算坡度重力投影
+  };
 };
 
+/**
+ * @brief 核验原生遥测并计算道路重力沿车体航向投影的无状态复合组件
+ */
 class PrepareControlFrame : public FuncModule<PrepareControlFrameTraits> {
  public:
-  using FuncModule::FuncModule;
+  PrepareControlFrame(Param param = Param{}, State state = State{})
+      : FuncModule{Sub{
+            ValidateNativeTelemetry(ValidateNativeTelemetryTraits::Param{},
+                ValidateNativeTelemetryTraits::State{}),
+            ComputeRoadGravityProjection(ComputeRoadGravityProjectionTraits::Param{},
+                ComputeRoadGravityProjectionTraits::State{}),
+        }, std::move(param), std::move(state)} {}
 
   /**
    * @brief 核验物理反馈契约并计算沿车体方向的道路重力分量
    * @cn_name 准备控制帧
-   * @type element
+   * @type component
    * @tag_level0 应用模块库
    * @tag_level1 APA包
    * @tag_level2 跟踪控制组
    * @version 2.0.0
-   * @date 2026-12-08
+   * @date 2026-12-21
    * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;

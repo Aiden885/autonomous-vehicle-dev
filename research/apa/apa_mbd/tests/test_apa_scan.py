@@ -95,7 +95,7 @@ class ScanTest(unittest.TestCase):
     def test_apa_decision_step_one_contract(self):
         status, log = self.run_tool("check", profile="apa", root=ROOT)
         self.assertEqual(status, 0, log)
-        self.assertIn("components=45 models=13 specs=45 errors=0", log)
+        self.assertIn("components=51 models=15 specs=51 errors=0", log)
 
         folder = ROOT / "ApaDecision"
         model = json.loads((folder / "models/ApaDecision.json").read_text(encoding="utf-8"))
@@ -191,6 +191,87 @@ class ScanTest(unittest.TestCase):
                     for field in other["interface"]["param"]:
                         if field["name"] in ("goalDistTolerance", "goalYawTolerance", "standstillThreshold"):
                             self.assertEqual(params[field["name"]], field["default"])
+
+    def test_apa_control_phase_three_prepare_frame_contract(self):
+        owner = "PrepareControlFrame"
+        leaves = ("ValidateNativeTelemetry", "ComputeRoadGravityProjection")
+        model = json.loads((ROOT / owner / f"models/{owner}.json").read_text(encoding="utf-8"))
+        self.assertEqual([node["type"] for node in model["nodes"]], list(leaves))
+        self.assertEqual(len(model["ports"]["Input"]), 2)
+        self.assertEqual(set(model["outputs"]), {"prepared"})
+        self.assertEqual(model["ports"]["Param"], [])
+        self.assertEqual(model["ports"]["State"], [])
+        self.assertEqual(model["parameter_bindings"], {})
+        self.assertEqual(model["execution_sequence"][1]["inputs"], {
+            "feedback": "input.feedback",
+            "nativePresent": "validateTelemetryOut.nativePresent",
+            "telemetryValid": "validateTelemetryOut.telemetryValid",
+        })
+        owner_spec = json.loads((ROOT / owner / f"doc/mbd/{owner}_spec.json").read_text(encoding="utf-8"))
+        self.assertEqual(owner_spec["architecture_type"], "CompositeComponent")
+        self.assertEqual(owner_spec["expected_hierarchy"], {"parent": "ApaControl", "depth": 2})
+        self.assertEqual(owner_spec["category"]["level_2"], "跟踪控制组")
+        self.assertEqual(owner_spec["interface"]["param"], [])
+        self.assertEqual(owner_spec["interface"]["state"], [])
+        self.assertEqual(
+            [item["class_name"] for item in owner_spec["interface"]["sub_modules"]],
+            list(leaves),
+        )
+        ctrl_spec = json.loads((ROOT / "ApaControl/doc/mbd/ApaControl_spec.json").read_text(encoding="utf-8"))
+        prepare_entry = next(
+            item for item in ctrl_spec["interface"]["sub_modules"]
+            if item["class_name"] == owner
+        )
+        self.assertEqual(prepare_entry["type"], "CompositeComponent")
+        for leaf in leaves:
+            spec = json.loads((ROOT / leaf / f"doc/mbd/{leaf}_spec.json").read_text(encoding="utf-8"))
+            self.assertEqual(spec["architecture_type"], "Element")
+            self.assertEqual(spec["expected_hierarchy"], {"parent": owner, "depth": 3})
+            self.assertEqual(spec["category"]["level_2"], "跟踪控制组")
+            self.assertEqual(spec["interface"]["param"], [])
+            self.assertEqual(spec["interface"]["state"], [])
+            self.assertGreaterEqual(len(spec["test_cases"]), 2)
+
+    def test_apa_control_phase_five_execute_safe_tracking_contract(self):
+        owner = "ExecuteSafeTracking"
+        leaves = (
+            "CheckControlReplayAndClock",
+            "ComputeSegmentTrackingPose",
+            "ProposeLongitudinalAndSteer",
+            "CheckSafetyAndCommit",
+        )
+        model = json.loads((ROOT / owner / f"models/{owner}.json").read_text(encoding="utf-8"))
+        self.assertEqual([node["type"] for node in model["nodes"]], list(leaves))
+        self.assertEqual(len(model["ports"]["Input"]), 6)
+        self.assertEqual(len(model["ports"]["Param"]), 10)
+        self.assertEqual(len(model["ports"]["State"]), 17)
+        self.assertEqual(set(model["outputs"]), {"result"})
+        self.assertEqual(len(model["state_updates"]), 17)
+        self.assertEqual(model["parameter_bindings"], {})
+        owner_spec = json.loads((ROOT / owner / f"doc/mbd/{owner}_spec.json").read_text(encoding="utf-8"))
+        self.assertEqual(owner_spec["architecture_type"], "CompositeComponent")
+        self.assertEqual(owner_spec["expected_hierarchy"], {"parent": "ApaControl", "depth": 2})
+        self.assertEqual(owner_spec["category"]["level_2"], "跟踪控制组")
+        self.assertEqual(len(owner_spec["interface"]["param"]), 10)
+        self.assertEqual(len(owner_spec["interface"]["state"]), 17)
+        self.assertEqual(
+            [item["class_name"] for item in owner_spec["interface"]["sub_modules"]],
+            list(leaves),
+        )
+        ctrl_spec = json.loads((ROOT / "ApaControl/doc/mbd/ApaControl_spec.json").read_text(encoding="utf-8"))
+        est_entry = next(
+            item for item in ctrl_spec["interface"]["sub_modules"]
+            if item["class_name"] == owner
+        )
+        self.assertEqual(est_entry["type"], "CompositeComponent")
+        for leaf in leaves:
+            spec = json.loads((ROOT / leaf / f"doc/mbd/{leaf}_spec.json").read_text(encoding="utf-8"))
+            self.assertEqual(spec["architecture_type"], "Element")
+            self.assertEqual(spec["expected_hierarchy"], {"parent": owner, "depth": 3})
+            self.assertEqual(spec["category"]["level_2"], "跟踪控制组")
+            self.assertEqual(spec["interface"]["param"], [])
+            self.assertEqual(spec["interface"]["state"], [])
+            self.assertGreaterEqual(len(spec["test_cases"]), 2)
 
     def test_apa_step_three_selectors_are_last_and_stateless(self):
         for owner, tail, leaf, group in (

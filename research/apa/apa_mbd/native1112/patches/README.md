@@ -2,11 +2,12 @@
 
 `native1112/vendor/apa/apa/` 始终保持原始 `apa_1112.zip` 生产基线（331/331 逐字节一致），不得直接改动。
 
-本目录仅保留三个最小修复覆盖文件，由 CMake 开关 `APA_USE_FIXED_1112_DISCRETIZATION`（默认 `ON`）在构建阶段按需替换（`native1112/planning` 与 `native1112/bridge` 同步生效）：
+本目录仅保留四个最小修复覆盖文件，由 CMake 开关 `APA_USE_FIXED_1112_DISCRETIZATION`（默认 `ON`）在构建阶段按需替换（`native1112/planning` 与 `native1112/bridge` 同步生效）：
 
 - `apa_algorithm/apa/geoLnDirectDisctet.c`（仅 `condReset` 分支，自 v2 保持不变）
 - `apa_algorithm/apa/geoTrnDirectDisctet.c`（仅 `condReset` 分支，自 v2 保持不变）
 - `apa_algorithm/apa/geoPthDiscretCommon.c`（v3 新增：在提交直线/圆弧段及 shortcut 裁剪后同步 `St2Idx` 与 `StepCount`）
+- `module_lib/apa_parking_search.cpp`（2026-12-22 新增：仅对泊出构造 `0.60/0.35 m` 无碰撞末端直线回正段，`Fine` 分辨率保留曲线兜底；2026-12-23 P0 增强：在搜索碰撞与启发场中对齐 `apaTargetSlotConstraint` 三条非入口车位边）
 
 ## 根因
 
@@ -31,6 +32,18 @@
 - **后续段丢弃前缀**：`CommitLine`/`CommitTurn` 检测到前缀被裁剪，置 `work->St2Idx = 0`（不可用）与 `work->StepCount = 1`（后续未裁剪的换向段仍按 `currentDirection * currentOdo < 0` 正常递增 `StepCount`）。
 - **shortcut 裁剪提交前守卫与同步（`CutApplied != 0`）**：在写回工作区前先用 `geoPthDiscretCommonPathIntervalsValid` 复用 `apaPathIntervalIsConsistent` 逐段校验裁剪结果（含 `2 <= PtCount <= PATH_PT_MAX` 与末点有限、`odo[PtCount-1]==0`）；若裁剪产生的拼接区间不合法（原版 `geoPthShortCut` 在直行转圆弧换向裁剪时可能出现方向相反），直接放弃本次裁剪并保留裁剪前的有效 `work` 与分段元数据。仅当裁剪结果合法时才写回并按首个换向区间重同步 `St2Idx`（`flipIdx == 0` 置 `0`，`flipIdx > 0` 置 `flipIdx + 1`，否则仅在 `St2Idx > PtCount` 时钳位至 `PtCount`）。
 - 所有原始 `.h` 结构体与 ABI 保持不变。
+
+### 3. 泊出末端直线回正段（`module_lib/apa_parking_search.cpp`，2026-12-22 新增）
+
+- 仅当非泊入反向搜索（`!(std::isfinite(planner.StartPositionTolerance) && planner.StartPositionTolerance > 0.0)`）且目标距起点 `> 0.6 m` 时启用（不影响泊入）。
+- 在当前分辨率的碰撞裕度下，沿 `±goal` 航向尝试构造 `0.60 m`（退回 `0.35 m`）无碰撞末端直线段 `pre -> goal`，先通过 Reeds-Shepp 接到 `pre` 再拼接零曲率直线末段。
+- 非 `Fine` 分辨率下优先筛选带直线末段（`>= 0.30 m`）的候选；极端窄场景在 `Fine` 分辨率仍保留原有曲线末端兜底，确保可行性不退化。
+- 与控制层 `ApaControlSupport.cpp` 中的 `terminalHeadingScale`（仅在无换向直线末段、`remaining <= 1.05 m`、`curvature ≈ 0`、`|endYaw| > 0.5°` 时平滑放大航向增益，最高 `5x`）协同工作，消除泊出末段 `306` 停滞。
+
+### 4. 水平车位（HT）泊出搜索约束对齐（2026-12-23 新增，P0-only）
+
+- **P0（`module_lib/apa_parking_search.cpp`）**：当 `environment.SlotPtsValid` 且四角点有限时构建与安全门同源的 `ApaTargetSlotConstraint_t`（`EnterEdge=1` 对应 `apaSlotOrderFromEntrance` 归一化后的入口边 `P1-P2`）；在 `Search::clear()` 中叠加 `apaTargetSlotConstraintPoseIsClear()`（含 `sweepBound` 裕度），在 `Search::buildField()`/`disk()` 中将 3 条非入口边计入 0 裕度 `rSlot` 栅格障碍，消除无障碍 HT 泊出“搜索穿框 → 安全门拒收 196,451 次 → `expansion_budget`”的不对称盲区。
+- **未启用 P1 `BuildParkingSeed` 的原因**：原版未改动契约测试 `parking_search_direction_regression.c:40` 明确断言 `assert(!parkout || !planner->BuildParkingSeed)`；且 P0 单独即可在 `Resolution::Nominal` 阶段（`603–607` 扩展、`~18 ms`、`0` 拒绝）解决全部 3 个失败的 HT 泊出用例。
 
 ## 版本切换
 

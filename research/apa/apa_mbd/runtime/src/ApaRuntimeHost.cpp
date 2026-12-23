@@ -2,7 +2,6 @@
 #include "ApaNativeCandidate.hpp"
 #include "ApaRecoverySupport.hpp"
 #include "ApaSystemSupport.hpp"
-#include "EvaluateCandidates.hpp"
 
 #include <cmath>
 
@@ -66,9 +65,8 @@ void ApaRuntimeHost::verifyWorkerPlan(const VehicleFeedbackData& feedback,
     }
   } else {
     const Boolean stoppedAtStart = system_detail::atPathStart(lastPlannedPath, feedback);
-    EvaluateCandidates evaluator{};
     const auto checked = stoppedAtStart
-        ? planning::evaluateWorld(lastPlannedPath, task, environment, evaluator)
+        ? planning::evaluateWorld(lastPlannedPath, task, environment)
         : planning::CandidateAdmission{};
     hasNewPlan = checked.path.planOk;
     lastPlannedPath = checked.path;

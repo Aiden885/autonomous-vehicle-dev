@@ -1,0 +1,171 @@
+{
+  "name": "ExecuteSafeTracking",
+  "includes": [
+    "FuncModule.hpp",
+    "ApaTypes.hpp",
+    "CheckControlReplayAndClock.hpp",
+    "ComputeSegmentTrackingPose.hpp",
+    "ProposeLongitudinalAndSteer.hpp",
+    "CheckSafetyAndCommit.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "VehicleFeedbackData feedback;",
+      "ParkingPathData path;",
+      "EnvironmentObstacleData environment;",
+      "DecisionContextData decisionContext;",
+      "Boolean resetTaskState = false;",
+      "ControlFramePreparationData prepared;"
+    ],
+    "Output": [
+      "ApaControlOutputCache result;"
+    ],
+    "Param": [
+      "Real maxAllowedSteer = 0.6598714414429312;",
+      "Real maxSpeedNormal = 0.8;",
+      "Real recoverySpeed = 0.15;",
+      "Real lateralKp = 1.2;",
+      "Real headingKp = 1.5;",
+      "Real safetyBrakeDist = 0.3;",
+      "Real lookaheadDistance = 0.8;",
+      "Real goalDistTolerance = 0.10;",
+      "Real goalYawTolerance = 0.03490658503988659;",
+      "Real standstillThreshold = 0.2;"
+    ],
+    "State": [
+      "Integer currentTargetIndex = 0;",
+      "Integer segmentStartIndex = 0;",
+      "Real lastTimestamp = 0.0;",
+      "Real lateralIntegral = 0.0;",
+      "Real lastSteerOutput = 0.0;",
+      "Real lastThrottleOutput = 0.0;",
+      "Real lastBrakeOutput = 0.0;",
+      "Boolean clockInitialized = false;",
+      "Boolean replayInvalid = false;",
+      "Boolean liveSceneSeen = false;",
+      "std::uint64_t lastLiveSceneVersion = 0;",
+      "std::uint64_t lastTypedNativeFrameId = 0;",
+      "ApaControlInputCache cachedInput;",
+      "ApaControlOutputCache cachedOutput;",
+      "ApaNativeLongitudinalState nativeLongitudinal;",
+      "Real segmentStallElapsed = 0.0;",
+      "Boolean segmentStallTracking = false;"
+    ],
+    "Sub": [
+      "CheckControlReplayAndClock checkReplay;",
+      "ComputeSegmentTrackingPose trackPose;",
+      "ProposeLongitudinalAndSteer proposeCmd;",
+      "CheckSafetyAndCommit commitFrame;"
+    ]
+  },
+  "nodes": [
+    {"name": "checkReplay", "type": "CheckControlReplayAndClock"},
+    {"name": "trackPose", "type": "ComputeSegmentTrackingPose"},
+    {"name": "proposeCmd", "type": "ProposeLongitudinalAndSteer"},
+    {"name": "commitFrame", "type": "CheckSafetyAndCommit"}
+  ],
+  "execution_sequence": [
+    {
+      "node": "checkReplay",
+      "type": "CheckControlReplayAndClock",
+      "inputs": {
+        "feedback": "input.feedback",
+        "path": "input.path",
+        "environment": "input.environment",
+        "decisionContext": "input.decisionContext",
+        "resetTaskState": "input.resetTaskState",
+        "prepared": "input.prepared",
+        "currentTargetIndex": "state.currentTargetIndex",
+        "segmentStartIndex": "state.segmentStartIndex",
+        "lastTimestamp": "state.lastTimestamp",
+        "lastSteerOutput": "state.lastSteerOutput",
+        "clockInitialized": "state.clockInitialized",
+        "replayInvalid": "state.replayInvalid",
+        "liveSceneSeen": "state.liveSceneSeen",
+        "lastLiveSceneVersion": "state.lastLiveSceneVersion",
+        "lastTypedNativeFrameId": "state.lastTypedNativeFrameId",
+        "cachedInput": "state.cachedInput",
+        "cachedOutput": "state.cachedOutput",
+        "nativeLongitudinal": "state.nativeLongitudinal",
+        "segmentStallElapsed": "state.segmentStallElapsed",
+        "segmentStallTracking": "state.segmentStallTracking"
+      }
+    },
+    {
+      "node": "trackPose",
+      "type": "ComputeSegmentTrackingPose",
+      "inputs": {
+        "feedback": "input.feedback",
+        "path": "input.path",
+        "decisionContext": "input.decisionContext",
+        "replayContext": "checkReplayOut.replayContext",
+        "maxSpeedNormal": "param.maxSpeedNormal",
+        "recoverySpeed": "param.recoverySpeed",
+        "lookaheadDistance": "param.lookaheadDistance",
+        "goalDistTolerance": "param.goalDistTolerance",
+        "goalYawTolerance": "param.goalYawTolerance",
+        "standstillThreshold": "param.standstillThreshold"
+      }
+    },
+    {
+      "node": "proposeCmd",
+      "type": "ProposeLongitudinalAndSteer",
+      "inputs": {
+        "feedback": "input.feedback",
+        "path": "input.path",
+        "environment": "input.environment",
+        "decisionContext": "input.decisionContext",
+        "proposeResetTaskState": "input.resetTaskState",
+        "prepared": "input.prepared",
+        "replayContext": "checkReplayOut.replayContext",
+        "trackingContext": "trackPoseOut.trackingContext",
+        "maxAllowedSteer": "param.maxAllowedSteer",
+        "lateralKp": "param.lateralKp",
+        "headingKp": "param.headingKp"
+      }
+    },
+    {
+      "node": "commitFrame",
+      "type": "CheckSafetyAndCommit",
+      "inputs": {
+        "feedback": "input.feedback",
+        "path": "input.path",
+        "environment": "input.environment",
+        "decisionContext": "input.decisionContext",
+        "commitResetTaskState": "input.resetTaskState",
+        "replayContext": "checkReplayOut.replayContext",
+        "trackingContext": "trackPoseOut.trackingContext",
+        "proposalContext": "proposeCmdOut.proposalContext",
+        "prevLateralIntegral": "state.lateralIntegral",
+        "prevLastThrottleOutput": "state.lastThrottleOutput",
+        "prevLastBrakeOutput": "state.lastBrakeOutput",
+        "prevCachedInput": "state.cachedInput",
+        "prevCachedOutput": "state.cachedOutput",
+        "commitStandstillThreshold": "param.standstillThreshold"
+      }
+    }
+  ],
+  "outputs": {
+    "result": "commitFrameOut.result"
+  },
+  "state_updates": {
+    "currentTargetIndex": "commitFrameOut.nextCurrentTargetIndex",
+    "segmentStartIndex": "commitFrameOut.nextSegmentStartIndex",
+    "lastTimestamp": "commitFrameOut.nextLastTimestamp",
+    "lateralIntegral": "commitFrameOut.nextLateralIntegral",
+    "lastSteerOutput": "commitFrameOut.nextLastSteerOutput",
+    "lastThrottleOutput": "commitFrameOut.nextLastThrottleOutput",
+    "lastBrakeOutput": "commitFrameOut.nextLastBrakeOutput",
+    "clockInitialized": "commitFrameOut.nextClockInitialized",
+    "replayInvalid": "commitFrameOut.nextReplayInvalid",
+    "liveSceneSeen": "commitFrameOut.nextLiveSceneSeen",
+    "lastLiveSceneVersion": "commitFrameOut.nextLastLiveSceneVersion",
+    "lastTypedNativeFrameId": "commitFrameOut.nextLastTypedNativeFrameId",
+    "cachedInput": "commitFrameOut.nextCachedInput",
+    "cachedOutput": "commitFrameOut.nextCachedOutput",
+    "nativeLongitudinal": "commitFrameOut.nextNativeLongitudinal",
+    "segmentStallElapsed": "commitFrameOut.nextSegmentStallElapsed",
+    "segmentStallTracking": "commitFrameOut.nextSegmentStallTracking"
+  },
+  "parameter_bindings": {}
+}

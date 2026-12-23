@@ -28,6 +28,7 @@ option(APA_BUILD_NATIVE_BRIDGE "Build the native 1112 prediction and recovery ba
 if(APA_BUILD_NATIVE_BRIDGE)
   add_subdirectory(native1112/bridge)
 endif()
+add_subdirectory(native1112/admission)
 
 # 任务决策组件
 add_subdirectory(CheckDecisionTimestampAndInput)
@@ -40,7 +41,13 @@ add_subdirectory(BuildDecisionOutput)
 add_subdirectory(ApaDecision)
 
 # 运动控制组件
+add_subdirectory(ValidateNativeTelemetry)
+add_subdirectory(ComputeRoadGravityProjection)
 add_subdirectory(PrepareControlFrame)
+add_subdirectory(CheckControlReplayAndClock)
+add_subdirectory(ComputeSegmentTrackingPose)
+add_subdirectory(ProposeLongitudinalAndSteer)
+add_subdirectory(CheckSafetyAndCommit)
 add_subdirectory(ExecuteSafeTracking)
 add_subdirectory(ArbitrateControlOutput)
 add_subdirectory(ApaControl)
@@ -66,7 +73,6 @@ add_subdirectory(EvaluateCandidates)
 add_subdirectory(TransformPathToWorld)
 add_subdirectory(AssemblePlanningDiagnostics)
 add_subdirectory(BuildPlanResult)
-add_subdirectory(native1112/admission)
 
 # 几何候选生成组
 add_subdirectory(VerticalTailIn)
@@ -126,6 +132,14 @@ if(APA_BUILD_TESTS)
   set_tests_properties(apa_world_path_guard PROPERTIES TIMEOUT 5)
   add_test(NAME apa_planning_recovery_guard COMMAND test_apa_planning_guards recovery)
   add_test(NAME apa_native_feedback_replay COMMAND test_apa_planning_guards native-replay)
+  if(TARGET apa1112_typed_prediction)
+    add_executable(test_apa1112_candidate_execution native1112/prediction/candidateExecutionTest.cpp)
+    target_link_libraries(test_apa1112_candidate_execution PRIVATE
+      apa::ResolvePlanningRequest apa::GenerateCandidates)
+    target_include_directories(test_apa1112_candidate_execution SYSTEM PRIVATE
+      "$<TARGET_PROPERTY:apa1112_runtime_core,INTERFACE_SYSTEM_INCLUDE_DIRECTORIES>")
+    add_test(NAME apa1112_candidate_execution COMMAND test_apa1112_candidate_execution)
+  endif()
   add_executable(test_apa1112_discretization_regression native1112/planning/discretizationRegression.cpp)
   target_link_libraries(test_apa1112_discretization_regression PRIVATE apa_mbd_native1112_planning)
   target_include_directories(test_apa1112_discretization_regression SYSTEM PRIVATE

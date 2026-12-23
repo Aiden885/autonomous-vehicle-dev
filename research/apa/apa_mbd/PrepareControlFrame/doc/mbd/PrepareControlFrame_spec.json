@@ -5,7 +5,7 @@
   "version": "2.0.0",
   "author": "赵煜坤",
   "paradigm": "MBD",
-  "architecture_type": "Element",
+  "architecture_type": "CompositeComponent",
   "category": {
     "level_0": "应用模块库",
     "level_1": "APA包",
@@ -20,6 +20,7 @@
     "header_path": "include/mbd/PrepareControlFrame.hpp",
     "source_path": "src/mbd/PrepareControlFrame.cpp",
     "path_base": "component_root",
+    "model_path": "models/PrepareControlFrame.json",
     "input": [
       {
         "name": "feedback",
@@ -44,7 +45,24 @@
     ],
     "param": [],
     "state": [],
-    "sub_modules": []
+    "sub_modules": [
+      {
+        "instance_name": "validateTelemetry",
+        "class_name": "ValidateNativeTelemetry",
+        "type": "LeafElement",
+        "header_path": "../ValidateNativeTelemetry/include/mbd/ValidateNativeTelemetry.hpp",
+        "source_path": "../ValidateNativeTelemetry/src/mbd/ValidateNativeTelemetry.cpp",
+        "description": "核验原生遥测"
+      },
+      {
+        "instance_name": "projectGravity",
+        "class_name": "ComputeRoadGravityProjection",
+        "type": "LeafElement",
+        "header_path": "../ComputeRoadGravityProjection/include/mbd/ComputeRoadGravityProjection.hpp",
+        "source_path": "../ComputeRoadGravityProjection/src/mbd/ComputeRoadGravityProjection.cpp",
+        "description": "计算坡度重力投影"
+      }
+    ]
   },
   "test_cases": [
     {
@@ -52,7 +70,7 @@
       "description": "没有原生实测时不启用同帧物理采样。",
       "evidence": {
         "kind": "source_contract",
-        "source": "PrepareControlFrame/src/mbd/PrepareControlFrame.cpp:16-66"
+        "source": "PrepareControlFrame/src/mbd/PrepareControlFrame.cpp:16-34"
       },
       "input": {
         "feedback": {
@@ -77,7 +95,7 @@
       "description": "有界同帧实测在零航向下将世界 X 重力投影为纵向分量。",
       "evidence": {
         "kind": "source_contract",
-        "source": "PrepareControlFrame/src/mbd/PrepareControlFrame.cpp:20-65"
+        "source": "PrepareControlFrame/src/mbd/PrepareControlFrame.cpp:16-34"
       },
       "input": {
         "feedback": {

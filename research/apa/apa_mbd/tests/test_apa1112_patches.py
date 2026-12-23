@@ -1,4 +1,4 @@
-"""Strict content, scope, diff, and override-completeness verification for native1112 v3 patches."""
+"""Strict content, scope, diff, and override-completeness verification for native1112 patches."""
 import difflib
 import hashlib
 import json
@@ -12,19 +12,19 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 import run_apa_spec_fixtures as spec_runner
 
-VENDOR_ALG = ROOT / "native1112/vendor/apa/apa/module_lib/apa_algorithm/apa"
-PATCH_ALG = ROOT / "native1112/patches/apa_algorithm/apa"
+VENDOR_ROOT = ROOT / "native1112/vendor/apa/apa/module_lib"
+PATCH_ROOT = ROOT / "native1112/patches"
 OVERRIDES_PATH = ROOT / "tests/spec_fixtures_orig_1112_overrides.json"
 
 APPROVED_PATCHES = {
-    "geoLnDirectDisctet.c": {
+    "apa_algorithm/apa/geoLnDirectDisctet.c": {
         "vendor_sha256": "33372db376673a5d2e12743dff57cc54335fdee476bce7a4b0d30567ef3ccede",
         "patch_sha256": "18e0021f6506d7146faafbf7be2e47df22b3400ffa2fcd9a698ae76f97b68289",
         "hunk_anchors": ("if (condReset)", "resetHandled"),
         "max_hunks": 1,
         "line_ranges": ((180, 190),),
     },
-    "geoPthDiscretCommon.c": {
+    "apa_algorithm/apa/geoPthDiscretCommon.c": {
         "vendor_sha256": "e6b9f36c4d2f2d3b555678a3ca10ccf527f2fe3d1c8df8f856ded13fbcea4414",
         "patch_sha256": "2ba22305bc87c756b26b276d0a070d64ef05a0de74afb2fe1499529f7cefa22c",
         "hunk_anchors": (
@@ -37,12 +37,45 @@ APPROVED_PATCHES = {
         "max_hunks": 5,
         "line_ranges": ((1, 5), (19, 25), (52, 58), (142, 148), (151, 158)),
     },
-    "geoTrnDirectDisctet.c": {
+    "apa_algorithm/apa/geoTrnDirectDisctet.c": {
         "vendor_sha256": "22c1002ef7c32f3b4b902d3b8528be629408aa464d24c14f057e287351e9b40b",
         "patch_sha256": "a2ca0ffdcb5feff88c7c860c8114ab4553ea10f9acbc875b2635027f1b126916",
         "hunk_anchors": ("if (condReset)", "resetHandled"),
         "max_hunks": 1,
         "line_ranges": ((238, 248),),
+    },
+    "module_lib/apa_parking_search.cpp": {
+        "vendor_sha256": "9514bfd0d9045a1d3a63e69aba2e5b60285bb0901843ae5146557d747004a9e9",
+        "patch_sha256": "1cb01e68f8ffe8588c83ee31162c74b4e645c97bcb75b8982abb916afde48148",
+        "hunk_anchors": (
+            "apaTargetSlotConstraint.h",
+            "slotConstraint",
+            "apaTargetSlotConstraintPoseIsClear",
+            "rSlot",
+            "useTerminalStraight",
+            "buildTerminalTails",
+            "rsQualityWithTail",
+            "acceptWithTail",
+            "hasStraightTail",
+            "[APA_SEARCH_TERMINAL_TAILS]",
+        ),
+        "max_hunks": 14,
+        "line_ranges": (
+            (1, 5),
+            (84, 90),
+            (118, 125),
+            (154, 160),
+            (206, 212),
+            (224, 230),
+            (244, 250),
+            (316, 323),
+            (385, 392),
+            (438, 445),
+            (468, 475),
+            (627, 634),
+            (738, 745),
+            (771, 778),
+        ),
     },
 }
 
@@ -59,12 +92,15 @@ def sha256(path: Path) -> str:
 class Native1112PatchOverlayTest(unittest.TestCase):
     def test_patch_overlay_matches_approved_files_hashes_and_scope(self):
         actual_files = sorted(
-            p.relative_to(PATCH_ALG).as_posix() for p in PATCH_ALG.rglob("*") if p.is_file()
+            p.relative_to(PATCH_ROOT).as_posix()
+            for p in PATCH_ROOT.rglob("*")
+            if p.is_file() and p.relative_to(PATCH_ROOT).as_posix() != "README.md"
         )
         self.assertEqual(actual_files, sorted(APPROVED_PATCHES.keys()))
         for name, spec in APPROVED_PATCHES.items():
-            vendor_path = VENDOR_ALG / name
-            patch_path = PATCH_ALG / name
+            vendor_rel = name[len("module_lib/"):] if name.startswith("module_lib/") else name
+            vendor_path = VENDOR_ROOT / vendor_rel
+            patch_path = PATCH_ROOT / name
             self.assertEqual(sha256(vendor_path), spec["vendor_sha256"], f"vendor {name} changed")
             self.assertEqual(sha256(patch_path), spec["patch_sha256"], f"unapproved change in {name}")
 

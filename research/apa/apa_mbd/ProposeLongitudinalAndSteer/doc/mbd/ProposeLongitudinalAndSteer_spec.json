@@ -1,0 +1,81 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "ProposeLongitudinalAndSteer",
+  "chinese_name": "试算纵横控制",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "跟踪控制组"
+  },
+  "expected_hierarchy": {
+    "parent": "ExecuteSafeTracking",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "ProposeLongitudinalAndSteerTraits",
+    "header_path": "include/mbd/ProposeLongitudinalAndSteer.hpp",
+    "source_path": "src/mbd/ProposeLongitudinalAndSteer.cpp",
+    "path_base": "component_root",
+    "input": [
+      {"name": "feedback", "type": "VehicleFeedbackData", "unit": "-", "description": "经校验的后轴底盘反馈，含原生执行反馈", "cpp_initializer": "{}"},
+      {"name": "path", "type": "ParkingPathData", "unit": "-", "description": "已接纳的执行路径", "cpp_initializer": "{}"},
+      {"name": "environment", "type": "EnvironmentObstacleData", "unit": "-", "description": "环境障碍物", "cpp_initializer": "{}"},
+      {"name": "decisionContext", "type": "DecisionContextData", "unit": "-", "description": "决策状态机上下文", "cpp_initializer": "{}"},
+      {"name": "proposeResetTaskState", "type": "Boolean", "unit": "-", "description": "试算阶段任务复位标志", "default": false},
+      {"name": "prepared", "type": "ControlFramePreparationData", "unit": "-", "description": "原生反馈的无状态校核结果", "cpp_initializer": "{}"},
+      {"name": "replayContext", "type": "ControlReplayContextData", "unit": "-", "description": "时钟、重放与前置门控上下文", "cpp_initializer": "{}"},
+      {"name": "trackingContext", "type": "SegmentTrackingContextData", "unit": "-", "description": "段内投影与终点停稳上下文", "cpp_initializer": "{}"},
+      {"name": "maxAllowedSteer", "type": "Real", "unit": "rad", "description": "最大前轮转角限幅 (rad)", "default": 0.6598714414429312},
+      {"name": "lateralKp", "type": "Real", "unit": "-", "description": "横向误差比例增益", "default": 1.2},
+      {"name": "headingKp", "type": "Real", "unit": "-", "description": "航向误差比例增益", "default": 1.5}
+    ],
+    "output": [
+      {"name": "proposalContext", "type": "ControlProposalContextData", "unit": "-", "description": "原生纵向与转向限幅试算结果", "cpp_initializer": "{}"}
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "inactive_tracking_keeps_defaults",
+      "description": "跟踪分支未激活时试算输出保持默认值。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ProposeLongitudinalAndSteer/src/mbd/ProposeLongitudinalAndSteer.cpp:17-24"
+      },
+      "input": {
+        "replayContext": {"trackingBranchActive": false},
+        "trackingContext": {"active": false}
+      },
+      "output": {
+        "proposalContext": {"active": false, "steerValid": false, "targetSpeed": 0.0}
+      }
+    },
+    {
+      "id": "straight_offline_proposal_zero_steer",
+      "description": "零偏差直线跟踪时转向试算有效且输出转角为 0。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ProposeLongitudinalAndSteer/src/mbd/ProposeLongitudinalAndSteer.cpp:17-24"
+      },
+      "input": {
+        "replayContext": {"trackingBranchActive": true, "nativeSelected": false},
+        "trackingContext": {"active": true, "gear": 1, "postStopTargetSpeed": 0.4, "steeringRefSpeed": 0.4, "configuredLimit": 0.8}
+      },
+      "output": {
+        "proposalContext": {
+          "active": true,
+          "proposeNative": false,
+          "steerValid": true,
+          "limitedSteer": 0.0,
+          "targetSpeed": 0.4
+        }
+      }
+    }
+  ]
+}

@@ -5,7 +5,7 @@
   "version": "2.0.0",
   "author": "赵煜坤",
   "paradigm": "MBD",
-  "architecture_type": "Element",
+  "architecture_type": "CompositeComponent",
   "category": {
     "level_0": "应用模块库",
     "level_1": "APA包",
@@ -20,6 +20,7 @@
     "header_path": "include/mbd/ExecuteSafeTracking.hpp",
     "source_path": "src/mbd/ExecuteSafeTracking.cpp",
     "path_base": "component_root",
+    "model_path": "models/ExecuteSafeTracking.json",
     "input": [
       {
         "name": "feedback",
@@ -257,7 +258,40 @@
         "default": false
       }
     ],
-    "sub_modules": []
+    "sub_modules": [
+      {
+        "instance_name": "checkReplay",
+        "class_name": "CheckControlReplayAndClock",
+        "type": "LeafElement",
+        "header_path": "../CheckControlReplayAndClock/include/mbd/CheckControlReplayAndClock.hpp",
+        "source_path": "../CheckControlReplayAndClock/src/mbd/CheckControlReplayAndClock.cpp",
+        "description": "核验控帧重放"
+      },
+      {
+        "instance_name": "trackPose",
+        "class_name": "ComputeSegmentTrackingPose",
+        "type": "LeafElement",
+        "header_path": "../ComputeSegmentTrackingPose/include/mbd/ComputeSegmentTrackingPose.hpp",
+        "source_path": "../ComputeSegmentTrackingPose/src/mbd/ComputeSegmentTrackingPose.cpp",
+        "description": "计算段内目标"
+      },
+      {
+        "instance_name": "proposeCmd",
+        "class_name": "ProposeLongitudinalAndSteer",
+        "type": "LeafElement",
+        "header_path": "../ProposeLongitudinalAndSteer/include/mbd/ProposeLongitudinalAndSteer.hpp",
+        "source_path": "../ProposeLongitudinalAndSteer/src/mbd/ProposeLongitudinalAndSteer.cpp",
+        "description": "试算纵横控制"
+      },
+      {
+        "instance_name": "commitFrame",
+        "class_name": "CheckSafetyAndCommit",
+        "type": "LeafElement",
+        "header_path": "../CheckSafetyAndCommit/include/mbd/CheckSafetyAndCommit.hpp",
+        "source_path": "../CheckSafetyAndCommit/src/mbd/CheckSafetyAndCommit.cpp",
+        "description": "安全校验提交"
+      }
+    ]
   },
   "test_cases": [
     {
@@ -265,7 +299,7 @@
       "description": "输入无效时保持制动，不给出已提交投影。",
       "evidence": {
         "kind": "source_contract",
-        "source": "ExecuteSafeTracking/src/mbd/ExecuteSafeTracking.cpp:16-19"
+        "source": "ExecuteSafeTracking/src/mbd/ExecuteSafeTracking.cpp:16-109"
       },
       "input": {
         "feedback": {

@@ -1,0 +1,137 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "ValidateNativeTelemetry",
+  "chinese_name": "核验原生遥测",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "跟踪控制组"
+  },
+  "expected_hierarchy": {
+    "parent": "PrepareControlFrame",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "ValidateNativeTelemetryTraits",
+    "header_path": "include/mbd/ValidateNativeTelemetry.hpp",
+    "source_path": "src/mbd/ValidateNativeTelemetry.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "feedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "经校验的后轴底盘反馈，含原生执行反馈",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "environment",
+        "type": "EnvironmentObstacleData",
+        "unit": "-",
+        "description": "环境障碍物与在线场景版本",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "output": [
+      {
+        "name": "nativePresent",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "输入携带原生执行反馈标志",
+        "default": false
+      },
+      {
+        "name": "telemetryValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "遥测标识、帧号、场景版本与周期校验通过标志",
+        "default": false
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "absent_native_telemetry",
+      "description": "无原生反馈时保持 nativePresent 与 telemetryValid 为 false。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ValidateNativeTelemetry/src/mbd/ValidateNativeTelemetry.cpp:16-41"
+      },
+      "input": {
+        "feedback": {
+          "native": {
+            "present": false
+          }
+        },
+        "environment": {
+          "environmentValid": true
+        }
+      },
+      "output": {
+        "nativePresent": false,
+        "telemetryValid": false
+      }
+    },
+    {
+      "id": "matching_native_telemetry_frame",
+      "description": "有界标识、非零帧号、匹配场景版本与合法周期通过核验。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ValidateNativeTelemetry/src/mbd/ValidateNativeTelemetry.cpp:20-41"
+      },
+      "input": {
+        "feedback": {
+          "native": {
+            "present": true,
+            "frameId": 17,
+            "cycleTime": 0.02
+          }
+        },
+        "environment": {
+          "liveScene": {
+            "present": true,
+            "version": 17
+          }
+        }
+      },
+      "output": {
+        "nativePresent": true,
+        "telemetryValid": true
+      }
+    },
+    {
+      "id": "mismatched_scene_version_rejects_telemetry",
+      "description": "在线场景版本与原生帧号不一致时 telemetryValid 为 false。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ValidateNativeTelemetry/src/mbd/ValidateNativeTelemetry.cpp:27-41"
+      },
+      "input": {
+        "feedback": {
+          "native": {
+            "present": true,
+            "frameId": 17,
+            "cycleTime": 0.02
+          }
+        },
+        "environment": {
+          "liveScene": {
+            "present": true,
+            "version": 18
+          }
+        }
+      },
+      "output": {
+        "nativePresent": true,
+        "telemetryValid": false
+      }
+    }
+  ]
+}

@@ -365,7 +365,7 @@ void verifyStoppedOutsideSegmentEnd() {
 
 void verifyTerminalStop() {
   const auto stepAt = [](double distance, double yaw, double speed, double stoppedTime,
-      double lateral = 0.0, int gear = 2) {
+      double lateral = 0.0, int gear = 2, double lastSteer = 0.0) {
     Control control{};
     auto input = straightInput(gear, speed);
     input.feedback.vehicleX = (gear == 2 ? -1.0 : 1.0) * (5.0 - distance);
@@ -375,6 +375,7 @@ void verifyTerminalStop() {
     auto state = control.getSub().executeTracking.getState();
     const int referenceIndex = static_cast<int>((5.0 - distance) / 0.2);
     state.currentTargetIndex = referenceIndex;
+    state.lastSteerOutput = lastSteer;
     state.nativeLongitudinal.projectionIndex = referenceIndex;
     state.nativeLongitudinal.projectionProgress = 0.2 * referenceIndex;
     control.getSub().executeTracking.setState(state);
@@ -416,6 +417,16 @@ void verifyTerminalStop() {
   const auto outsideTerminal = stepAt(1.45, 0.026, 0.08, 0.0, 0.044);
   expect(outsideTerminal.controlCmd.targetSteer < 0.0,
       "the normal lateral feedback balance must remain unchanged outside the terminal approach");
+  // Straight-terminal heading gain boost (up to 5x) must act only inside the straight end zone.
+  const auto boostedHeading = stepAt(0.45, 0.07, 0.08, 0.0, 0.0, 2, 0.50);
+  expect(boostedHeading.controlCmd.targetSteer > 0.45,
+      "straight terminal heading gain must boost steering above unboosted 1.5 * 0.07");
+  const auto outsideBoost = stepAt(1.45, 0.07, 0.08, 0.0, 0.0, 2, 0.10);
+  expect(std::abs(outsideBoost.controlCmd.targetSteer - 0.105) < 1.0e-4,
+      "heading gain must remain unboosted outside the terminal straight zone");
+  const auto deadbandBoost = stepAt(0.45, 0.005, 0.08, 0.0, 0.0, 2, 0.0);
+  expect(std::abs(deadbandBoost.controlCmd.targetSteer - 0.0075) < 1.0e-4,
+      "heading gain must remain unboosted inside the 0.5 degree deadband");
 }
 
 void verifyLivePrediction() {

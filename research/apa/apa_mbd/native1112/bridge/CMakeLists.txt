@@ -10,6 +10,7 @@ apa_generate_vehicle_profile(profile)
 
 set(alg "${native}/module_lib/apa_algorithm")
 file(GLOB native_c CONFIGURE_DEPENDS "${alg}/apa/*.c")
+set(apa_parking_search_src "${native}/module_lib/apa_parking_search.cpp")
 option(APA_USE_FIXED_1112_DISCRETIZATION "Use fixed 1112 path discretization overrides (OFF builds original 1112 baseline)" ON)
 if(APA_USE_FIXED_1112_DISCRETIZATION)
   set(apa_1112_patches "${CMAKE_CURRENT_LIST_DIR}/../patches/apa_algorithm/apa")
@@ -22,13 +23,15 @@ if(APA_USE_FIXED_1112_DISCRETIZATION)
     "${apa_1112_patches}/geoPthDiscretCommon.c"
     "${apa_1112_patches}/geoTrnDirectDisctet.c")
   message(STATUS "APA native runtime core: using FIXED 1112 discretization patches (v3: Ln/Trn/Common)")
+  set(apa_parking_search_src "${CMAKE_CURRENT_LIST_DIR}/../patches/module_lib/apa_parking_search.cpp")
+  message(STATUS "APA native runtime core: using park-out terminal straightening patch (apa_parking_search.cpp)")
 else()
   message(STATUS "APA native runtime core: using ORIGINAL 1112 vendor discretization")
 endif()
 file(GLOB native_modules CONFIGURE_DEPENDS "${alg}/XXX/src/*.cpp")
 add_library(apa1112_runtime_core STATIC
     ${native_c} ${native_modules}
-    "${native}/module_lib/apa_parking_search.cpp"
+    "${apa_parking_search_src}"
     "${native}/module_lib/apa_native_planning.cpp"
     "${native}/module_lib/apa_motion_prediction.cpp"
     "${native}/module_lib/apa_online_safety.cpp"

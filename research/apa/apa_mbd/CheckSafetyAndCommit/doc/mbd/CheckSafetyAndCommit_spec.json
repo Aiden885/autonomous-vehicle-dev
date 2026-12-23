@@ -1,0 +1,109 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "CheckSafetyAndCommit",
+  "chinese_name": "安全校验提交",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "跟踪控制组"
+  },
+  "expected_hierarchy": {
+    "parent": "ExecuteSafeTracking",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "CheckSafetyAndCommitTraits",
+    "header_path": "include/mbd/CheckSafetyAndCommit.hpp",
+    "source_path": "src/mbd/CheckSafetyAndCommit.cpp",
+    "path_base": "component_root",
+    "input": [
+      {"name": "feedback", "type": "VehicleFeedbackData", "unit": "-", "description": "经校验的后轴底盘反馈，含原生执行反馈", "cpp_initializer": "{}"},
+      {"name": "path", "type": "ParkingPathData", "unit": "-", "description": "已接纳的执行路径", "cpp_initializer": "{}"},
+      {"name": "environment", "type": "EnvironmentObstacleData", "unit": "-", "description": "环境障碍物与在线场景", "cpp_initializer": "{}"},
+      {"name": "decisionContext", "type": "DecisionContextData", "unit": "-", "description": "决策状态机上下文", "cpp_initializer": "{}"},
+      {"name": "commitResetTaskState", "type": "Boolean", "unit": "-", "description": "提交阶段任务复位标志", "default": false},
+      {"name": "replayContext", "type": "ControlReplayContextData", "unit": "-", "description": "时钟、重放与前置门控上下文", "cpp_initializer": "{}"},
+      {"name": "trackingContext", "type": "SegmentTrackingContextData", "unit": "-", "description": "段内投影与终点停稳上下文", "cpp_initializer": "{}"},
+      {"name": "proposalContext", "type": "ControlProposalContextData", "unit": "-", "description": "纵横向试算与限幅上下文", "cpp_initializer": "{}"},
+      {"name": "prevLateralIntegral", "type": "Real", "unit": "-", "description": "上帧预留横向积分状态", "default": 0.0},
+      {"name": "prevLastThrottleOutput", "type": "Real", "unit": "-", "description": "上帧预留油门状态", "default": 0.0},
+      {"name": "prevLastBrakeOutput", "type": "Real", "unit": "-", "description": "上帧预留制动状态", "default": 0.0},
+      {"name": "prevCachedInput", "type": "ApaControlInputCache", "unit": "-", "description": "上帧输入快照缓存", "cpp_initializer": "{}"},
+      {"name": "prevCachedOutput", "type": "ApaControlOutputCache", "unit": "-", "description": "上帧输出快照缓存", "cpp_initializer": "{}"},
+      {"name": "commitStandstillThreshold", "type": "Real", "unit": "s", "description": "终点停稳与停滞确认时长门限 (s)", "default": 0.2}
+    ],
+    "output": [
+      {"name": "result", "type": "ApaControlOutputCache", "unit": "-", "description": "本帧执行结果及已提交投影", "cpp_initializer": "{}"},
+      {"name": "nextCurrentTargetIndex", "type": "Integer", "unit": "-", "description": "写回后的离散轨迹点索引", "default": 0},
+      {"name": "nextSegmentStartIndex", "type": "Integer", "unit": "-", "description": "写回后的挡位段起点索引", "default": 0},
+      {"name": "nextLastTimestamp", "type": "Real", "unit": "s", "description": "写回后的物理反馈时间戳 (s)", "default": 0.0},
+      {"name": "nextLateralIntegral", "type": "Real", "unit": "-", "description": "写回后的预留横向积分状态", "default": 0.0},
+      {"name": "nextLastSteerOutput", "type": "Real", "unit": "rad", "description": "写回后的转向输出 (rad)", "default": 0.0},
+      {"name": "nextLastThrottleOutput", "type": "Real", "unit": "-", "description": "写回后的预留油门状态", "default": 0.0},
+      {"name": "nextLastBrakeOutput", "type": "Real", "unit": "-", "description": "写回后的预留制动状态", "default": 0.0},
+      {"name": "nextClockInitialized", "type": "Boolean", "unit": "-", "description": "写回后的时钟初始化标志", "default": false},
+      {"name": "nextReplayInvalid", "type": "Boolean", "unit": "-", "description": "写回后的重放失效标志", "default": false},
+      {"name": "nextLiveSceneSeen", "type": "Boolean", "unit": "-", "description": "写回后的实时场景会话标志", "default": false},
+      {"name": "nextLastLiveSceneVersion", "type": "std::uint64_t", "unit": "-", "description": "写回后的实时场景版本高水位", "default": 0},
+      {"name": "nextLastTypedNativeFrameId", "type": "std::uint64_t", "unit": "-", "description": "写回后的原生物理帧号", "default": 0},
+      {"name": "nextCachedInput", "type": "ApaControlInputCache", "unit": "-", "description": "写回后的输入快照缓存", "cpp_initializer": "{}"},
+      {"name": "nextCachedOutput", "type": "ApaControlOutputCache", "unit": "-", "description": "写回后的输出快照缓存", "cpp_initializer": "{}"},
+      {"name": "nextNativeLongitudinal", "type": "ApaNativeLongitudinalState", "unit": "-", "description": "写回后的原生纵向控制状态", "cpp_initializer": "{}"},
+      {"name": "nextSegmentStallElapsed", "type": "Real", "unit": "s", "description": "写回后的停滞累计时长 (s)", "default": 0.0},
+      {"name": "nextSegmentStallTracking", "type": "Boolean", "unit": "-", "description": "写回后的停滞计时标志", "default": false}
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "early_error_preserves_full_brake",
+      "description": "前置拦截错误码 5 时输出满制动兜底且不提交投影。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "CheckSafetyAndCommit/src/mbd/CheckSafetyAndCommit.cpp:17-34"
+      },
+      "input": {
+        "replayContext": {
+          "trackingBranchActive": false,
+          "earlyErrorCode": 5,
+          "earlyEmergency": false,
+          "holdActuatorCmd": {"actuatorValid": true, "brakePedal": 1.0, "throttlePedal": 0.0}
+        }
+      },
+      "output": {
+        "result": {
+          "errorCode": 5,
+          "committedProjectionValid": false,
+          "actuatorCmd": {"brakePedal": 1.0, "throttlePedal": 0.0}
+        }
+      }
+    },
+    {
+      "id": "overspeed_latches_304_without_steer_commit",
+      "description": "原生超速锁存时返回 304 急停且不提交新的转向输出。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "CheckSafetyAndCommit/src/mbd/CheckSafetyAndCommit.cpp:17-34"
+      },
+      "input": {
+        "replayContext": {
+          "trackingBranchActive": true,
+          "workingLastSteerOutput": 0.12,
+          "holdActuatorCmd": {"actuatorValid": true, "brakePedal": 1.0, "throttlePedal": 0.0}
+        },
+        "trackingContext": {"active": true, "validGoalParams": true},
+        "proposalContext": {"active": true, "overspeedLatched": true, "steerValid": true, "limitedSteer": 0.25}
+      },
+      "output": {
+        "result": {"errorCode": 304, "emergencyTriggered": true},
+        "nextLastSteerOutput": 0.12
+      }
+    }
+  ]
+}

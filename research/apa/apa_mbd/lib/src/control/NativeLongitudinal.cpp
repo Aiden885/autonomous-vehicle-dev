@@ -22,11 +22,10 @@ Boolean nativeReal(Real value) {
 }
 
 /** @brief Project the vehicle onto the bounded active segment in rear-axle coordinates. */
-ApaMocoPathProjection_t projectSegment(const ExecuteSafeTracking::Input& input, Integer first,
+ApaMocoPathProjection_t projectSegment(const VehicleFeedbackData& feedback,
+    const ParkingPathData& path, Integer first,
     Integer last, const NativeState& history, const ApaMocoPathPointTransferV2Param_t& param) {
   std::array<::Real, 100> x{}, y{}, yaw{};
-  const auto& path = input.path;
-  const auto& feedback = input.feedback;
   for (Integer i = first; i <= last; ++i) {
     const Integer j = i - first;
     x[j] = static_cast<::Real>(path.pointX[i] - feedback.vehicleX);
@@ -93,20 +92,21 @@ std::array<Real, 5> sampleValues(const Telemetry& measured) {
           measured.cycleTime, measured.maxAbsAcceleration};
 }
 
-LongitudinalProposal proposeLongitudinal(const ExecuteSafeTracking::Input& input, const Telemetry& measured,
+LongitudinalProposal proposeLongitudinal(const VehicleFeedbackData& feedback,
+    const ParkingPathData& path, const Telemetry& measured,
     const NativeState& history, Integer first, Integer last,
     Real speedLimit, Real speedReference) {
   LongitudinalProposal result{};
   result.state = history;
   const Boolean valid = nativeReal(speedLimit) && static_cast<::Real>(speedLimit) > 0.02f &&
       nativeReal(speedReference) && speedReference > 0.0 && first < last &&
-      input.path.pathType >= 1 && input.path.pathType <= 5;
+      path.pathType >= 1 && path.pathType <= 5;
   if (valid) {
     auto param = calibration(measured, speedLimit, speedReference);
-    const auto projection = projectSegment(input, first, last, history, param.Path);
-    const ::Real speed = static_cast<::Real>(input.feedback.speed);
+    const auto projection = projectSegment(feedback, path, first, last, history, param.Path);
+    const ::Real speed = static_cast<::Real>(feedback.speed);
     const ::Real acceleration = static_cast<::Real>(measured.longitudinalAcceleration);
-    const Integer gear = input.feedback.gear;
+    const Integer gear = feedback.gear;
     const Integer direction = gear == APA_GEAR_POS_R ? -1 : 1;
     ApaMocoLongiCtrlV2State_t longitudinal{static_cast<::Real>(history.lastSpeed), history.terminalLatch,
         static_cast<::Real>(history.integralError), static_cast<::Real>(history.lastAcceleration)};
@@ -142,14 +142,14 @@ LongitudinalProposal proposeLongitudinal(const ExecuteSafeTracking::Input& input
       param.Longi.SpeedLowerLimit = std::max(param.Longi.SpeedLowerLimit, -endCap);
       ApaMocoLongiCtrlV2Input_t request{};
       request.CtrlPhase = APA_MOCO_TRACK;
-      setRunCounts(input.path, first, request);
+      setRunCounts(path, first, request);
       request.ApaGoDir = direction;
       request.Dist2Go = projection.Remaining;
       request.SegmentLength = projection.Length;
       request.BrakeDistance = braking.Distance;
       request.CrossTrackError = projection.CrossTrackError;
       request.HeadingError = projection.HeadingError;
-      request.ParkingCate = input.path.pathType;
+      request.ParkingCate = path.pathType;
       request.VehicleSpeed = speed;
       request.VehicleAcceleration = acceleration;
       request.GearPos = request.TargetGearReq = gear;
@@ -167,9 +167,9 @@ LongitudinalProposal proposeLongitudinal(const ExecuteSafeTracking::Input& input
           std::isfinite(output.Throttle) && std::isfinite(output.Brake);
       result.remaining = projection.Remaining;
       result.progress = projection.Progress;
-      result.curvature = input.path.curvature[first + projection.Index];
-      result.longitudinalError = projection.X * std::cos(input.feedback.vehicleYaw) +
-          projection.Y * std::sin(input.feedback.vehicleYaw);
+      result.curvature = path.curvature[first + projection.Index];
+      result.longitudinalError = projection.X * std::cos(feedback.vehicleYaw) +
+          projection.Y * std::sin(feedback.vehicleYaw);
       result.lateralError = projection.CrossTrackError;
       result.headingError = projection.HeadingError;
       result.speed = std::abs(command.TargetSpeed);

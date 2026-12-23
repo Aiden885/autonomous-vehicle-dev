@@ -1,0 +1,141 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "ComputeRoadGravityProjection",
+  "chinese_name": "计算坡度重力投影",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "跟踪控制组"
+  },
+  "expected_hierarchy": {
+    "parent": "PrepareControlFrame",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "ComputeRoadGravityProjectionTraits",
+    "header_path": "include/mbd/ComputeRoadGravityProjection.hpp",
+    "source_path": "src/mbd/ComputeRoadGravityProjection.cpp",
+    "path_base": "component_root",
+    "input": [
+      {
+        "name": "feedback",
+        "type": "VehicleFeedbackData",
+        "unit": "-",
+        "description": "经校验的后轴底盘反馈，含航向与道路重力分量",
+        "cpp_initializer": "{}"
+      },
+      {
+        "name": "nativePresent",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "输入携带原生执行反馈标志",
+        "default": false
+      },
+      {
+        "name": "telemetryValid",
+        "type": "Boolean",
+        "unit": "-",
+        "description": "遥测契约校验通过标志",
+        "default": false
+      }
+    ],
+    "output": [
+      {
+        "name": "prepared",
+        "type": "ControlFramePreparationData",
+        "unit": "-",
+        "description": "原生反馈校核与重力投影结果",
+        "cpp_initializer": "{}"
+      }
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "absent_native_keeps_defaults",
+      "description": "无原生反馈时保持准备结果全部字段为默认值。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ComputeRoadGravityProjection/src/mbd/ComputeRoadGravityProjection.cpp:16-46"
+      },
+      "input": {
+        "feedback": {
+          "vehicleYaw": 0.0,
+          "native": {
+            "roadGravityX": 0.5,
+            "roadGravityY": 0.12
+          }
+        },
+        "nativePresent": false,
+        "telemetryValid": false
+      },
+      "output": {
+        "prepared": {
+          "nativePresent": false,
+          "sampleMatches": false,
+          "roadGravityAlongHeading": 0.0
+        }
+      }
+    },
+    {
+      "id": "projects_valid_gravity_along_zero_yaw",
+      "description": "零航向下将合法世界 X 重力投影为纵向分量并置位 sampleMatches。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ComputeRoadGravityProjection/src/mbd/ComputeRoadGravityProjection.cpp:20-45"
+      },
+      "input": {
+        "feedback": {
+          "vehicleYaw": 0.0,
+          "native": {
+            "present": true,
+            "roadGravityX": 0.5,
+            "roadGravityY": 0.12
+          }
+        },
+        "nativePresent": true,
+        "telemetryValid": true
+      },
+      "output": {
+        "prepared": {
+          "nativePresent": true,
+          "sampleMatches": true,
+          "roadGravityAlongHeading": 0.5
+        }
+      }
+    },
+    {
+      "id": "excess_gravity_magnitude_rejects_sample",
+      "description": "重力幅值超过 9.80665 m/s^2 时拒绝样本且保持投影为 0。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ComputeRoadGravityProjection/src/mbd/ComputeRoadGravityProjection.cpp:32-44"
+      },
+      "input": {
+        "feedback": {
+          "vehicleYaw": 0.0,
+          "native": {
+            "present": true,
+            "roadGravityX": 10.0,
+            "roadGravityY": 0.0
+          }
+        },
+        "nativePresent": true,
+        "telemetryValid": true
+      },
+      "output": {
+        "prepared": {
+          "nativePresent": true,
+          "sampleMatches": false,
+          "roadGravityAlongHeading": 0.0
+        }
+      }
+    }
+  ]
+}

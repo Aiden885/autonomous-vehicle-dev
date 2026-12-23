@@ -1,8 +1,17 @@
 # APA 研究与 GAASD 架构
 
-这里保存 APA 原版代码基线（1112）、GAASD 架构及当前 45 组件 MBD 源码（`apa_mbd/`）。
+这里保存 APA 原版代码基线（1112）、GAASD 架构及当前 51 组件 MBD 源码（`apa_mbd/`）。
 
-## 当前版本（2026-12-21-v3a）
+## 当前版本（2026-12-23）
+
+- **51 组件（15 复合、36 元件）**：完成 Phase 3（`PrepareControlFrame` 拆分 +2 叶子）与 Phase 5（`ExecuteSafeTracking` 方案 B 拆分 +4 叶子，见 [ExecuteSafeTracking 方案 B 拆分设计方案](APA_ExecuteSafeTracking_方案B拆分设计方案_20261221.md)）。
+- **垂直泊出 `306` 清零**：`apa_parking_search.cpp` 末端回正直线段 + `ApaControlSupport.cpp` `terminalHeadingScale`，CARLA 0.9.15 正式 5+3 回归全部通过（`27/129/34` 泊出 `306: 1/1/1 -> 0/0/0`、`replans=[]`）。
+- **单向依赖重构**：新增 `lib/include/ApaCandidateEvaluation.hpp`、`lib/src/ApaCandidateEvaluation.cpp` 与 `tests/test_dependency_direction.py`，消除全部支撑/原生 `.so` 对 51 个 MBD 组件的反向 `DT_NEEDED`。
+- **水平车位（HT）泊出 P0 约束对齐修复**：在 `native1112/patches/module_lib/apa_parking_search.cpp` 中对齐车位 3 条非入口边硬约束，18 组离线泊出 **16/16 有效通过 + 2/2 受阻安全拒绝（`err=31`）**；维持 4 份批准补丁，原始 `native1112/vendor/apa/apa/` 保持 331/331 零差异。
+- **验证结果**：Docker GCC 9.4.0 CTest **`40/40 PASS`**、Clang 10 离线 **`24/24 PASS`**、规格回放 **`100/100 PASS`**、Round-3 **`898/0`**、Python `unittest` **`55/55 OK`**、`1126 codescan-cpp` **`51/51`**（15 复合组件 **`83/83`** 输出接通）、`ELF_FAILS=0`。
+- **说明**：当前 `master` 提交仅同步源码与文档，暂未附带新的 Release ZIP（既有 `apa-mbd-20261221-v3a` 保持不变）；待后续修改确认后再重新打包发布。
+
+## 阶段记录（2026-12-21-v3a）
 
 - 45 组件（13 复合、32 元件），合入 1112 路径离散化 `v3a` 补丁集（3 个覆盖文件，原始 `vendor` 保持 331/331 零差异）：原生 Docker GCC 9.4.0 CTest **`40/40 PASS`**、离线 Clang 10 **`24/24 PASS`**、Round-3 **`898/0`**。
 - 同步 [GAASD 局部状态与参数共享可行性验证](APA_GAASD局部状态与参数共享可行性验证.md) 与 `gaas_codegen 2.26.12.21` 最小复现包 [GAASD_codegen_bug_repro_20261221/](GAASD_codegen_bug_repro_20261221/)。

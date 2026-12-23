@@ -3,12 +3,7 @@
 #include "ApaTypes.hpp"
 #include "ApaNativePlanningTypes.hpp"
 
-namespace apa {
-
-class BuildPlanResult;
-class EvaluateCandidates;
-
-namespace planning {
+namespace apa::planning {
 
 /** @brief 候选路径接纳审核结果封装 */
 struct CandidateAdmission {
@@ -31,15 +26,8 @@ NativeParkingResult runCandidateStage(const NativeParkingRequest& request,
     NativeParkingStage stage, const NativeParkingPrelude& resolved = {},
     const NativeParkingResult* geometryIncumbent = nullptr);
 
-/// @brief 在发布前将局部候选路径转换至世界坐标系并执行安全检查
-CandidateAdmission evaluateLocal(const ParkingPathData& path,
-    const ParkingTaskData& task, const EnvironmentObstacleData& environment,
-    BuildPlanResult& builder, EvaluateCandidates& evaluator);
-
 /// @brief 在采纳异步 Worker 规划结果前按当前场景复核世界坐标系路径
 CandidateAdmission evaluateWorld(const ParkingPathData& path,
-    const ParkingTaskData& task, const EnvironmentObstacleData& environment,
-    EvaluateCandidates& evaluator);
+    const ParkingTaskData& task, const EnvironmentObstacleData& environment);
 
-} // namespace planning
-} // namespace apa
+} // namespace apa::planning

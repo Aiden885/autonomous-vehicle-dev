@@ -2,6 +2,10 @@
 
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
+#include "CheckControlReplayAndClock.hpp"
+#include "ComputeSegmentTrackingPose.hpp"
+#include "ProposeLongitudinalAndSteer.hpp"
+#include "CheckSafetyAndCommit.hpp"
 
 namespace apa {
 
@@ -58,22 +62,40 @@ struct ExecuteSafeTrackingTraits {
   };
 
   /** @brief 子模块集合 */
-  struct Sub {};
+  struct Sub {
+    CheckControlReplayAndClock checkReplay;      ///< 核验控帧时钟、重放与前置门控
+    ComputeSegmentTrackingPose trackPose;        ///< 计算段内最近点、换向等待与终点停稳判据
+    ProposeLongitudinalAndSteer proposeCmd;      ///< 试算原生纵向踏板与前轮转角限幅
+    CheckSafetyAndCommit commitFrame;            ///< 安全校验、306 保护、指令仲裁与状态快照生成
+  };
 };
 
+/**
+ * @brief 独占全部 17 项控制状态与 10 项参数，纯前向编排四个无状态控制子元件
+ */
 class ExecuteSafeTracking : public FuncModule<ExecuteSafeTrackingTraits> {
  public:
-  using FuncModule::FuncModule;
+  ExecuteSafeTracking(Param param = Param{}, State state = State{})
+      : FuncModule{Sub{
+            CheckControlReplayAndClock(CheckControlReplayAndClockTraits::Param{},
+                CheckControlReplayAndClockTraits::State{}),
+            ComputeSegmentTrackingPose(ComputeSegmentTrackingPoseTraits::Param{},
+                ComputeSegmentTrackingPoseTraits::State{}),
+            ProposeLongitudinalAndSteer(ProposeLongitudinalAndSteerTraits::Param{},
+                ProposeLongitudinalAndSteerTraits::State{}),
+            CheckSafetyAndCommit(CheckSafetyAndCommitTraits::Param{},
+                CheckSafetyAndCommitTraits::State{}),
+        }, std::move(param), std::move(state)} {}
 
   /**
-   * @brief 独占控制状态，原子执行跟踪试算、安全判定和状态提交
+   * @brief 独占控制状态，编排重放核验、段内跟踪、纵横试算与安全提交
    * @cn_name 安全跟踪轨迹
-   * @type element
+   * @type component
    * @tag_level0 应用模块库
    * @tag_level1 APA包
    * @tag_level2 跟踪控制组
    * @version 2.0.0
-   * @date 2026-12-08
+   * @date 2026-12-21
    * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;

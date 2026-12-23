@@ -1,0 +1,87 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "ComputeSegmentTrackingPose",
+  "chinese_name": "计算段内目标",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "跟踪控制组"
+  },
+  "expected_hierarchy": {
+    "parent": "ExecuteSafeTracking",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "ComputeSegmentTrackingPoseTraits",
+    "header_path": "include/mbd/ComputeSegmentTrackingPose.hpp",
+    "source_path": "src/mbd/ComputeSegmentTrackingPose.cpp",
+    "path_base": "component_root",
+    "input": [
+      {"name": "feedback", "type": "VehicleFeedbackData", "unit": "-", "description": "经校验的后轴底盘反馈", "cpp_initializer": "{}"},
+      {"name": "path", "type": "ParkingPathData", "unit": "-", "description": "已接纳的执行路径", "cpp_initializer": "{}"},
+      {"name": "decisionContext", "type": "DecisionContextData", "unit": "-", "description": "决策状态机上下文", "cpp_initializer": "{}"},
+      {"name": "replayContext", "type": "ControlReplayContextData", "unit": "-", "description": "时钟、重放与前置门控上下文", "cpp_initializer": "{}"},
+      {"name": "maxSpeedNormal", "type": "Real", "unit": "m/s", "description": "正常泊车限速 (m/s)", "default": 0.8},
+      {"name": "recoverySpeed", "type": "Real", "unit": "m/s", "description": "恢复前缀限速红线 (m/s)", "default": 0.15},
+      {"name": "lookaheadDistance", "type": "Real", "unit": "m", "description": "前视距离 (m)", "default": 0.8},
+      {"name": "goalDistTolerance", "type": "Real", "unit": "m", "description": "到位停车距离容差 (m)", "default": 0.1},
+      {"name": "goalYawTolerance", "type": "Real", "unit": "rad", "description": "到位停正角度容差 (rad)", "default": 0.03490658503988659},
+      {"name": "standstillThreshold", "type": "Real", "unit": "s", "description": "终点停稳确认时长门限 (s)", "default": 0.2}
+    ],
+    "output": [
+      {"name": "trackingContext", "type": "SegmentTrackingContextData", "unit": "-", "description": "段内投影、换向等待与终点停稳上下文", "cpp_initializer": "{}"}
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "inactive_replay_keeps_defaults",
+      "description": "前置未激活跟踪分支时输出保持默认值。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ComputeSegmentTrackingPose/src/mbd/ComputeSegmentTrackingPose.cpp:17-24"
+      },
+      "input": {
+        "replayContext": {"trackingBranchActive": false}
+      },
+      "output": {
+        "trackingContext": {"active": false, "nearest": 0, "stopAtGoal": false}
+      }
+    },
+    {
+      "id": "goal_pose_reached_stops_at_goal",
+      "description": "终点距离与航向均在容差内且停稳时长达标时触发 poseReached 与 stopAtGoal。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ComputeSegmentTrackingPose/src/mbd/ComputeSegmentTrackingPose.cpp:17-24"
+      },
+      "input": {
+        "feedback": {"vehicleX": 1.0, "vehicleY": 0.0, "vehicleYaw": 0.0, "speed": 0.0, "gear": 1, "standstill": true, "standstillDuration": 0.25},
+        "replayContext": {"trackingBranchActive": true},
+        "path": {
+          "planOk": true,
+          "pointCount": 2,
+          "pointX": [0.0, 1.0],
+          "gear": [1, 1],
+          "targetSpeed": [0.4, 0.0]
+        }
+      },
+      "output": {
+        "trackingContext": {
+          "active": true,
+          "nearGoal": true,
+          "poseReached": true,
+          "stopAtGoal": true,
+          "goalHoldConfirmed": true,
+          "shiftHoldConfirmed": true
+        }
+      }
+    }
+  ]
+}

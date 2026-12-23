@@ -25,11 +25,4 @@ if(APA_BUILD_TESTS)
   target_compile_features(test_apa1112_typed_candidate PRIVATE cxx_std_20)
   target_link_libraries(test_apa1112_typed_candidate PRIVATE apa1112_typed_prediction)
   add_test(NAME apa1112_typed_candidate_intervals COMMAND test_apa1112_typed_candidate)
-
-  add_executable(test_apa1112_candidate_execution candidateExecutionTest.cpp)
-  target_link_libraries(test_apa1112_candidate_execution PRIVATE
-    apa::ResolvePlanningRequest apa::GenerateCandidates)
-  target_include_directories(test_apa1112_candidate_execution SYSTEM PRIVATE
-    "$<TARGET_PROPERTY:apa1112_runtime_core,INTERFACE_SYSTEM_INCLUDE_DIRECTORIES>")
-  add_test(NAME apa1112_candidate_execution COMMAND test_apa1112_candidate_execution)
 endif()

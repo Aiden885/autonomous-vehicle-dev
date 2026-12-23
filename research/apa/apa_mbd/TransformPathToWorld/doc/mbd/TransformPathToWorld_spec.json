@@ -83,7 +83,7 @@
       "description": "Apply 90-degree goal-frame transform back into world coordinates.",
       "evidence": {
         "kind": "source_contract",
-        "source": "TransformPathToWorld/src/mbd/TransformPathToWorld.cpp:17-67"
+        "source": "lib/src/ApaCandidateEvaluation.cpp:8-60"
       },
       "input": {
         "enabled": true,
@@ -116,7 +116,7 @@
       "description": "Invalid path with zero upstream error defaults to 42; non-zero upstream error takes precedence.",
       "evidence": {
         "kind": "source_contract",
-        "source": "TransformPathToWorld/src/mbd/TransformPathToWorld.cpp:24-62"
+        "source": "lib/src/ApaCandidateEvaluation.cpp:18-55"
       },
       "input": {
         "enabled": true,
@@ -159,7 +159,7 @@
       "description": "Reject undersized and oversized paths instead of truncating or publishing them.",
       "evidence": {
         "kind": "source_contract",
-        "source": "TransformPathToWorld/src/mbd/TransformPathToWorld.cpp:24-62"
+        "source": "lib/src/ApaCandidateEvaluation.cpp:18-55"
       },
       "input": {"localPath": {"planOk": true, "pointCount": 105}},
       "output": {
@@ -178,7 +178,7 @@
       "description": "Reject the entire path if its last active sample has an invalid heading.",
       "evidence": {
         "kind": "source_contract",
-        "source": "TransformPathToWorld/src/mbd/TransformPathToWorld.cpp:41-62"
+        "source": "lib/src/ApaCandidateEvaluation.cpp:35-55"
       },
       "input": {"localPath": {"planOk": true, "pointCount": 2, "pointYaw": [0.0, 7.0]}},
       "output": {

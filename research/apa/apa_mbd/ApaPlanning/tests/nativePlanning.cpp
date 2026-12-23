@@ -207,6 +207,72 @@ int main() {
             std::abs(exit.totalLength - 5.0) < 0.05 &&
             exit.gear[0] == 2 && exit.gear[exit.pointCount - 1] == 2,
         "fixed 1112 park-out must produce a single reverse straight segment");
+  // Curved park-out must end with a >= 0.30 m zero-curvature straightening segment.
+  input = lifecycleScene();
+  input.feedback.vehicleX = 5.0;
+  input.feedback.vehicleY = 0.0;
+  input.task.parkingAction = 2;
+  input.task.targetX = -4.0;
+  input.task.targetY = 2.5;
+  input.task.targetYaw = 0.0;
+  planner.run(input, output);
+  checkTrajectory(input, output);
+  const auto& curvedExit = output.plannedPath;
+  const int finalGear = curvedExit.gear[curvedExit.pointCount - 1];
+  double straightTailLen = 0.0;
+  for (int i = curvedExit.pointCount - 2; i >= 0; --i) {
+    if (curvedExit.gear[i] != finalGear) break;
+    const double dyaw = std::abs(std::remainder(
+        curvedExit.pointYaw[i + 1] - curvedExit.pointYaw[i], 2.0 * std::acos(-1.0)));
+    if (dyaw >= 1.0e-3) break;
+    straightTailLen += std::hypot(
+        curvedExit.pointX[i + 1] - curvedExit.pointX[i],
+        curvedExit.pointY[i + 1] - curvedExit.pointY[i]);
+  }
+  check(output.planningSuccess && straightTailLen >= 0.30 - 1.0e-4,
+        "curved park-out must append a >= 0.30 m straight terminal segment");
+
+  // Parallel (HT) park-out: unobstructed left/right exits and walled multi-segment exit.
+  const auto htParkOut = [](double xFront, double xBack, double yNeg, double yPos,
+                            int entr, double tarX, double tarY, double tarYaw) {
+    auto scene = lifecycleScene();
+    scene.feedback.vehicleX = 0.0;
+    scene.feedback.vehicleY = 0.0;
+    scene.feedback.vehicleYaw = 0.0;
+    scene.task.parkingAction = 2;
+    scene.task.targetSlotKind = 2;
+    scene.task.targetX = tarX;
+    scene.task.targetY = tarY;
+    scene.task.targetYaw = tarYaw;
+    scene.task.slotEntranceEdge = entr;
+    scene.task.slotPoint1X = xFront; scene.task.slotPoint1Y = yNeg;
+    scene.task.slotPoint2X = xFront; scene.task.slotPoint2Y = yPos;
+    scene.task.slotPoint3X = xBack;  scene.task.slotPoint3Y = yPos;
+    scene.task.slotPoint4X = xBack;  scene.task.slotPoint4Y = yNeg;
+    scene.task.slotLength = xFront - xBack;
+    scene.task.slotWidth = yPos - yNeg;
+    return scene;
+  };
+  input = htParkOut(4.2, -2.0, -1.25, 1.25, 2, 6.0, 3.2, 0.0);
+  planner.run(input, output);
+  checkTrajectory(input, output);
+  check(output.planningSuccess && output.plannedPath.pointCount >= 2 &&
+            output.plannedPath.pointCount <= 100,
+        "HT unobstructed left-turn park-out must succeed within capacity");
+
+  input = htParkOut(4.2, -2.0, -1.25, 1.25, 4, 6.0, -3.2, 0.0);
+  planner.run(input, output);
+  checkTrajectory(input, output);
+  check(output.planningSuccess && output.plannedPath.pointCount >= 2 &&
+            output.plannedPath.pointCount <= 100,
+        "HT unobstructed right-turn park-out must succeed within capacity");
+
+  input = htParkOut(4.2, -2.0, -1.5, 1.5, 2, 6.0, 3.0, 0.0);
+  planner.run(input, output);
+  checkTrajectory(input, output);
+  check(output.planningSuccess && output.plannedPath.pointCount >= 2 &&
+            output.plannedPath.pointCount <= 100,
+        "HT kind_ht_exit park-out must succeed within capacity");
 #else
   // With the unmodified 1112 sampler this route starts in reverse and the
   // selected search candidate finishes with a short forward correction.

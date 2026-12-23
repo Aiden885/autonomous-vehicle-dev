@@ -1,0 +1,57 @@
+{
+  "name": "PrepareControlFrame",
+  "includes": [
+    "FuncModule.hpp",
+    "ApaTypes.hpp",
+    "ValidateNativeTelemetry.hpp",
+    "ComputeRoadGravityProjection.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "VehicleFeedbackData feedback;",
+      "EnvironmentObstacleData environment;"
+    ],
+    "Output": [
+      "ControlFramePreparationData prepared;"
+    ],
+    "Param": [],
+    "State": [],
+    "Sub": [
+      "ValidateNativeTelemetry validateTelemetry;",
+      "ComputeRoadGravityProjection projectGravity;"
+    ]
+  },
+  "nodes": [
+    {
+      "name": "validateTelemetry",
+      "type": "ValidateNativeTelemetry"
+    },
+    {
+      "name": "projectGravity",
+      "type": "ComputeRoadGravityProjection"
+    }
+  ],
+  "execution_sequence": [
+    {
+      "node": "validateTelemetry",
+      "type": "ValidateNativeTelemetry",
+      "inputs": {
+        "feedback": "input.feedback",
+        "environment": "input.environment"
+      }
+    },
+    {
+      "node": "projectGravity",
+      "type": "ComputeRoadGravityProjection",
+      "inputs": {
+        "feedback": "input.feedback",
+        "nativePresent": "validateTelemetryOut.nativePresent",
+        "telemetryValid": "validateTelemetryOut.telemetryValid"
+      }
+    }
+  ],
+  "outputs": {
+    "prepared": "projectGravityOut.prepared"
+  },
+  "parameter_bindings": {}
+}

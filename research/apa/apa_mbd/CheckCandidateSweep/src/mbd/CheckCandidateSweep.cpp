@@ -1,5 +1,5 @@
 #include "CheckCandidateSweep.hpp"
-#include "ApaStaticSweep.hpp"
+#include "ApaCandidateEvaluation.hpp"
 
 namespace apa {
 
@@ -15,28 +15,9 @@ namespace apa {
  * @author 赵煜坤
  */
 void CheckCandidateSweep::run(const Input& input, Output& output) {
-  output = {};
-  if (!input.enabled) {
-    return;
-  }
-  const Integer count = input.candidatePath.pointCount;
-  const Boolean dimensionsValid = param_.rearOverhang > 0.0 &&
-      param_.vehicleLength > param_.rearOverhang && param_.vehicleWidth > 0.0 &&
-      param_.safeClearanceThreshold >= 0.0;
-  if (!input.candidatePath.planOk || count <= 0 || count > 100 || !dimensionsValid) {
-    output.isSweepCollisionFree = false;
-    output.minObstacleDistance = 0.0;
-    output.sweepErrorCode = 60;
-  } else {
-    const staticSweep::Footprint body{param_.vehicleLength - param_.rearOverhang,
-        param_.rearOverhang, param_.vehicleWidth * 0.5, param_.safeClearanceThreshold};
-    const Real minObsDist = staticSweep::pathClearance(input.environment, input.candidatePath, 0, body);
-    const Boolean collisionDetected = minObsDist == 0.0;
-
-    output.isSweepCollisionFree = !collisionDetected;
-    output.minObstacleDistance = minObsDist;
-    output.sweepErrorCode = collisionDetected ? 61 : 0;
-  }
+  candidate_eval::checkCandidateSweep(input.candidatePath, input.environment, input.enabled,
+      param_.vehicleLength, param_.vehicleWidth, param_.safeClearanceThreshold, param_.rearOverhang,
+      output.isSweepCollisionFree, output.minObstacleDistance, output.sweepErrorCode);
 }
 
 } // namespace apa

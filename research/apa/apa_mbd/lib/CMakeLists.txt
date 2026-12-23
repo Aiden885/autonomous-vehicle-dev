@@ -5,6 +5,7 @@ if(NOT TARGET apa::ApaSupport)
     add_library(ApaSupport SHARED
         src/ApaTypes.cpp
         src/ApaStaticSweep.cpp
+        src/ApaCandidateEvaluation.cpp
         src/ApaNativeCandidate.cpp
         src/ApaNativePathAssembly.cpp
         src/ApaInputValidation.cpp
@@ -50,13 +51,14 @@ if(NOT TARGET apa::FuncModule)
         ../common/include/ApaNativePlanningTypes.hpp
         include/ApaPlanningDiagnostics.hpp
         include/ApaControlFrame.hpp
+        include/ApaControlSteps.hpp
         include/ApaStaticSweep.hpp
+        include/ApaCandidateEvaluation.hpp
         include/ApaNativeCandidate.hpp
         include/ApaNativePathAssembly.hpp
         include/ApaInputValidation.hpp
         include/ApaDecisionSupport.hpp
         include/ApaSystemSupport.hpp
         include/ApaRecoverySupport.hpp
-        include/ApaPlanningWorker.hpp
         DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/apa")
 endif()

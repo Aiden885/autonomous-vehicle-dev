@@ -15,10 +15,4 @@ struct NativeLongitudinalFeedback {
   Real maxAbsAcceleration = 0.0;         ///< 来自已验证标定表的纵向加速度正向限幅 (m/s^2)
 };
 
-/** @brief 在同一所有者内核验顺序、试算、检查安全并提交；实测覆写仅供对照测试 */
-template <typename Traits>
-void runPreparedControlFrame(const typename Traits::Input& input, const typename Traits::Param& param,
-    typename Traits::State& state, const NativeLongitudinalFeedback* injected,
-    ApaControlOutputCache& output);
-
 } // namespace apa::control

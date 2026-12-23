@@ -1,8 +1,12 @@
 if(NOT TARGET apa::SystemSupport)
   add_library(ApaSystemSupport SHARED ApaPlanningWorker.cpp)
   install(TARGETS ApaSystemSupport LIBRARY DESTINATION lib)
+  install(FILES ApaPlanningWorker.hpp DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/apa")
   add_library(apa::SystemSupport ALIAS ApaSystemSupport)
   set_target_properties(ApaSystemSupport PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  target_include_directories(ApaSystemSupport PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/apa>)
   target_link_libraries(ApaSystemSupport PUBLIC
     apa::FuncModule
     apa::ApaPlanning
