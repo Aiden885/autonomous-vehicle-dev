@@ -1,7 +1,7 @@
 if(NOT TARGET apa::RecoverySupport)
   add_library(ApaRecoverySupport SHARED ApaRecoverySupport.cpp)
   add_library(apa::RecoverySupport ALIAS ApaRecoverySupport)
-  target_link_libraries(ApaRecoverySupport PUBLIC apa::FuncModule)
+  target_link_libraries(ApaRecoverySupport PUBLIC apa::ApaSupport)
   target_compile_features(ApaRecoverySupport PUBLIC cxx_std_20)
   if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(ApaRecoverySupport PRIVATE -Wall -Wextra -Wpedantic)

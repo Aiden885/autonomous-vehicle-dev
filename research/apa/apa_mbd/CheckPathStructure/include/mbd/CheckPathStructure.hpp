@@ -2,7 +2,7 @@
 
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
-
+#include <ApaCandidateEvaluation.hpp>
 namespace apa {
 
 /** @brief CheckPathStructureTraits 路径结构完整性检查特征定义 */

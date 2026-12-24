@@ -3,7 +3,7 @@
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
 #include "ApaNativePlanningTypes.hpp"
-
+#include <ApaNativeCandidate.hpp>
 namespace apa {
 
 /** @brief DiagonalParkingTraits 斜列泊入几何规划特征定义 */

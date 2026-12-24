@@ -2,6 +2,7 @@
 
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
+#include <ApaStaticSweep.hpp>
 
 namespace apa {
 

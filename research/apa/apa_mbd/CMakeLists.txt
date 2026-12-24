@@ -22,7 +22,7 @@ if(APA_BUILD_TESTS)
 endif()
 
 # 基础库
-add_subdirectory(lib)
+add_subdirectory(common)
 option(APA_USE_FIXED_1112_DISCRETIZATION "Use fixed 1112 path discretization overrides (OFF builds original 1112 baseline)" ON)
 option(APA_BUILD_NATIVE_BRIDGE "Build the native 1112 prediction and recovery backend" ON)
 if(APA_BUILD_NATIVE_BRIDGE)

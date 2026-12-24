@@ -2,7 +2,7 @@
 
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
-
+#include <ApaControlSteps.hpp>
 namespace apa {
 
 /** @brief ProposeLongitudinalAndSteerTraits 试算纵横控制特征定义 */

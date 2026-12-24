@@ -3,7 +3,7 @@
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
 #include "ApaNativePlanningTypes.hpp"
-
+#include <ApaNativeCandidate.hpp>
 namespace apa {
 
 /** @brief AssemblePlanningDiagnosticsTraits 生成规划诊断特征定义 */

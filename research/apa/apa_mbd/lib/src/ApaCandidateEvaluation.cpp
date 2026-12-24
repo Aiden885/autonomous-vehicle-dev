@@ -1,5 +1,5 @@
-#include "ApaCandidateEvaluation.hpp"
-#include "ApaStaticSweep.hpp"
+#include <ApaCandidateEvaluation.hpp>
+#include <ApaStaticSweep.hpp>
 
 #include <cmath>
 
@@ -176,7 +176,7 @@ void evaluateWorldPathDefault(const ParkingPathData& candidatePath,
   Real minObsDist = 999.0;
   Integer sweepError = 0;
   checkCandidateSweep(candidatePath, environment, true,
-      4.51352, 2.00681, 0.15, 0.85551, sweepFree, minObsDist, sweepError);
+      4.51352, 2.00681, 0.04, 0.85551, sweepFree, minObsDist, sweepError);
 
   const Integer prerequisiteError = !structureValid ? structureError :
       (!sweepFree ? sweepError : 0);

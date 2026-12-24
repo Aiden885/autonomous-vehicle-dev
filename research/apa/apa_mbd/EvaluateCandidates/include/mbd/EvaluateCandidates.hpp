@@ -52,7 +52,7 @@ class EvaluateCandidates : public FuncModule<EvaluateCandidatesTraits> {
             CheckCandidateSweep(CheckCandidateSweepTraits::Param{
                 .vehicleLength = 4.51352,
                 .vehicleWidth = 2.00681,
-                .safeClearanceThreshold = 0.15,
+                .safeClearanceThreshold = 0.04,
                 .rearOverhang = 0.85551,
             }, CheckCandidateSweepTraits::State{}),
             CompareCandidateQuality(CompareCandidateQualityTraits::Param{

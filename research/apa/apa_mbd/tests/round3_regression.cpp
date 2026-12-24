@@ -1054,7 +1054,7 @@ void testAfter_priorCoreRegressions() {
     apa::ApaControl::Input in{};
     in.feedback.valid = true;
     in.feedback.timestamp = 20.0;
-    in.feedback.vehicleX = 1.95;
+    in.feedback.vehicleX = 1.98;
     in.feedback.gear = 1;
     in.feedback.standstill = true;
     in.decisionContext.allowTracking = true;

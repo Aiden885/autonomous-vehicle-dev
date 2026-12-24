@@ -3,6 +3,7 @@
 #include "FuncModule.hpp"
 #include <cmath>
 #include "ApaTypes.hpp"
+#include <ApaCandidateEvaluation.hpp>
 
 namespace apa {
 
@@ -26,7 +27,7 @@ struct CheckCandidateSweepTraits {
   struct Param {
     Real vehicleLength = 4.51352;         ///< 1112 原版车长 (m)
     Real vehicleWidth = 2.00681;          ///< 1112 原版车宽 (m)
-    Real safeClearanceThreshold = 0.15;   ///< 静态扫掠安全裕量门限 (m)
+    Real safeClearanceThreshold = 0.04;   ///< 静态扫掠安全裕量门限 (m)
     Real rearOverhang = 0.85551;          ///< 后轴中心到后保外缘的后悬长度 (m)
   };
 

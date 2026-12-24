@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 project(ApaPlanning VERSION 1.0.0 LANGUAGES C CXX)
 
 if(NOT TARGET apa::FuncModule)
-  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../lib" "${CMAKE_CURRENT_BINARY_DIR}/_deps/lib")
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../common" "${CMAKE_CURRENT_BINARY_DIR}/_deps/common")
 endif()
 if(NOT TARGET apa::PreparePlanningScene)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../PreparePlanningScene" "${CMAKE_CURRENT_BINARY_DIR}/_deps/PreparePlanningScene")

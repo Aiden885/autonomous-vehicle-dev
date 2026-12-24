@@ -2,7 +2,7 @@
 
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
-
+#include <ApaRecoverySupport.hpp>
 namespace apa {
 
 /** @brief 判定恢复条件接口 */

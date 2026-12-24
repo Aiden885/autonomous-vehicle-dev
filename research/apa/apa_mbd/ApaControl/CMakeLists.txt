@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 project(ApaControl VERSION 1.0.0 LANGUAGES C CXX)
 
 if(NOT TARGET apa::FuncModule)
-  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../lib" "${CMAKE_CURRENT_BINARY_DIR}/_deps/lib")
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../common" "${CMAKE_CURRENT_BINARY_DIR}/_deps/common")
 endif()
 foreach(child IN ITEMS PrepareControlFrame ExecuteSafeTracking ArbitrateControlOutput)
   if(NOT TARGET apa::${child})

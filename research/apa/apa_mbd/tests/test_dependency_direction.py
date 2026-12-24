@@ -103,6 +103,48 @@ class DependencyDirectionTest(unittest.TestCase):
         self.assertGreater(adm_pos, 0)
         self.assertGreater(first_mbd_pos, adm_pos)
 
+    def test_support_and_native_do_not_reference_common_headers(self) -> None:
+        forbidden = ("ApaTypes.hpp", "ApaNativePlanningTypes.hpp", "FuncModule.hpp", "common/include")
+        source_exts = {".c", ".cc", ".cpp", ".h", ".hpp"}
+        violations: list[str] = []
+        for base in (ROOT / "lib" / "include", ROOT / "lib" / "src", ROOT / "native1112"):
+            if not base.exists():
+                continue
+            for path in sorted(base.rglob("*")):
+                if not path.is_file() or path.suffix not in source_exts:
+                    continue
+                rel = path.relative_to(ROOT)
+                if "vendor" in rel.parts or rel.parts[:3] == ("lib", "src", "system"):
+                    continue
+                text = path.read_text(encoding="utf-8", errors="replace")
+                for kw in forbidden:
+                    if kw in text:
+                        violations.append(f"{rel}: forbidden common ref {kw!r}")
+        self.assertEqual(violations, [], "\n".join(violations))
+
+    def test_cmake_layers_strictly_one_way_mbd_common_lib(self) -> None:
+        violations: list[str] = []
+        for rel in (
+            "lib/CMakeLists.txt",
+            "lib/src/control/CMakeLists.txt",
+            "lib/src/recovery/CMakeLists.txt",
+            "native1112/admission/CMakeLists.txt",
+        ):
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            for kw in ("common/include", "apa::FuncModule"):
+                if kw in text:
+                    violations.append(f"{rel}: forbidden reference {kw!r}")
+        common_cm = ROOT / "common" / "CMakeLists.txt"
+        self.assertTrue(common_cm.is_file())
+        common_txt = common_cm.read_text(encoding="utf-8")
+        self.assertIn("apa::FuncModule", common_txt)
+        self.assertIn("target_link_libraries(FuncModule INTERFACE apa::ApaSupport)", common_txt)
+        for comp in discover_components():
+            cm_txt = (ROOT / comp / "CMakeLists.txt").read_text(encoding="utf-8")
+            if "../common" not in cm_txt or re.search(r"\.\./lib(?!/src/(?:control|recovery)\b)", cm_txt):
+                violations.append(f"{comp}/CMakeLists.txt: must reference ../common instead of ../lib")
+        self.assertEqual(violations, [], "\n".join(violations))
+
 
 if __name__ == "__main__":
     unittest.main()

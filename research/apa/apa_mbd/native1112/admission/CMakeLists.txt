@@ -1,6 +1,6 @@
 project(ApaNativeCandidateAdmission LANGUAGES C CXX)
 
-if(NOT TARGET apa::FuncModule)
+if(NOT TARGET apa::ApaSupport)
   add_subdirectory("../../lib" "${CMAKE_CURRENT_BINARY_DIR}/lib")
 endif()
 if(NOT TARGET apa_mbd_native1112_planning)
@@ -8,7 +8,7 @@ if(NOT TARGET apa_mbd_native1112_planning)
 endif()
 find_package(Threads REQUIRED)
 add_library(apa_native_candidate_admission SHARED NativeCandidateAdmission.cpp)
-target_link_libraries(apa_native_candidate_admission PUBLIC apa::FuncModule
+target_link_libraries(apa_native_candidate_admission PUBLIC apa::ApaSupport
   PRIVATE apa_mbd_native1112_planning Threads::Threads)
 if(TARGET apa1112_runtime_core)
   if(NOT TARGET apa1112_typed_prediction)

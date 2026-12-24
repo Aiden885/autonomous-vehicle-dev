@@ -2,7 +2,15 @@
 
 这里保存 APA 原版代码基线（1112）、GAASD 架构及当前 51 组件 MBD 源码（`apa_mbd/`）。
 
-## 当前版本（2026-12-23）
+## 当前版本（2026-12-24）
+
+- **51 组件（15 复合、36 元件）noproto 双包发布**：对齐 `apa3.zip` 完成严格单向头文件/CMake/`#include` 隔离（`common/CMakeLists.txt` + `lib/include/{ApaScalarTypes,ApaSupportTypes,ApaNativePlannerTypes}.hpp`，`ApaPlanningDiagnostics` 下沉至 `lib/include/`；`lib/` 与 `native1112/` 排除 `vendor/` 零反向引用 `common/include` 或 `apa::FuncModule`），消除 GAASD 函数级仿真重复定义风险。
+- **静态扫掠与控制精修**：`ApaStaticSweep` 采用切角八边形包络（前 `0.38×0.24 m`、后 `0.24×0.22 m`）+ `0.04 m` 物理安全裕量，`verifySweptInterval()` 改为 **fail-closed 连续下界**；中间换向点（cusp）收紧为 `cuspStopDistance = 0.025 m`。
+- **设计文档同步**：更新 `CheckCandidateSweep.pdf`（`safeClearanceThreshold = 0.04 m`，无 `0.15`）与 `BuildTargetConstraints.pdf`（补齐 `controlSteerLimitRad = 0.6598714414429312 rad`）。
+- **验证结果（基于解包双包与 CARLA 0.9.15 冒烟）**：独立 `lib/` `0` 告警；Clang 10 离线 CTest **`24/24 PASS`**、`51/51` 独立头文件 `FAIL_OR_WARN=0`；Docker GCC 9.4.0 CTest **`40/40 PASS`**、生产 `58 .so + 2 Worker`、`ELF_FAILS=0`、5 个支撑/第三方 `.so` 全 `MBD_DEPS=[]`、`HAS_EVAL_DIRECT=False`、`MBD_DEPENDS_ON_HOST_LIBS=[]`；部署 Round-3 **`898/0`**；`1126 codescan-cpp` **`51/51`**（`51/51` PDF、`15` 复合组件 `83/83` 输出、`bad=0`）；1112 原始基线 **`331/331 PASS`**；CARLA 0.9.15 两场景轻量冒烟（双车紧致平行 `slot-906` 泊出 `7.815 cm / 0.758°` + 垂直 `slot-129` 链式泊入 `7.827 cm / 1.003°` 与泊出 `7.670 cm / 0.570°`）全部 `passed`、零碰撞、零 `302/305/306`。
+- **交付附件**：下载 [GitHub 预发布 `apa-mbd-20261224`](https://github.com/Aiden885/autonomous-vehicle-dev/releases/tag/apa-mbd-20261224)（`apa_mbd_20261224_noproto.zip` + `externalLib_20261224_noproto.zip`），请同批更新头文件、`externalLib/` 58 个 `.so` 与兄弟 `bin/` 下两个 Worker，勿与旧库混用。
+
+## 阶段记录（2026-12-23）
 
 - **51 组件（15 复合、36 元件）**：完成 Phase 3（`PrepareControlFrame` 拆分 +2 叶子）与 Phase 5（`ExecuteSafeTracking` 方案 B 拆分 +4 叶子，见 [ExecuteSafeTracking 方案 B 拆分设计方案](APA_ExecuteSafeTracking_方案B拆分设计方案_20261221.md)）。
 - **垂直泊出 `306` 清零**：`apa_parking_search.cpp` 末端回正直线段 + `ApaControlSupport.cpp` `terminalHeadingScale`，CARLA 0.9.15 正式 5+3 回归全部通过（`27/129/34` 泊出 `306: 1/1/1 -> 0/0/0`、`replans=[]`）。

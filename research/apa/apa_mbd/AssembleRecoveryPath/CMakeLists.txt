@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 project(AssembleRecoveryPath VERSION 2.0.0 LANGUAGES CXX)
 
 if(NOT TARGET apa::FuncModule)
-  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../lib" "${CMAKE_CURRENT_BINARY_DIR}/_deps/lib")
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../common" "${CMAKE_CURRENT_BINARY_DIR}/_deps/common")
 endif()
 if(NOT TARGET apa::RecoverySupport)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../lib/src/recovery"

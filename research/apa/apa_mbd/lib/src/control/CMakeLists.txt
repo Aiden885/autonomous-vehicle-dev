@@ -31,7 +31,7 @@ if(NOT TARGET apa::ControlSupport)
 
   add_library(ApaControlSupport SHARED ApaControlSupport.cpp NativeLongitudinal.cpp)
   add_library(apa::ControlSupport ALIAS ApaControlSupport)
-  target_link_libraries(ApaControlSupport PUBLIC apa::FuncModule PRIVATE apa_mbd_native1112_control)
+  target_link_libraries(ApaControlSupport PUBLIC apa::ApaSupport PRIVATE apa_mbd_native1112_control)
   target_compile_features(ApaControlSupport PUBLIC cxx_std_20)
   target_include_directories(ApaControlSupport PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}")

@@ -2,7 +2,7 @@
 
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
-
+#include <ApaControlSteps.hpp>
 namespace apa {
 
 /** @brief CheckControlReplayAndClockTraits 核验控帧重放特征定义 */

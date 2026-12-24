@@ -1,7 +1,7 @@
 #pragma once
 
-#include "ApaTypes.hpp"
-#include "ApaNativePlanningTypes.hpp"
+#include "ApaSupportTypes.hpp"
+#include "ApaNativePlannerTypes.hpp"
 
 namespace apa::planning {
 

@@ -2,7 +2,7 @@
 
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
-
+#include <ApaControlSteps.hpp>
 namespace apa {
 
 /** @brief CheckSafetyAndCommitTraits 安全校验提交特征定义 */

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ApaNativePlanningTypes.hpp"
+#include "ApaNativePlannerTypes.hpp"
 
 namespace apa::recovery_support {
 

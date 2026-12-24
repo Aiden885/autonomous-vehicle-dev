@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ApaControlFrame.hpp"
-#include "ApaTypes.hpp"
+#include "ApaSupportTypes.hpp"
 
 namespace apa::control {
 

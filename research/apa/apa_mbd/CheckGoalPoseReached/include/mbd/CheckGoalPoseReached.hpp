@@ -3,7 +3,7 @@
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
 #include <cmath>
-
+#include <ApaDecisionSupport.hpp>
 namespace apa {
 
 /** @brief 判定当前车辆位姿是否到达目标位姿容差范围内的接口 */

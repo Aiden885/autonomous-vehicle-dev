@@ -1,5 +1,4 @@
 #include "ComputeLocalStartPose.hpp"
-#include "ApaStaticSweep.hpp"
 
 namespace apa {
 

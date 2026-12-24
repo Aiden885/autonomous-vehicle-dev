@@ -547,9 +547,17 @@ struct ApaSystemTraits {
         self.assertNotIn("unknown local header", log)
 
     def test_checks_native_nested_members_and_array_bounds(self):
-        header = self.root / "common/include/ApaNativePlanningTypes.hpp"
-        header.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / header.relative_to(self.root), header)
+        for rel_path in (
+            "lib/include/ApaScalarTypes.hpp",
+            "lib/include/ApaSupportTypes.hpp",
+            "lib/include/ApaNativePlannerTypes.hpp",
+            "lib/include/ApaPlanningDiagnostics.hpp",
+            "common/include/ApaTypes.hpp",
+            "common/include/ApaNativePlanningTypes.hpp",
+        ):
+            header = self.root / rel_path
+            header.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / rel_path, header)
         header = self.root / MODULE / "include" / (MODULE + ".hpp")
         original = header.read_text(encoding="utf-8")
         header.write_text(original.replace("struct Input {", "struct Input {\n"
@@ -569,10 +577,15 @@ struct ApaSystemTraits {
         self.assertIn("expected literal array index in [0, 99]", log)
 
     def test_validates_aggregate_designators_against_native_type(self):
-        for rel_path in ("common/include/ApaTypes.hpp", "lib/include/ApaPlanningDiagnostics.hpp"):
+        for rel_path in (
+            "lib/include/ApaScalarTypes.hpp",
+            "lib/include/ApaSupportTypes.hpp",
+            "lib/include/ApaPlanningDiagnostics.hpp",
+            "common/include/ApaTypes.hpp",
+        ):
             native = self.root / rel_path
             native.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(ROOT / native.relative_to(self.root), native)
+            shutil.copyfile(ROOT / rel_path, native)
         header = self.root / MODULE / "include" / (MODULE + ".hpp")
         original = header.read_text(encoding="utf-8")
         header.write_text(original.replace("struct Output {", "struct Output {\n"

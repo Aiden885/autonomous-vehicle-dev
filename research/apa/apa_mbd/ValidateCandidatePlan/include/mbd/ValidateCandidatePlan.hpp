@@ -3,7 +3,7 @@
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
 #include <cmath>
-
+#include <ApaDecisionSupport.hpp>
 namespace apa {
 
 /** @brief 校验已到达候选路径结构、起点匹配与故障码透传的接口 */

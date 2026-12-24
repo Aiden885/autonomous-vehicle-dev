@@ -273,6 +273,43 @@ int main() {
   check(output.planningSuccess && output.plannedPath.pointCount >= 2 &&
             output.plannedPath.pointCount <= 100,
         "HT kind_ht_exit park-out must succeed within capacity");
+
+  const auto addWall = [](auto& scene, double x1, double y1, double x2, double y2) {
+    const int n = scene.environment.boundaryLineCount++;
+    scene.environment.lineStartX[n] = x1;
+    scene.environment.lineStartY[n] = y1;
+    scene.environment.lineEndX[n] = x2;
+    scene.environment.lineEndY[n] = y2;
+  };
+  const auto addHtBoxWalls = [&](auto& scene, double xf, double xb, double yn, double yp) {
+    addWall(scene, xf, yp, xf, yn);
+    addWall(scene, xb, yp, xb, yn);
+    addWall(scene, xf, yn, xb, yn);
+    addWall(scene, xf, yp, xf + 5.3, yp);
+    addWall(scene, xb, yp, xb - 4.9, yp);
+  };
+  input = htParkOut(4.2, -1.6, -1.3, 1.3, 2, 5.5, 3.2, 0.0);
+  addHtBoxWalls(input, 4.2, -1.6, -1.3, 1.3);
+  planner.run(input, output);
+  checkTrajectory(input, output);
+  check(output.planningSuccess && output.plannedPath.pointCount >= 2 &&
+            output.plannedPath.pointCount <= 100,
+        "HT walled tight 5.8x2.6 park-out must pass ApaPlanning end-to-end");
+
+  input = htParkOut(4.2, -2.0, -1.3, 1.3, 2, 5.5, 3.2, 0.0);
+  addHtBoxWalls(input, 4.2, -2.0, -1.3, 1.3);
+  planner.run(input, output);
+  checkTrajectory(input, output);
+  check(output.planningSuccess && output.plannedPath.pointCount >= 2 &&
+            output.plannedPath.pointCount <= 100,
+        "HT walled medium 6.2x2.6 park-out must pass ApaPlanning end-to-end");
+
+  input = htParkOut(4.2, -1.6, -1.3, 1.3, 2, 5.5, 3.2, 0.0);
+  addHtBoxWalls(input, 4.2, -1.6, -1.3, 1.3);
+  addWall(input, -1.6, 1.3, 4.2, 1.3);
+  planner.run(input, output);
+  check(!output.planningSuccess && !output.plannedPath.planOk && output.errorCode != 0,
+        "HT blocked parallel exit must fail closed");
 #else
   // With the unmodified 1112 sampler this route starts in reverse and the
   // selected search candidate finishes with a short forward correction.

@@ -97,8 +97,9 @@ class Project:
             for path in directory.rglob("*")
             if path.suffix in {".h", ".hpp"} and path.is_file()
         }
-        for header_name in ("ApaTypes.hpp", "ApaNativePlanningTypes.hpp",
-                            "ApaPlanningDiagnostics.hpp"):
+        for header_name in ("ApaScalarTypes.hpp", "ApaSupportTypes.hpp",
+                            "ApaNativePlannerTypes.hpp", "ApaTypes.hpp",
+                            "ApaNativePlanningTypes.hpp", "ApaPlanningDiagnostics.hpp"):
             for prefix in ("common/include", "lib/include"):
                 name = f"{prefix}/{header_name}"
                 path = root / name

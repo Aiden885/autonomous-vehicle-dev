@@ -3,7 +3,7 @@
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
 #include "ApaNativePlanningTypes.hpp"
-
+#include <ApaRecoverySupport.hpp>
 namespace apa {
 
 /** @brief 组装恢复路径接口 */

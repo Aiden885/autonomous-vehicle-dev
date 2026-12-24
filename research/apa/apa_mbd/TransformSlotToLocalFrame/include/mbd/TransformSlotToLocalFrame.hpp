@@ -4,7 +4,7 @@
 #include <cmath>
 #include "ApaTypes.hpp"
 #include "ApaNativePlanningTypes.hpp"
-
+#include <ApaStaticSweep.hpp>
 namespace apa {
 
 /** @brief TransformSlotToLocalFrameTraits 转换车位坐标特征定义 */

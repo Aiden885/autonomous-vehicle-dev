@@ -1,14 +1,14 @@
-#include "ApaControlFrame.hpp"
-#include "ApaControlSteps.hpp"
-#include "ApaStaticSweep.hpp"
-#include "ApaSystemSupport.hpp"
-#include "NativeLongitudinal.hpp"
-#include "nativeSteering.h"
-#include "apaVehicleDefaults.h"
+#include <ApaControlFrame.hpp>
+#include <ApaControlSteps.hpp>
+#include <ApaStaticSweep.hpp>
+#include <ApaSystemSupport.hpp>
+#include <NativeLongitudinal.hpp>
+#include <nativeSteering.h>
+#include <apaVehicleDefaults.h>
 #include <algorithm>
 #include <cmath>
 #ifdef APA_CONTROL_HAS_1112_PREDICTION
-#include "typedPrediction.h"
+#include <typedPrediction.h>
 #endif
 
 namespace apa::control {
@@ -346,8 +346,28 @@ void stepComputeSegmentTrackingPose(const VehicleFeedbackData& feedback,
   const Integer segmentStart = std::clamp(replayContext.workingSegmentStartIndex, 0, nearest);
   const Real chord = std::hypot(path.pointX[cusp] - path.pointX[segmentStart],
       path.pointY[cusp] - path.pointY[segmentStart]);
+  const Real cuspDistance = distanceTo(path, cusp, feedback);
   const Real cuspTolerance = std::clamp(0.2 * chord, 0.00001, 0.10);
-  const Boolean waitingAtCusp = gearBoundary && distanceTo(path, cusp, feedback) <= cuspTolerance;
+  Real cuspRemaining = cuspDistance;
+  if (gearBoundary) {
+    Integer refIndex = segmentEnd;
+    Real segDx = path.pointX[cusp] - path.pointX[refIndex];
+    Real segDy = path.pointY[cusp] - path.pointY[refIndex];
+    Real segLen = std::hypot(segDx, segDy);
+    while (segLen <= 1.0e-5 && refIndex > segmentStart) {
+      --refIndex;
+      segDx = path.pointX[cusp] - path.pointX[refIndex];
+      segDy = path.pointY[cusp] - path.pointY[refIndex];
+      segLen = std::hypot(segDx, segDy);
+    }
+    if (segLen > 1.0e-5) {
+      cuspRemaining = ((path.pointX[cusp] - feedback.vehicleX) * segDx +
+          (path.pointY[cusp] - feedback.vehicleY) * segDy) / segLen;
+    }
+  }
+  const Real cuspStopDistance = std::min(cuspTolerance, 0.025);
+  const Boolean waitingAtCusp = gearBoundary && cuspDistance <= cuspTolerance &&
+      cuspRemaining <= cuspStopDistance;
   const Boolean travelled = chord > 0.00001 &&
       distanceTo(path, segmentStart, feedback) >= std::min(0.5 * chord, 0.10);
   const Boolean canShiftAtCusp = waitingAtCusp && shiftHoldConfirmed && travelled;

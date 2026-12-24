@@ -264,6 +264,179 @@ int main(int argc, char** argv) {
       si.candidatePath.pointCount = -1;
       check.run(si, so);
       ok = ok && !so.isSweepCollisionFree;
+
+      // 1112 chamfered octagon & 0.04 m physical margin & off-midpoint adaptive sweep checks.
+      si = {};
+      si.candidatePath.planOk = true;
+      si.candidatePath.pointCount = 2;
+      si.candidatePath.pointX = {x, x};
+      si.environment.environmentValid = true;
+      // Front-left chamfer triangle (clear of octagon by > 0.04 m, inside unchamfered rect).
+      si.environment.obstaclePointCount = 1;
+      si.environment.pointX[0] = x + 3.60;
+      si.environment.pointY[0] = 0.96;
+      check.run(si, so);
+      ok = ok && so.isSweepCollisionFree && so.sweepErrorCode == 0;
+      // Rear-right chamfer triangle (clear of octagon by > 0.04 m, inside unchamfered rect).
+      si.environment.pointX[0] = x - 0.82;
+      si.environment.pointY[0] = -0.96;
+      check.run(si, so);
+      ok = ok && so.isSweepCollisionFree && so.sweepErrorCode == 0;
+      // True intrusion 0.030 m outside front-left chamfer edge.
+      const double fNormLen = std::hypot(0.24, 0.38);
+      si.environment.pointX[0] = x + 3.46801 + 0.030 * (0.24 / fNormLen);
+      si.environment.pointY[0] = 0.883405 + 0.030 * (0.38 / fNormLen);
+      check.run(si, so);
+      ok = ok && !so.isSweepCollisionFree && so.sweepErrorCode == 61;
+      // Lateral wall right above / below 0.04 m physical margin.
+      si.candidatePath.pointX = {x, x + 0.2};
+      si.environment.obstaclePointCount = 0;
+      si.environment.boundaryLineCount = 1;
+      si.environment.lineStartX[0] = x - 2.0;
+      si.environment.lineEndX[0] = x + 5.0;
+      si.environment.lineStartY[0] = si.environment.lineEndY[0] = 1.003405 + 0.0438;
+      check.run(si, so);
+      ok = ok && so.isSweepCollisionFree && so.sweepErrorCode == 0;
+      si.environment.lineStartY[0] = si.environment.lineEndY[0] = 1.003405 + 0.039;
+      check.run(si, so);
+      ok = ok && !so.isSweepCollisionFree && so.sweepErrorCode == 61;
+      // Off-midpoint thin wall and single grazing point missed by t={0, 0.5, 1.0}.
+      si.candidatePath.pointX = {x, x + 15.0};
+      si.environment.lineStartX[0] = si.environment.lineEndX[0] = x + 5.2;
+      si.environment.lineStartY[0] = -0.2;
+      si.environment.lineEndY[0] = 0.2;
+      check.run(si, so);
+      ok = ok && !so.isSweepCollisionFree && so.sweepErrorCode == 61;
+      si.environment.boundaryLineCount = 0;
+      si.environment.obstaclePointCount = 1;
+      si.environment.pointX[0] = x + 5.2;
+      si.environment.pointY[0] = 1.03;
+      check.run(si, so);
+      ok = ok && !so.isSweepCollisionFree && so.sweepErrorCode == 61;
+
+      // Unobstructed path keeps 999.0 clearance sentinel.
+      si = {};
+      si.candidatePath.planOk = true;
+      si.candidatePath.pointCount = 2;
+      si.candidatePath.pointX = {x, x + 2.0};
+      si.environment.environmentValid = true;
+      check.run(si, so);
+      ok = ok && so.isSweepCollisionFree && so.sweepErrorCode == 0 &&
+          so.minObstacleDistance == 999.0;
+
+      // Tight parallel corridor (0.042 m nominal gap on each side) passes with proven lower bound.
+      si.environment.boundaryLineCount = 2;
+      si.environment.lineStartX = {x - 1.0, x - 1.0};
+      si.environment.lineEndX = {x + 6.0, x + 6.0};
+      si.environment.lineStartY = {1.003405 + 0.042, -(1.003405 + 0.042)};
+      si.environment.lineEndY = {1.003405 + 0.042, -(1.003405 + 0.042)};
+      check.run(si, so);
+      ok = ok && so.isSweepCollisionFree && so.sweepErrorCode == 0 &&
+          so.minObstacleDistance > 0.0 && so.minObstacleDistance <= 0.002 + 1.0e-9;
+
+      // Curved grazing boundary regression (fail-closed + proven lower bound, from preflight probe).
+      const double r = 4.8;
+      const double a = 0.12 / r;
+      const double tHit = 0.50390625;
+      si = {};
+      si.candidatePath.planOk = true;
+      si.candidatePath.pointCount = 2;
+      si.candidatePath.pointX = {x, x + r * std::sin(a)};
+      si.candidatePath.pointY = {0.0, r * (std::cos(a) - 1.0)};
+      si.candidatePath.pointYaw = {0.0, -a};
+      si.environment.environmentValid = true;
+      si.environment.obstaclePointCount = 1;
+      const double cx = 3.65801 - 0.38;
+      const double cy = 2.00681 / 2.0;
+      const double rx = cx * std::cos(a * tHit) + cy * std::sin(a * tHit);
+      const double ry = -cx * std::sin(a * tHit) + cy * std::cos(a * tHit);
+      const double pdx = r * std::sin(a) + a * ry;
+      const double pdy = r * (std::cos(a) - 1.0) - a * rx;
+      const double pv = std::hypot(pdx, pdy);
+      for (const double gap : {0.0399, 0.039999, 0.04}) {
+        si.environment.pointX[0] = x + r * std::sin(a) * tHit + rx - gap * pdy / pv;
+        si.environment.pointY[0] = r * (std::cos(a) - 1.0) * tHit + ry + gap * pdx / pv;
+        check.run(si, so);
+        ok = ok && !so.isSweepCollisionFree && so.sweepErrorCode == 61 &&
+            so.minObstacleDistance == 0.0;
+      }
+      si.environment.pointX[0] = x + r * std::sin(a) * tHit + rx - 0.0401 * pdy / pv;
+      si.environment.pointY[0] = r * (std::cos(a) - 1.0) * tHit + ry + 0.0401 * pdx / pv;
+      check.run(si, so);
+      ok = ok && so.isSweepCollisionFree && so.sweepErrorCode == 0 &&
+          so.minObstacleDistance > 0.0 && so.minObstacleDistance <= 0.0001 + 1.0e-9;
+
+      // Non-dyadic off-midpoint grazing along straight & rotating segments (front/rear chamfer + side).
+      for (const double tOff : {0.37, 0.73}) {
+        // Side-face grazing point on straight segment.
+        si = {};
+        si.candidatePath.planOk = true;
+        si.candidatePath.pointCount = 2;
+        si.candidatePath.pointX = {x, x + 0.4};
+        si.environment.environmentValid = true;
+        si.environment.obstaclePointCount = 1;
+        si.environment.pointX[0] = x + 0.4 * tOff + 1.5;
+        si.environment.pointY[0] = 1.003405 + 0.03999;
+        check.run(si, so);
+        ok = ok && !so.isSweepCollisionFree && so.sweepErrorCode == 61;
+        si.environment.pointY[0] = 1.003405 + 0.04015;
+        check.run(si, so);
+        ok = ok && so.isSweepCollisionFree && so.sweepErrorCode == 0 &&
+            so.minObstacleDistance > 0.0 && so.minObstacleDistance <= 0.00015 + 1.0e-9;
+
+        // Rear-right chamfer vertex grazing point on left-turning rotating sweep (exact swept normal).
+        const double rcX = -0.85551 + 0.24;
+        const double rcY = -1.003405;
+        const double rotYaw = 0.05;
+        const double psi = rotYaw * tOff;
+        const double cpsi = std::cos(psi), spsi = std::sin(psi);
+        const double rx = cpsi * rcX - spsi * rcY;
+        const double ry = spsi * rcX + cpsi * rcY;
+        const double rvx = 0.25 - rotYaw * ry;
+        const double rvy = rotYaw * rx;
+        const double rv = std::hypot(rvx, rvy);
+        const double wnx = rvy / rv;
+        const double wny = -rvx / rv;
+        si.candidatePath.pointX = {x, x + 0.25};
+        si.candidatePath.pointYaw = {0.0, rotYaw};
+        si.environment.pointX[0] = x + 0.25 * tOff + rx + 0.03999 * wnx;
+        si.environment.pointY[0] = ry + 0.03999 * wny;
+        check.run(si, so);
+        ok = ok && !so.isSweepCollisionFree && so.sweepErrorCode == 61;
+        si.environment.pointX[0] = x + 0.25 * tOff + rx + 0.0405 * wnx;
+        si.environment.pointY[0] = ry + 0.0405 * wny;
+        check.run(si, so);
+        ok = ok && so.isSweepCollisionFree && so.sweepErrorCode == 0 &&
+            so.minObstacleDistance > 0.0 && so.minObstacleDistance <= 0.0005 + 1.0e-9;
+
+        // Front-left chamfer short boundary segment grazed by a chamfer-parallel straight sweep.
+        const double fcx = 3.65801 - 0.19;
+        const double fcy = 1.003405 - 0.12;
+        const double fnx = 0.24 / fNormLen;
+        const double fny = 0.38 / fNormLen;
+        const double mvX = 0.20 * fny;
+        const double mvY = -0.20 * fnx;
+        si.candidatePath.pointX = {x, x + mvX};
+        si.candidatePath.pointY = {0.0, mvY};
+        si.candidatePath.pointYaw = {0.0, 0.0};
+        si.environment.obstaclePointCount = 0;
+        si.environment.boundaryLineCount = 1;
+        const double segMidX = x + mvX * tOff + fcx;
+        const double segMidY = mvY * tOff + fcy;
+        si.environment.lineStartX[0] = segMidX + 0.03999 * fnx - 0.05 * fny;
+        si.environment.lineStartY[0] = segMidY + 0.03999 * fny + 0.05 * fnx;
+        si.environment.lineEndX[0] = segMidX + 0.03999 * fnx + 0.05 * fny;
+        si.environment.lineEndY[0] = segMidY + 0.03999 * fny - 0.05 * fnx;
+        check.run(si, so);
+        ok = ok && !so.isSweepCollisionFree && so.sweepErrorCode == 61;
+        si.environment.lineStartX[0] = segMidX + 0.0402 * fnx - 0.05 * fny;
+        si.environment.lineStartY[0] = segMidY + 0.0402 * fny + 0.05 * fnx;
+        si.environment.lineEndX[0] = segMidX + 0.0402 * fnx + 0.05 * fny;
+        si.environment.lineEndY[0] = segMidY + 0.0402 * fny - 0.05 * fnx;
+        check.run(si, so);
+        ok = ok && so.isSweepCollisionFree && so.sweepErrorCode == 0 &&
+            so.minObstacleDistance > 0.0 && so.minObstacleDistance <= 0.0002 + 1.0e-9;
+      }
     }
     crossingLine(in.environment, 4.5, 0.0);
     sys.run(in, out);

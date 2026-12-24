@@ -3,7 +3,7 @@
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
 #include "ApaNativePlanningTypes.hpp"
-
+#include <ApaNativeCandidate.hpp>
 namespace apa {
 
 /** @brief ParallelParkingTraits 平行泊入几何规划特征定义 */

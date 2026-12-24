@@ -2,11 +2,11 @@
 #include "nativeLongitudinalAdapter.hpp"
 
 extern "C" {
-#include "apaMocoActuator.h"
-#include "apaMocoExecution.h"
-#include "apaMocoParkingControl.h"
+#include <apaMocoActuator.h>
+#include <apaMocoExecution.h>
+#include <apaMocoParkingControl.h>
 }
-#include "apaVehicleDefaults.h"
+#include <apaVehicleDefaults.h>
 
 #include <algorithm>
 #include <cfenv>
@@ -363,6 +363,110 @@ void verifyStoppedOutsideSegmentEnd() {
       "a marginal duration must not raise a stall before the hold dwell");
 }
 
+void verifyCuspStopPrecision() {
+  const auto runCase = [](const apa::ParkingPathData& path, int segLenCount, double stepSize,
+      double rem, double lateral, double speed, double dwell, bool standstill) {
+    Control control{};
+    auto input = straightInput(2, std::abs(speed));
+    input.path = path;
+    const double segChord = stepSize * segLenCount;
+    const double progress = std::max(0.0, segChord - rem);
+    input.feedback.vehicleX = -(segChord - rem);
+    input.feedback.vehicleY = lateral;
+    input.feedback.vehicleYaw = 0.0;
+    input.feedback.gear = 2;
+    input.feedback.speed = speed;
+    input.feedback.standstill = standstill;
+    input.feedback.standstillDuration = dwell;
+    auto state = control.getSub().executeTracking.getState();
+    const int refIndex = std::clamp(static_cast<int>(progress / stepSize), 0, segLenCount - 1);
+    state.currentTargetIndex = refIndex;
+    state.segmentStartIndex = 0;
+    state.nativeLongitudinal.projectionIndex = refIndex;
+    state.nativeLongitudinal.projectionProgress = std::min(progress, segChord);
+    state.nativeLongitudinal.direction = -1;
+    control.getSub().executeTracking.setState(state);
+    Control::Output output{};
+    apa::control::runControlWithNativeLongitudinal(control, input, telemetry(std::abs(speed)), output);
+    return output;
+  };
+
+  // 1. Intermediate R->D cusp (chord = 0.64 m, like HT slot-901).
+  apa::ParkingPathData htPath{};
+  htPath.planOk = true;
+  htPath.pathType = 2;
+  htPath.pointCount = 16;
+  for (int i = 0; i < 8; ++i) {
+    htPath.pointX[i] = -0.08 * i;
+    htPath.gear[i] = 2;
+    htPath.targetSpeed[i] = 0.30;
+  }
+  for (int i = 8; i < 16; ++i) {
+    htPath.pointX[i] = -0.64 + 0.08 * (i - 8);
+    htPath.gear[i] = 1;
+    htPath.targetSpeed[i] = 0.30;
+  }
+  const auto rem9Moving = runCase(htPath, 8, 0.08, 0.09, 0.0, -0.05, 0.0, false);
+  expect(rem9Moving.errorCode == 0 && rem9Moving.controlCmd.targetSpeed > 0.0 &&
+      rem9Moving.actuatorCmd.gearCommand == 2,
+      "9 cm before 0.64 m cusp must continue creeping instead of stopping early");
+  const auto rem9Dip = runCase(htPath, 8, 0.08, 0.09, 0.0, 0.0, 0.0, true);
+  expect(rem9Dip.errorCode == 0 && rem9Dip.controlCmd.targetSpeed > 0.0 &&
+      rem9Dip.actuatorCmd.gearCommand == 2,
+      "brief standstill dip 9 cm before cusp must not latch an early brake");
+  const auto rem5Moving = runCase(htPath, 8, 0.08, 0.05, 0.0, -0.05, 0.0, false);
+  expect(rem5Moving.errorCode == 0 && rem5Moving.controlCmd.targetSpeed > 0.0 &&
+      rem5Moving.actuatorCmd.gearCommand == 2,
+      "5 cm before 0.64 m cusp must continue creeping");
+  const auto rem24Stop = runCase(htPath, 8, 0.08, 0.024, 0.0, -0.03, 0.0, false);
+  expect(rem24Stop.errorCode == 0 && rem24Stop.controlCmd.targetSpeed == 0.0 &&
+      rem24Stop.actuatorCmd.brakePedal == 1.0 && rem24Stop.actuatorCmd.gearCommand == 2,
+      "2.4 cm before cusp must command full stop before shifting");
+  const auto rem24Shift = runCase(htPath, 8, 0.08, 0.024, 0.0, 0.0, 0.20, true);
+  expect(rem24Shift.errorCode == 0 && rem24Shift.actuatorCmd.gearCommand == 1 &&
+      rem24Shift.actuatorCmd.brakePedal == 1.0,
+      "2.4 cm before cusp held for 0.20 s must shift cleanly");
+  const auto overshootStop = runCase(htPath, 8, 0.08, -0.01, 0.0, -0.02, 0.0, false);
+  expect(overshootStop.errorCode == 0 && overshootStop.controlCmd.targetSpeed == 0.0 &&
+      overshootStop.actuatorCmd.brakePedal == 1.0 && overshootStop.actuatorCmd.gearCommand == 2,
+      "1 cm overshoot past cusp must stop immediately instead of driving past");
+  const auto overshootShift = runCase(htPath, 8, 0.08, -0.01, 0.0, 0.0, 0.20, true);
+  expect(overshootShift.errorCode == 0 && overshootShift.actuatorCmd.gearCommand == 1 &&
+      overshootShift.actuatorCmd.brakePedal == 1.0,
+      "1 cm overshoot held for 0.20 s must shift cleanly");
+
+  // 2. Lateral offset at cusp (like vertical slot-129 cusp #2).
+  const auto latInside = runCase(htPath, 8, 0.08, 0.020, 0.095, 0.0, 0.20, true);
+  expect(latInside.errorCode == 0 && latInside.actuatorCmd.gearCommand == 1 &&
+      latInside.actuatorCmd.brakePedal == 1.0,
+      "cusp within 0.10 m Euclidean radius and 0.025 m along-track must shift cleanly");
+  const auto latOutside = runCase(htPath, 8, 0.08, 0.007, 0.105, 0.0, 0.20, true);
+  expectHold(latOutside, 306);
+  expect(latOutside.actuatorCmd.gearCommand == 2,
+      "cusp outside 0.10 m Euclidean radius must still trigger 306 and hold gear");
+
+  // 3. Short segment (chord = 0.10 m -> cuspTolerance = 0.02 m < 0.025 m).
+  apa::ParkingPathData shortPath{};
+  shortPath.planOk = true;
+  shortPath.pathType = 2;
+  shortPath.pointCount = 3;
+  shortPath.pointX = {0.0, -0.10, 0.50};
+  shortPath.gear = {2, 1, 1};
+  shortPath.targetSpeed = {0.30, 0.30, 0.0};
+  const auto shortRem5 = runCase(shortPath, 1, 0.10, 0.05, 0.0, -0.05, 0.0, false);
+  expect(shortRem5.errorCode == 0 && shortRem5.controlCmd.targetSpeed > 0.0 &&
+      shortRem5.actuatorCmd.gearCommand == 2,
+      "short segment at 5 cm remaining must keep driving");
+  const auto shortRem22 = runCase(shortPath, 1, 0.10, 0.022, 0.0, -0.05, 0.0, false);
+  expect(shortRem22.errorCode == 0 && shortRem22.controlCmd.targetSpeed > 0.0 &&
+      shortRem22.actuatorCmd.gearCommand == 2,
+      "short segment outside 0.02 m cuspTolerance must keep driving");
+  const auto shortShift = runCase(shortPath, 1, 0.10, 0.015, 0.0, 0.0, 0.20, true);
+  expect(shortShift.errorCode == 0 && shortShift.actuatorCmd.gearCommand == 1 &&
+      shortShift.actuatorCmd.brakePedal == 1.0,
+      "short segment within 0.02 m cuspTolerance held 0.20 s must shift cleanly");
+}
+
 void verifyTerminalStop() {
   const auto stepAt = [](double distance, double yaw, double speed, double stoppedTime,
       double lateral = 0.0, int gear = 2, double lastSteer = 0.0) {
@@ -489,6 +593,7 @@ int main(int argc, char* argv[]) {
     verifySparseReverseCurveReference();
     verifyTerminalStop();
     verifyStoppedOutsideSegmentEnd();
+    verifyCuspStopPrecision();
     verifyNonfiniteTypedFeedback();
   }
 }

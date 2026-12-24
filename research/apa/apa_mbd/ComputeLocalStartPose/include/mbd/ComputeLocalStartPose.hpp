@@ -3,6 +3,7 @@
 #include "FuncModule.hpp"
 #include <cmath>
 #include "ApaTypes.hpp"
+#include <ApaStaticSweep.hpp>
 
 namespace apa {
 

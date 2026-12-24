@@ -2,6 +2,7 @@
 
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
+#include <ApaDecisionSupport.hpp>
 
 namespace apa {
 

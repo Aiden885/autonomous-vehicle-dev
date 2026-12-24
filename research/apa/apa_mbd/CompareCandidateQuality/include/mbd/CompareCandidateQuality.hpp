@@ -2,7 +2,7 @@
 
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
-
+#include <ApaCandidateEvaluation.hpp>
 namespace apa {
 
 /** @brief CompareCandidateQualityTraits 候选路径质量比选特征定义 */

@@ -1,5 +1,4 @@
 #include "PlanRecoveryTrajectory.hpp"
-#include "ApaRecoverySupport.hpp"
 
 namespace apa {
 

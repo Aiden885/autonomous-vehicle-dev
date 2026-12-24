@@ -3,7 +3,7 @@
 #include "FuncModule.hpp"
 #include <cmath>
 #include "ApaTypes.hpp"
-
+#include <ApaCandidateEvaluation.hpp>
 namespace apa {
 
 /** @brief TransformPathToWorldTraits 还原世界坐标特征定义 */

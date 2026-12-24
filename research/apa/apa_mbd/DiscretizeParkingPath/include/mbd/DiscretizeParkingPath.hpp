@@ -3,6 +3,8 @@
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
 #include "ApaNativePlanningTypes.hpp"
+#include <ApaNativePathAssembly.hpp>
+#include <ApaNativeCandidate.hpp>
 
 namespace apa {
 

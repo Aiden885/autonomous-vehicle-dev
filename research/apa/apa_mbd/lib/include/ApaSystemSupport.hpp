@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ApaTypes.hpp"
+#include "ApaSupportTypes.hpp"
 
 namespace apa::system_detail {
 
