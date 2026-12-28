@@ -1,0 +1,75 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "SelectUpstreamError",
+  "chinese_name": "选择上游故障",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "规划总控组"
+  },
+  "expected_hierarchy": {
+    "parent": "ApaPlanning",
+    "depth": 2
+  },
+  "interface": {
+    "traits_name": "SelectUpstreamErrorTraits",
+    "header_path": "include/mbd/SelectUpstreamError.hpp",
+    "source_path": "src/mbd/SelectUpstreamError.cpp",
+    "path_base": "component_root",
+    "input": [
+      {"name": "snapshotReady", "type": "Boolean", "unit": "-", "description": "场景准备是否就绪", "default": false},
+      {"name": "requestResolved", "type": "Boolean", "unit": "-", "description": "请求解析是否成功", "default": false},
+      {"name": "prepareErrorCode", "type": "Integer", "unit": "-", "description": "场景准备故障码", "default": 0},
+      {"name": "resolveErrorCode", "type": "Integer", "unit": "-", "description": "请求解析故障码", "default": 0},
+      {"name": "candidateErrorCode", "type": "Integer", "unit": "-", "description": "候选生成故障码", "default": 0}
+    ],
+    "output": [
+      {"name": "upstreamError", "type": "Integer", "unit": "-", "description": "汇总后的上游故障码", "default": 0}
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "prepare_error_wins",
+      "description": "快照未就绪时优先返回场景准备故障码。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "SelectUpstreamError/src/mbd/SelectUpstreamError.cpp:16-19"
+      },
+      "input": {
+        "snapshotReady": false,
+        "requestResolved": false,
+        "prepareErrorCode": 12,
+        "resolveErrorCode": 11,
+        "candidateErrorCode": 31
+      },
+      "output": {
+        "upstreamError": 12
+      }
+    },
+    {
+      "id": "ready_and_resolved_selects_candidate_error",
+      "description": "场景与解析均就绪时返回候选生成故障码。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "SelectUpstreamError/src/mbd/SelectUpstreamError.cpp:16-19"
+      },
+      "input": {
+        "snapshotReady": true,
+        "requestResolved": true,
+        "prepareErrorCode": 12,
+        "resolveErrorCode": 11,
+        "candidateErrorCode": 31
+      },
+      "output": {
+        "upstreamError": 31
+      }
+    }
+  ]
+}

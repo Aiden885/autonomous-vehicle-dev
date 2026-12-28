@@ -10,6 +10,9 @@ endif()
 if(NOT TARGET apa::CheckCandidateSweep)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../CheckCandidateSweep" "${CMAKE_CURRENT_BINARY_DIR}/_deps/CheckCandidateSweep")
 endif()
+if(NOT TARGET apa::SelectPrerequisiteError)
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../SelectPrerequisiteError" "${CMAKE_CURRENT_BINARY_DIR}/_deps/SelectPrerequisiteError")
+endif()
 if(NOT TARGET apa::CompareCandidateQuality)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../CompareCandidateQuality" "${CMAKE_CURRENT_BINARY_DIR}/_deps/CompareCandidateQuality")
 endif()
@@ -20,6 +23,7 @@ target_link_libraries(EvaluateCandidates PUBLIC
   apa::FuncModule
   apa::CheckPathStructure
   apa::CheckCandidateSweep
+  apa::SelectPrerequisiteError
   apa::CompareCandidateQuality)
 target_compile_features(EvaluateCandidates PUBLIC cxx_std_20)
 target_include_directories(EvaluateCandidates PUBLIC

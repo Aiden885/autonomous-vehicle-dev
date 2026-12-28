@@ -17,22 +17,27 @@ void DiscretizeParkingPath::run(const Input& input, Output& output) {
   output = {};
   if (input.geometryEnabled) {
     /** @brief 仅接纳当前车位分支的完整结果，包括原生诊断信息 */
+    NativeParkingResult resolvedResult0{};
     if (input.slotKind == 1) {
-      output.resolvedResult = input.vtResult;
+      resolvedResult0 = input.vtResult;
     } else if (input.slotKind == 2) {
-      output.resolvedResult = input.htResult;
+      resolvedResult0 = input.htResult;
     } else if (input.slotKind == 3) {
-      output.resolvedResult = input.dthResult;
+      resolvedResult0 = input.dthResult;
     } else if (input.slotKind == 4) {
-      output.resolvedResult = input.vhResult;
+      resolvedResult0 = input.vhResult;
     } else {
-      output.resolvedResult.invalidSlot = true;
+      resolvedResult0.invalidSlot = true;
     }
-    output.discretePath = planning::assembleNativePath(output.resolvedResult.path, input.task);
-    output.discretizationSuccess = output.discretePath.planOk;
-    output.invalidSlot = output.resolvedResult.invalidSlot;
-    output.gateFault = output.resolvedResult.gateFault;
-    output.errorCode = planning::candidateError(output.resolvedResult, output.discretizationSuccess);
+    const ParkingPathData discretePath0 = planning::assembleNativePath(resolvedResult0.path, input.task);
+    const Boolean discretizationSuccess0 = discretePath0.planOk;
+    const Integer errorCode0 = planning::candidateError(resolvedResult0, discretizationSuccess0);
+    output.resolvedResult = resolvedResult0;
+    output.discretePath = discretePath0;
+    output.discretizationSuccess = discretizationSuccess0;
+    output.invalidSlot = resolvedResult0.invalidSlot;
+    output.gateFault = resolvedResult0.gateFault;
+    output.errorCode = errorCode0;
   }
 }
 

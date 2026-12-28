@@ -1,0 +1,113 @@
+{
+  "name": "CheckSafetyAndCommit",
+  "includes": [
+    "FuncModule.hpp",
+    "ApaTypes.hpp",
+    "EvaluateSafetyAndStallGuard.hpp",
+    "CommitTrackingCommand.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "VehicleFeedbackData feedback{};",
+      "ParkingPathData path{};",
+      "EnvironmentObstacleData environment{};",
+      "DecisionContextData decisionContext{};",
+      "Boolean commitResetTaskState = false;",
+      "ControlReplayContextData replayContext{};",
+      "SegmentTrackingContextData trackingContext{};",
+      "ControlProposalContextData proposalContext{};",
+      "Real prevLateralIntegral = 0.0;",
+      "Real prevLastThrottleOutput = 0.0;",
+      "Real prevLastBrakeOutput = 0.0;",
+      "ApaControlInputCache prevCachedInput{};",
+      "ApaControlOutputCache prevCachedOutput{};",
+      "Real commitStandstillThreshold = 0.2;"
+    ],
+    "Output": [
+      "ApaControlOutputCache result{};",
+      "Integer nextCurrentTargetIndex = 0;",
+      "Integer nextSegmentStartIndex = 0;",
+      "Real nextLastTimestamp = 0.0;",
+      "Real nextLateralIntegral = 0.0;",
+      "Real nextLastSteerOutput = 0.0;",
+      "Real nextLastThrottleOutput = 0.0;",
+      "Real nextLastBrakeOutput = 0.0;",
+      "Boolean nextClockInitialized = false;",
+      "Boolean nextReplayInvalid = false;",
+      "Boolean nextLiveSceneSeen = false;",
+      "std::uint64_t nextLastLiveSceneVersion = 0;",
+      "std::uint64_t nextLastTypedNativeFrameId = 0;",
+      "ApaControlInputCache nextCachedInput{};",
+      "ApaControlOutputCache nextCachedOutput{};",
+      "ApaNativeLongitudinalState nextNativeLongitudinal{};",
+      "Real nextSegmentStallElapsed = 0.0;",
+      "Boolean nextSegmentStallTracking = false;"
+    ],
+    "Param": [],
+    "State": [],
+    "Sub": [
+      "EvaluateSafetyAndStallGuard evalSafety;",
+      "CommitTrackingCommand commitCommand;"
+    ]
+  },
+  "nodes": [
+    {"name": "evalSafety", "type": "EvaluateSafetyAndStallGuard"},
+    {"name": "commitCommand", "type": "CommitTrackingCommand"}
+  ],
+  "execution_sequence": [
+    {
+      "node": "evalSafety",
+      "type": "EvaluateSafetyAndStallGuard",
+      "inputs": {
+        "feedback": "input.feedback",
+        "path": "input.path",
+        "environment": "input.environment",
+        "replayContext": "input.replayContext",
+        "trackingContext": "input.trackingContext",
+        "proposalContext": "input.proposalContext",
+        "commitStandstillThreshold": "input.commitStandstillThreshold"
+      }
+    },
+    {
+      "node": "commitCommand",
+      "type": "CommitTrackingCommand",
+      "inputs": {
+        "feedback": "input.feedback",
+        "path": "input.path",
+        "environment": "input.environment",
+        "decisionContext": "input.decisionContext",
+        "commitResetTaskState": "input.commitResetTaskState",
+        "replayContext": "input.replayContext",
+        "trackingContext": "input.trackingContext",
+        "proposalContext": "input.proposalContext",
+        "safetyContext": "evalSafetyOut.safetyContext",
+        "prevLateralIntegral": "input.prevLateralIntegral",
+        "prevLastThrottleOutput": "input.prevLastThrottleOutput",
+        "prevLastBrakeOutput": "input.prevLastBrakeOutput",
+        "prevCachedInput": "input.prevCachedInput",
+        "prevCachedOutput": "input.prevCachedOutput"
+      }
+    }
+  ],
+  "outputs": {
+    "result": "commitCommandOut.result",
+    "nextCurrentTargetIndex": "commitCommandOut.nextCurrentTargetIndex",
+    "nextSegmentStartIndex": "commitCommandOut.nextSegmentStartIndex",
+    "nextLastTimestamp": "commitCommandOut.nextLastTimestamp",
+    "nextLateralIntegral": "commitCommandOut.nextLateralIntegral",
+    "nextLastSteerOutput": "commitCommandOut.nextLastSteerOutput",
+    "nextLastThrottleOutput": "commitCommandOut.nextLastThrottleOutput",
+    "nextLastBrakeOutput": "commitCommandOut.nextLastBrakeOutput",
+    "nextClockInitialized": "commitCommandOut.nextClockInitialized",
+    "nextReplayInvalid": "commitCommandOut.nextReplayInvalid",
+    "nextLiveSceneSeen": "commitCommandOut.nextLiveSceneSeen",
+    "nextLastLiveSceneVersion": "commitCommandOut.nextLastLiveSceneVersion",
+    "nextLastTypedNativeFrameId": "commitCommandOut.nextLastTypedNativeFrameId",
+    "nextCachedInput": "commitCommandOut.nextCachedInput",
+    "nextCachedOutput": "commitCommandOut.nextCachedOutput",
+    "nextNativeLongitudinal": "commitCommandOut.nextNativeLongitudinal",
+    "nextSegmentStallElapsed": "commitCommandOut.nextSegmentStallElapsed",
+    "nextSegmentStallTracking": "commitCommandOut.nextSegmentStallTracking"
+  },
+  "parameter_bindings": {}
+}

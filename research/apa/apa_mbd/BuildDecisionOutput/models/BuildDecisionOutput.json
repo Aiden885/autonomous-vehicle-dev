@@ -1,0 +1,30 @@
+{
+  "name": "BuildDecisionOutput",
+  "includes": [
+    "FuncModule.hpp",
+    "ApaTypes.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "ApaDecisionOutputCache result;"
+    ],
+    "Output": [
+      "Boolean allowPlanning = false;",
+      "DecisionContextData context;",
+      "ParkingPathData acceptedPath;",
+      "Integer errorCode = 0;"
+    ],
+    "Param": [],
+    "State": [],
+    "Sub": []
+  },
+  "nodes": [],
+  "execution_sequence": [],
+  "outputs": {
+    "allowPlanning": "input.result.allowPlanning",
+    "context": "input.result.context",
+    "acceptedPath": "input.result.acceptedPath",
+    "errorCode": "input.result.errorCode"
+  },
+  "parameter_bindings": {}
+}

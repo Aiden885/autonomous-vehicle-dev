@@ -4,6 +4,7 @@
 #include "ApaTypes.hpp"
 #include "CheckPathStructure.hpp"
 #include "CheckCandidateSweep.hpp"
+#include "SelectPrerequisiteError.hpp"
 #include "CompareCandidateQuality.hpp"
 
 namespace apa {
@@ -34,6 +35,7 @@ struct EvaluateCandidatesTraits {
   struct Sub {
     CheckPathStructure structureCheck;  ///< 路径点列和挡位段的结构校验子组件
     CheckCandidateSweep sweepCheck;  ///< 候选路径车身扫掠校验子组件
+    SelectPrerequisiteError selectPrereqError;  ///< 结构与扫掠前置故障码归并元件
     CompareCandidateQuality qualityCompare;  ///< 候选路径质量评分子组件
   };
 };
@@ -55,6 +57,7 @@ class EvaluateCandidates : public FuncModule<EvaluateCandidatesTraits> {
                 .safeClearanceThreshold = 0.04,
                 .rearOverhang = 0.85551,
             }, CheckCandidateSweepTraits::State{}),
+            SelectPrerequisiteError(SelectPrerequisiteErrorTraits::Param{}, SelectPrerequisiteErrorTraits::State{}),
             CompareCandidateQuality(CompareCandidateQualityTraits::Param{
                 .lengthWeight = 1.0,
                 .segmentWeight = 3.0,

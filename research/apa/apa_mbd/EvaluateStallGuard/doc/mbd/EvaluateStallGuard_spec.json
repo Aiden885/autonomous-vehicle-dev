@@ -1,0 +1,68 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "EvaluateStallGuard",
+  "chinese_name": "停滞保护评估",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "跟踪控制组"
+  },
+  "expected_hierarchy": {
+    "parent": "EvaluateSafetyAndStallGuard",
+    "depth": 5
+  },
+  "interface": {
+    "traits_name": "EvaluateStallGuardTraits",
+    "header_path": "include/mbd/EvaluateStallGuard.hpp",
+    "source_path": "src/mbd/EvaluateStallGuard.cpp",
+    "path_base": "component_root",
+    "input": [
+      {"name": "feedback", "type": "VehicleFeedbackData", "unit": "-", "description": "经校验的后轴底盘反馈，含原生执行反馈", "cpp_initializer": "{}"},
+      {"name": "replayContext", "type": "ControlReplayContextData", "unit": "-", "description": "时钟、重放与前置门控上下文", "cpp_initializer": "{}"},
+      {"name": "trackingContext", "type": "SegmentTrackingContextData", "unit": "-", "description": "段内投影与终点停稳上下文", "cpp_initializer": "{}"},
+      {"name": "proposalContext", "type": "ControlProposalContextData", "unit": "-", "description": "纵横向试算与限幅上下文", "cpp_initializer": "{}"},
+      {"name": "commitStandstillThreshold", "type": "Real", "unit": "s", "description": "终点停稳与停滞确认时长门限 (s)", "default": 0.2},
+      {"name": "safetyContext", "type": "ControlSafetyGuardContextData", "unit": "-", "description": "在线安全门评估输出上下文", "cpp_initializer": "{}"}
+    ],
+    "output": [
+      {"name": "safetyContext", "type": "ControlSafetyGuardContextData", "unit": "-", "description": "融合 306 停滞保护与计时状态的安全评估结果", "cpp_initializer": "{}"}
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "inactive_safety_context_passthrough",
+      "description": "上游安全门未激活时停滞保护保持默认值。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "EvaluateStallGuard/src/mbd/EvaluateStallGuard.cpp:16-20"
+      },
+      "input": {
+        "safetyContext": {"active": false, "blocked": 0, "overspeedLatched": false}
+      },
+      "output": {
+        "safetyContext": {"active": false, "blocked": 0, "overspeedLatched": false}
+      }
+    },
+    {
+      "id": "existing_304_preserved",
+      "description": "上游已触发 304 阻断时停滞保护原样保留阻断码且不累计停滞时长。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "EvaluateStallGuard/src/mbd/EvaluateStallGuard.cpp:16-20"
+      },
+      "input": {
+        "safetyContext": {"active": true, "blocked": 304, "overspeedLatched": true}
+      },
+      "output": {
+        "safetyContext": {"active": true, "blocked": 304, "overspeedLatched": true, "nextStallTracking": false}
+      }
+    }
+  ]
+}

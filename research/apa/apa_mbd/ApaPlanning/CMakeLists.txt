@@ -24,6 +24,10 @@ if(NOT TARGET apa::GenerateCandidates)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../GenerateCandidates"
                    "${CMAKE_CURRENT_BINARY_DIR}/_deps/GenerateCandidates")
 endif()
+if(NOT TARGET apa::SelectUpstreamError)
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../SelectUpstreamError"
+                   "${CMAKE_CURRENT_BINARY_DIR}/_deps/SelectUpstreamError")
+endif()
 if(NOT TARGET apa::SelectPlanOutput)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../SelectPlanOutput"
                    "${CMAKE_CURRENT_BINARY_DIR}/_deps/SelectPlanOutput")
@@ -39,6 +43,7 @@ target_link_libraries(ApaPlanning PUBLIC
   apa::ClearanceRecoveryPlan
   apa::BuildPlanResult
   apa::GenerateCandidates
+  apa::SelectUpstreamError
   apa::SelectPlanOutput)
 target_compile_features(ApaPlanning PUBLIC cxx_std_20)
 target_include_directories(ApaPlanning PUBLIC

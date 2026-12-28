@@ -1,0 +1,72 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "ComputeLongitudinalCommand",
+  "chinese_name": "纵向指令试算",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "跟踪控制组"
+  },
+  "expected_hierarchy": {
+    "parent": "ProposeLongitudinalAndSteer",
+    "depth": 4
+  },
+  "interface": {
+    "traits_name": "ComputeLongitudinalCommandTraits",
+    "header_path": "include/mbd/ComputeLongitudinalCommand.hpp",
+    "source_path": "src/mbd/ComputeLongitudinalCommand.cpp",
+    "path_base": "component_root",
+    "input": [
+      {"name": "feedback", "type": "VehicleFeedbackData", "unit": "-", "description": "经校验的后轴底盘反馈，含原生执行反馈", "cpp_initializer": "{}"},
+      {"name": "path", "type": "ParkingPathData", "unit": "-", "description": "已接纳的执行路径", "cpp_initializer": "{}"},
+      {"name": "environment", "type": "EnvironmentObstacleData", "unit": "-", "description": "环境障碍物", "cpp_initializer": "{}"},
+      {"name": "decisionContext", "type": "DecisionContextData", "unit": "-", "description": "决策状态机上下文", "cpp_initializer": "{}"},
+      {"name": "proposeResetTaskState", "type": "Boolean", "unit": "-", "description": "试算阶段任务复位标志", "default": false},
+      {"name": "prepared", "type": "ControlFramePreparationData", "unit": "-", "description": "原生反馈的无状态校核结果", "cpp_initializer": "{}"},
+      {"name": "replayContext", "type": "ControlReplayContextData", "unit": "-", "description": "时钟、重放与前置门控上下文", "cpp_initializer": "{}"},
+      {"name": "trackingContext", "type": "SegmentTrackingContextData", "unit": "-", "description": "段内投影与终点停稳上下文", "cpp_initializer": "{}"}
+    ],
+    "output": [
+      {"name": "longitudinalContext", "type": "LongitudinalCommandContextData", "unit": "-", "description": "原生纵向指令试算上下文", "cpp_initializer": "{}"}
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "inactive_tracking_keeps_defaults",
+      "description": "跟踪分支未激活时纵向试算上下文保持默认值。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ComputeLongitudinalCommand/src/mbd/ComputeLongitudinalCommand.cpp:16-23"
+      },
+      "input": {
+        "replayContext": {"trackingBranchActive": false},
+        "trackingContext": {"active": false}
+      },
+      "output": {
+        "longitudinalContext": {"active": false, "proposeNative": false, "targetSpeed": 0.0}
+      }
+    },
+    {
+      "id": "offline_tracking_forwards_post_stop_speed",
+      "description": "离线跟踪激活时透传停车后目标车速且不启动原生试算。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ComputeLongitudinalCommand/src/mbd/ComputeLongitudinalCommand.cpp:16-23"
+      },
+      "input": {
+        "replayContext": {"trackingBranchActive": true, "nativeSelected": false},
+        "trackingContext": {"active": true, "postStopTargetSpeed": 0.4}
+      },
+      "output": {
+        "longitudinalContext": {"active": true, "proposeNative": false, "proposalValid": false, "targetSpeed": 0.4}
+      }
+    }
+  ]
+}

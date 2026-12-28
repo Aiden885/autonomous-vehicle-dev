@@ -55,6 +55,10 @@ void transformPathToWorld(const ParkingPathData& localPath, const ParkingTaskDat
     finalPath.errorType = error;
     finalPath.candidateRejected = true;
   } else {
+    world.hasTaskGoal = true;
+    world.taskTargetX = goal.x;
+    world.taskTargetY = goal.y;
+    world.taskTargetYaw = goal.yaw;
     finalPath = world;
     resultValid = true;
   }

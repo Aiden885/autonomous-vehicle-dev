@@ -6,6 +6,7 @@
 #include "ResolvePlanningRequest.hpp"
 #include "ClearanceRecoveryPlan.hpp"
 #include "GenerateCandidates.hpp"
+#include "SelectUpstreamError.hpp"
 #include "BuildPlanResult.hpp"
 #include "EvaluateCandidates.hpp"
 #include "SelectPlanOutput.hpp"
@@ -43,6 +44,7 @@ struct ApaPlanningTraits {
     ResolvePlanningRequest resolveRequest;  ///< 车位与规划请求解析子组件
     ClearanceRecoveryPlan recoveryPlan;  ///< 净距恢复与续接路径规划子组件
     GenerateCandidates generateCandidates;  ///< 常规泊车候选生成子组件
+    SelectUpstreamError selectUpstreamError;  ///< 上游规划阶段故障码选择元件
     BuildPlanResult buildResult;  ///< 规划结果组装子组件
     EvaluateCandidates evaluateCandidates;  ///< 候选路径评估子组件
     SelectPlanOutput selectOutput;  ///< 在恢复与常规规划之间选择规划输出
@@ -63,6 +65,8 @@ class ApaPlanning : public FuncModule<ApaPlanningTraits> {
             ClearanceRecoveryPlan(ClearanceRecoveryPlanTraits::Param{}, ClearanceRecoveryPlanTraits::State{}),
             GenerateCandidates(GenerateCandidatesTraits::Param{},
                 GenerateCandidatesTraits::State{}),
+            SelectUpstreamError(SelectUpstreamErrorTraits::Param{},
+                SelectUpstreamErrorTraits::State{}),
             BuildPlanResult(BuildPlanResultTraits::Param{}, BuildPlanResultTraits::State{}),
             EvaluateCandidates(EvaluateCandidatesTraits::Param{},
                 EvaluateCandidatesTraits::State{}),

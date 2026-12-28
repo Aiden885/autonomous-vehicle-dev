@@ -32,17 +32,18 @@ struct ConfirmStandstillTraits {
 
 class ConfirmStandstill : public FuncModule<ConfirmStandstillTraits> {
  public:
-  using FuncModule::FuncModule;
+  ConfirmStandstill(Param param = Param{}, State state = State{})
+      : FuncModule{Sub{}, std::move(param), std::move(state)} {}
 
   /**
    * @brief 根据底盘速度、停稳标志与持续时长确认车辆停稳
    * @cn_name 确认车辆停稳
-   * @type element
+   * @type component
    * @tag_level0 应用模块库
    * @tag_level1 APA包
    * @tag_level2 状态机组
    * @version 2.0.0
-   * @date 2026-12-10
+   * @date 2026-12-24
    * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;

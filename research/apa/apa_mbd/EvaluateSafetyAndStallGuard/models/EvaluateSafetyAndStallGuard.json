@@ -1,0 +1,63 @@
+{
+  "name": "EvaluateSafetyAndStallGuard",
+  "includes": [
+    "FuncModule.hpp",
+    "ApaTypes.hpp",
+    "EvaluateOnlineSafetyGate.hpp",
+    "EvaluateStallGuard.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "VehicleFeedbackData feedback{};",
+      "ParkingPathData path{};",
+      "EnvironmentObstacleData environment{};",
+      "ControlReplayContextData replayContext{};",
+      "SegmentTrackingContextData trackingContext{};",
+      "ControlProposalContextData proposalContext{};",
+      "Real commitStandstillThreshold = 0.2;"
+    ],
+    "Output": [
+      "ControlSafetyGuardContextData safetyContext{};"
+    ],
+    "Param": [],
+    "State": [],
+    "Sub": [
+      "EvaluateOnlineSafetyGate onlineSafetyGate;",
+      "EvaluateStallGuard stallGuard;"
+    ]
+  },
+  "nodes": [
+    {"name": "onlineSafetyGate", "type": "EvaluateOnlineSafetyGate"},
+    {"name": "stallGuard", "type": "EvaluateStallGuard"}
+  ],
+  "execution_sequence": [
+    {
+      "node": "onlineSafetyGate",
+      "type": "EvaluateOnlineSafetyGate",
+      "inputs": {
+        "feedback": "input.feedback",
+        "path": "input.path",
+        "environment": "input.environment",
+        "replayContext": "input.replayContext",
+        "trackingContext": "input.trackingContext",
+        "proposalContext": "input.proposalContext"
+      }
+    },
+    {
+      "node": "stallGuard",
+      "type": "EvaluateStallGuard",
+      "inputs": {
+        "feedback": "input.feedback",
+        "replayContext": "input.replayContext",
+        "trackingContext": "input.trackingContext",
+        "proposalContext": "input.proposalContext",
+        "commitStandstillThreshold": "input.commitStandstillThreshold",
+        "safetyContext": "onlineSafetyGateOut.safetyContext"
+      }
+    }
+  ],
+  "outputs": {
+    "safetyContext": "stallGuardOut.safetyContext"
+  },
+  "parameter_bindings": {}
+}

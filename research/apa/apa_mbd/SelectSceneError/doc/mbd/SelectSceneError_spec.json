@@ -1,0 +1,72 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "SelectSceneError",
+  "chinese_name": "选择场景故障",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "准备组"
+  },
+  "expected_hierarchy": {
+    "parent": "PreparePlanningScene",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "SelectSceneErrorTraits",
+    "header_path": "include/mbd/SelectSceneError.hpp",
+    "source_path": "src/mbd/SelectSceneError.cpp",
+    "path_base": "component_root",
+    "input": [
+      {"name": "enabled", "type": "Boolean", "unit": "-", "description": "场景准备使能标志", "default": false},
+      {"name": "snapshotReady", "type": "Boolean", "unit": "-", "description": "快照初始化是否成功", "default": false},
+      {"name": "snapshotErrorCode", "type": "Integer", "unit": "-", "description": "快照初始化故障码", "default": 0},
+      {"name": "startErrorCode", "type": "Integer", "unit": "-", "description": "起点安全检查故障码", "default": 0}
+    ],
+    "output": [
+      {"name": "errorCode", "type": "Integer", "unit": "-", "description": "合流后的场景准备故障码", "default": 0}
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "disabled_clears_error",
+      "description": "禁用时清零场景故障码。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "SelectSceneError/src/mbd/SelectSceneError.cpp:16-19"
+      },
+      "input": {
+        "enabled": false,
+        "snapshotReady": false,
+        "snapshotErrorCode": 12,
+        "startErrorCode": 13
+      },
+      "output": {
+        "errorCode": 0
+      }
+    },
+    {
+      "id": "snapshot_ready_selects_start_error",
+      "description": "启用且快照就绪时返回起点检查故障码。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "SelectSceneError/src/mbd/SelectSceneError.cpp:16-19"
+      },
+      "input": {
+        "enabled": true,
+        "snapshotReady": true,
+        "snapshotErrorCode": 12,
+        "startErrorCode": 13
+      },
+      "output": {
+        "errorCode": 13
+      }
+    }
+  ]
+}

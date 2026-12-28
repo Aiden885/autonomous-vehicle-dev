@@ -390,11 +390,14 @@ def main():
         "#include <string>",
         "#include <vector>",
         *(f'#include "{name}.hpp"' for name in modules),
+        "#if defined(__GNUC__) || defined(__clang__)",
+        "#define APA_SPEC_NOINLINE __attribute__((noinline))",
+        "#else",
+        "#define APA_SPEC_NOINLINE",
+        "#endif",
         *_runtime_phdr_guard_cpp(lib, apa_libs),
-        "int main() {",
-        "if (!verifyLoadedApaLibraries()) return 2;",
-        "int passed = 0, failed = 0;",
     ]
+    case_funcs = []
     total = 0
     for name in modules:
         spec = read_json(spec_path(ROOT, name))
@@ -403,11 +406,18 @@ def main():
         if not cases:
             parser.error(f"{name} has no fixtures")
         for case in cases:
+            func_name = f"runCase_{total}"
             total += 1
             case_id = f"{name}/{case['id']}"
             project.check_case_evidence(case, case_id)
-            lines.extend(["{", "bool ok = true;", f"apa::{name} module;",
-                          f"apa::{name}Traits::Input input{{}};", f"apa::{name}Traits::Output output{{}};"])
+            case_funcs.append(func_name)
+            lines.extend([
+                f"static APA_SPEC_NOINLINE bool {func_name}() {{",
+                "bool ok = true;",
+                f"apa::{name} module;",
+                f"apa::{name}Traits::Input input{{}};",
+                f"apa::{name}Traits::Output output{{}};",
+            ])
             for index, frame in enumerate(fixture_frames(case)):
                 frame_id = json.dumps(f"{case_id} frame {index}")
                 inputs = fixture_values(frame["input"], component.groups["Input"],
@@ -425,11 +435,20 @@ def main():
                     lines.append(f"if (!({expression})) {{ ok = false; std::printf("
                                  f'"%s: %s expected %.17g, got %.17g\\n", {frame_id}, "{access}", '
                                  f"static_cast<double>({expected}), static_cast<double>({access})); }}")
-            lines.extend(["passed += ok; failed += !ok;", "}"])
+            lines.extend(["return ok;", "}"])
     if project.errors:
         parser.error("; ".join(project.errors))
-    lines.extend(['std::printf("%d APA spec cases passed; %d failed\\n", passed, failed);',
-                  "return failed != 0;", "}"])
+    lines.extend([
+        "int main() {",
+        "if (!verifyLoadedApaLibraries()) return 2;",
+        f"using CaseFn = bool (*)();",
+        f"static const CaseFn kCases[] = {{ {', '.join(case_funcs)} }};",
+        "int passed = 0, failed = 0;",
+        "for (CaseFn fn : kCases) { bool ok = fn(); passed += ok; failed += !ok; }",
+        'std::printf("%d APA spec cases passed; %d failed\\n", passed, failed);',
+        "return failed != 0;",
+        "}",
+    ])
     flags = ["-std=c++2a"]
     version = subprocess.check_output([compiler, "--version"], text=True)
     if "Free Software Foundation" in version:

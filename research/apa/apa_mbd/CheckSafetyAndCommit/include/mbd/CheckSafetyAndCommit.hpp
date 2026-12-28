@@ -2,7 +2,9 @@
 
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
-#include <ApaControlSteps.hpp>
+#include "EvaluateSafetyAndStallGuard.hpp"
+#include "CommitTrackingCommand.hpp"
+
 namespace apa {
 
 /** @brief CheckSafetyAndCommitTraits 安全校验提交特征定义 */
@@ -47,32 +49,41 @@ struct CheckSafetyAndCommitTraits {
     Boolean nextSegmentStallTracking = false;           ///< 写回后的停滞计时标志
   };
 
-  /** @brief 无状态原子元件无配置参数 */
+  /** @brief 无状态复合组件无配置参数 */
   struct Param {};
 
-  /** @brief 无状态原子元件无跨帧状态 */
+  /** @brief 无状态复合组件无跨帧状态 */
   struct State {};
 
-  /** @brief 无状态原子元件无子模块 */
-  struct Sub {};
+  /** @brief 子模块集合 */
+  struct Sub {
+    EvaluateSafetyAndStallGuard evalSafety;  ///< 安全扫掠、超速锁存与 306 停滞评估
+    CommitTrackingCommand commitCommand;     ///< 挡位/踏板指令仲裁与 17 项状态快照提交
+  };
 };
 
 /**
- * @brief 执行安全扫掠、306 停滞判定、挡位/踏板仲裁并产出条件写回状态快照的无状态元件
+ * @brief 编排安全停滞评估与仲裁状态提交的无状态复合组件
  */
 class CheckSafetyAndCommit : public FuncModule<CheckSafetyAndCommitTraits> {
  public:
-  using FuncModule::FuncModule;
+  CheckSafetyAndCommit(Param param = Param{}, State state = State{})
+      : FuncModule{Sub{
+            EvaluateSafetyAndStallGuard(EvaluateSafetyAndStallGuardTraits::Param{},
+                EvaluateSafetyAndStallGuardTraits::State{}),
+            CommitTrackingCommand(CommitTrackingCommandTraits::Param{},
+                CommitTrackingCommandTraits::State{}),
+        }, std::move(param), std::move(state)} {}
 
   /**
    * @brief 执行安全校验、指令仲裁与下一周期状态快照计算
    * @cn_name 安全校验提交
-   * @type element
+   * @type component
    * @tag_level0 应用模块库
    * @tag_level1 APA包
    * @tag_level2 跟踪控制组
    * @version 2.0.0
-   * @date 2026-12-21
+   * @date 2026-12-24
    * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;

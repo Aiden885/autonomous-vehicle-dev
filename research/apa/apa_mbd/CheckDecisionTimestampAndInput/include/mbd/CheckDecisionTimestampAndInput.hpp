@@ -34,17 +34,18 @@ struct CheckDecisionTimestampAndInputTraits {
 
 class CheckDecisionTimestampAndInput : public FuncModule<CheckDecisionTimestampAndInputTraits> {
  public:
-  using FuncModule::FuncModule;
+  CheckDecisionTimestampAndInput(Param param = Param{}, State state = State{})
+      : FuncModule{Sub{}, std::move(param), std::move(state)} {}
 
   /**
    * @brief 校验时间戳有限非负、输入有效性及车体航向有限性
    * @cn_name 校验时间戳与输入
-   * @type element
+   * @type component
    * @tag_level0 应用模块库
    * @tag_level1 APA包
    * @tag_level2 状态机组
    * @version 2.0.0
-   * @date 2026-12-10
+   * @date 2026-12-24
    * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;

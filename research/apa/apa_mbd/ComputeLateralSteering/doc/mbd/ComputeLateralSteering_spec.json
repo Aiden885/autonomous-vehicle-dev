@@ -1,0 +1,79 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "ComputeLateralSteering",
+  "chinese_name": "横向转向计算",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "跟踪控制组"
+  },
+  "expected_hierarchy": {
+    "parent": "ProposeLongitudinalAndSteer",
+    "depth": 4
+  },
+  "interface": {
+    "traits_name": "ComputeLateralSteeringTraits",
+    "header_path": "include/mbd/ComputeLateralSteering.hpp",
+    "source_path": "src/mbd/ComputeLateralSteering.cpp",
+    "path_base": "component_root",
+    "input": [
+      {"name": "decisionContext", "type": "DecisionContextData", "unit": "-", "description": "决策状态机上下文", "cpp_initializer": "{}"},
+      {"name": "replayContext", "type": "ControlReplayContextData", "unit": "-", "description": "时钟、重放与前置门控上下文", "cpp_initializer": "{}"},
+      {"name": "trackingContext", "type": "SegmentTrackingContextData", "unit": "-", "description": "段内投影与终点停稳上下文", "cpp_initializer": "{}"},
+      {"name": "longitudinalContext", "type": "LongitudinalCommandContextData", "unit": "-", "description": "原生纵向指令试算上下文", "cpp_initializer": "{}"},
+      {"name": "maxAllowedSteer", "type": "Real", "unit": "rad", "description": "最大前轮转角限幅 (rad)", "default": 0.6598714414429312},
+      {"name": "lateralKp", "type": "Real", "unit": "-", "description": "横向误差比例增益", "default": 1.2},
+      {"name": "headingKp", "type": "Real", "unit": "-", "description": "航向误差比例增益", "default": 1.5}
+    ],
+    "output": [
+      {"name": "proposalContext", "type": "ControlProposalContextData", "unit": "-", "description": "原生纵向与转向限幅试算结果", "cpp_initializer": "{}"}
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "inactive_longitudinal_keeps_defaults",
+      "description": "纵向试算上下文未激活时转向试算输出保持默认值。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ComputeLateralSteering/src/mbd/ComputeLateralSteering.cpp:16-23"
+      },
+      "input": {
+        "replayContext": {"trackingBranchActive": true},
+        "trackingContext": {"active": true},
+        "longitudinalContext": {"active": false}
+      },
+      "output": {
+        "proposalContext": {"active": false, "steerValid": false, "targetSpeed": 0.0}
+      }
+    },
+    {
+      "id": "straight_offline_zero_steer",
+      "description": "零偏差直线跟踪时转向试算有效且输出转角为 0。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ComputeLateralSteering/src/mbd/ComputeLateralSteering.cpp:16-23"
+      },
+      "input": {
+        "replayContext": {"trackingBranchActive": true, "nativeSelected": false},
+        "trackingContext": {"active": true, "gear": 1, "steeringRefSpeed": 0.4, "configuredLimit": 0.8},
+        "longitudinalContext": {"active": true, "proposeNative": false, "targetSpeed": 0.4}
+      },
+      "output": {
+        "proposalContext": {
+          "active": true,
+          "proposeNative": false,
+          "steerValid": true,
+          "limitedSteer": 0.0,
+          "targetSpeed": 0.4
+        }
+      }
+    }
+  ]
+}

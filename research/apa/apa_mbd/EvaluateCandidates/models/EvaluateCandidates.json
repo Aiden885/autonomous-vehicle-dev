@@ -3,6 +3,7 @@
   "includes": [
     "CheckPathStructure.hpp",
     "CheckCandidateSweep.hpp",
+    "SelectPrerequisiteError.hpp",
     "CompareCandidateQuality.hpp",
     "FuncModule.hpp",
     "ApaTypes.hpp"
@@ -23,6 +24,7 @@
     "Sub": [
       "CheckPathStructure structureCheck;",
       "CheckCandidateSweep sweepCheck;",
+      "SelectPrerequisiteError selectPrereqError;",
       "CompareCandidateQuality qualityCompare;"
     ]
   },
@@ -34,6 +36,10 @@
     {
       "name": "sweepCheck",
       "type": "CheckCandidateSweep"
+    },
+    {
+      "name": "selectPrereqError",
+      "type": "SelectPrerequisiteError"
     },
     {
       "name": "qualityCompare",
@@ -59,12 +65,22 @@
       }
     },
     {
+      "node": "selectPrereqError",
+      "type": "SelectPrerequisiteError",
+      "inputs": {
+        "structureValid": "structureCheckOut.structureValid",
+        "structureErrorCode": "structureCheckOut.structureErrorCode",
+        "sweepCollisionFree": "sweepCheckOut.isSweepCollisionFree",
+        "sweepErrorCode": "sweepCheckOut.sweepErrorCode"
+      }
+    },
+    {
       "node": "qualityCompare",
       "type": "CompareCandidateQuality",
       "inputs": {
         "candidatePath": "input.candidatePath",
         "minObstacleDistance": "sweepCheckOut.minObstacleDistance",
-        "prerequisiteError": "!structureCheckOut.structureValid ? structureCheckOut.structureErrorCode : (!sweepCheckOut.isSweepCollisionFree ? sweepCheckOut.sweepErrorCode : 0)",
+        "prerequisiteError": "selectPrereqErrorOut.prerequisiteError",
         "enabled": "input.enabled"
       }
     }
@@ -72,7 +88,7 @@
   "outputs": {
     "evaluatedPath": "qualityCompareOut.evaluatedPath",
     "passedSafetyGate": "input.enabled && qualityCompareOut.accepted",
-    "errorCode": "input.enabled ? qualityCompareOut.errorCode : 0"
+    "errorCode": "qualityCompareOut.errorCode"
   },
   "parameter_bindings": {}
 }

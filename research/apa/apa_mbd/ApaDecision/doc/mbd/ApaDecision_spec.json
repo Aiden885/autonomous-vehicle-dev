@@ -107,7 +107,7 @@
       {
         "instance_name": "advanceState",
         "class_name": "AdvanceDecisionState",
-        "type": "LeafElement",
+        "type": "CompositeComponent",
         "header_path": "../AdvanceDecisionState/include/mbd/AdvanceDecisionState.hpp",
         "source_path": "../AdvanceDecisionState/src/mbd/AdvanceDecisionState.cpp",
         "description": "更新决策状态"
@@ -115,7 +115,7 @@
       {
         "instance_name": "buildOutput",
         "class_name": "BuildDecisionOutput",
-        "type": "LeafElement",
+        "type": "CompositeComponent",
         "header_path": "../BuildDecisionOutput/include/mbd/BuildDecisionOutput.hpp",
         "source_path": "../BuildDecisionOutput/src/mbd/BuildDecisionOutput.cpp",
         "description": "生成决策输出"
@@ -132,7 +132,7 @@
       "description": "A stopped vehicle with a new valid task requests planning before tracking.",
       "evidence": {
         "kind": "source_contract",
-        "source": "AdvanceDecisionState/src/mbd/AdvanceDecisionState.cpp:74-91"
+        "source": "EvaluateStandbyAndPlan/src/mbd/EvaluateStandbyAndPlan.cpp:41-59"
       },
       "input": {
         "feedback": {

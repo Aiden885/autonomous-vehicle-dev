@@ -1,0 +1,31 @@
+{
+  "name": "CheckDecisionTimestampAndInput",
+  "includes": [
+    "FuncModule.hpp",
+    "ApaTypes.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "VehicleFeedbackData feedback{};",
+      "ParkingTaskData task{};"
+    ],
+    "Output": [
+      "Boolean clockValid = false;",
+      "Boolean inputsValid = false;",
+      "Boolean checkEnabled = false;",
+      "Boolean egoYawFinite = false;"
+    ],
+    "Param": [],
+    "State": [],
+    "Sub": []
+  },
+  "nodes": [],
+  "execution_sequence": [],
+  "outputs": {
+    "clockValid": "std::isfinite(input.feedback.timestamp) && (input.feedback.timestamp >= 0.0)",
+    "inputsValid": "input.feedback.valid && input.task.taskValid && (input.task.taskId > 0)",
+    "checkEnabled": "input.feedback.valid && input.task.taskValid && (input.task.taskId > 0) && std::isfinite(input.feedback.timestamp) && (input.feedback.timestamp >= 0.0)",
+    "egoYawFinite": "std::isfinite(input.feedback.vehicleYaw)"
+  },
+  "parameter_bindings": {}
+}

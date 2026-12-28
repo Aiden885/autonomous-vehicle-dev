@@ -69,28 +69,22 @@ void ApaPlanning::run(const Input& input, Output& output) {
   GenerateCandidatesTraits::Output generateCandidates_out;
   sub_.generateCandidates.run(generateCandidates_in, generateCandidates_out);
 
-  /** @brief 汇总上游故障码并调度规划结果装配子模块 */
+  /** @brief 经选择元件汇总上游故障码并调度规划结果装配子模块 */
+  SelectUpstreamErrorTraits::Input selectUpstreamError_in;
+  selectUpstreamError_in.snapshotReady = snapshotReady0;
+  selectUpstreamError_in.requestResolved = requestResolved0;
+  selectUpstreamError_in.prepareErrorCode = prepareScene_out.errorCode;
+  selectUpstreamError_in.resolveErrorCode = resolveRequest_out.errorCode;
+  selectUpstreamError_in.candidateErrorCode = generateCandidates_out.errorCode;
+  SelectUpstreamErrorTraits::Output selectUpstreamError_out;
+  sub_.selectUpstreamError.run(selectUpstreamError_in, selectUpstreamError_out);
+
   const Boolean buildEnabled0 = input.enabled && regularMode0;
-  const Integer resolveError0 = resolveRequest_out.errorCode;
-  const Integer candidateError0 = generateCandidates_out.errorCode;
-  const Integer prepareError0 = prepareScene_out.errorCode;
-  Integer upstreamError0;
-  if (requestResolved0) {
-    upstreamError0 = candidateError0;
-  } else {
-    upstreamError0 = resolveError0;
-  }
-  Integer upstreamError1;
-  if (snapshotReady0) {
-    upstreamError1 = upstreamError0;
-  } else {
-    upstreamError1 = prepareError0;
-  }
   BuildPlanResultTraits::Input buildResult_in;
   buildResult_in.localPath = generateCandidates_out.candidatePath;
   buildResult_in.task = input.task;
   buildResult_in.nativeResult = generateCandidates_out.result;
-  buildResult_in.errorCode = upstreamError1;
+  buildResult_in.errorCode = selectUpstreamError_out.upstreamError;
   buildResult_in.enabled = buildEnabled0;
   BuildPlanResultTraits::Output buildResult_out;
   sub_.buildResult.run(buildResult_in, buildResult_out);

@@ -5,7 +5,7 @@
   "version": "2.0.0",
   "author": "赵煜坤",
   "paradigm": "MBD",
-  "architecture_type": "Element",
+  "architecture_type": "CompositeComponent",
   "category": {
     "level_0": "应用模块库",
     "level_1": "APA包",
@@ -20,6 +20,7 @@
     "header_path": "include/mbd/AdvanceDecisionState.hpp",
     "source_path": "src/mbd/AdvanceDecisionState.cpp",
     "path_base": "component_root",
+    "model_path": "models/AdvanceDecisionState.json",
     "input": [
       {
         "name": "feedback",
@@ -274,7 +275,40 @@
         "description": "上次处理的输出，供同帧重放"
       }
     ],
-    "sub_modules": []
+    "sub_modules": [
+      {
+        "instance_name": "checkReplay",
+        "class_name": "CheckDecisionReplayAndClock",
+        "type": "CompositeComponent",
+        "header_path": "../CheckDecisionReplayAndClock/include/mbd/CheckDecisionReplayAndClock.hpp",
+        "source_path": "../CheckDecisionReplayAndClock/src/mbd/CheckDecisionReplayAndClock.cpp",
+        "description": "核验决策重放"
+      },
+      {
+        "instance_name": "evalPrimary",
+        "class_name": "EvaluatePrimaryTransition",
+        "type": "CompositeComponent",
+        "header_path": "../EvaluatePrimaryTransition/include/mbd/EvaluatePrimaryTransition.hpp",
+        "source_path": "../EvaluatePrimaryTransition/src/mbd/EvaluatePrimaryTransition.cpp",
+        "description": "判定主状态迁移"
+      },
+      {
+        "instance_name": "evalRecovery",
+        "class_name": "EvaluateRecoveryHandshake",
+        "type": "CompositeComponent",
+        "header_path": "../EvaluateRecoveryHandshake/include/mbd/EvaluateRecoveryHandshake.hpp",
+        "source_path": "../EvaluateRecoveryHandshake/src/mbd/EvaluateRecoveryHandshake.cpp",
+        "description": "判定恢复握手"
+      },
+      {
+        "instance_name": "commitSnapshot",
+        "class_name": "CommitDecisionSnapshot",
+        "type": "LeafElement",
+        "header_path": "../CommitDecisionSnapshot/include/mbd/CommitDecisionSnapshot.hpp",
+        "source_path": "../CommitDecisionSnapshot/src/mbd/CommitDecisionSnapshot.cpp",
+        "description": "提交决策快照"
+      }
+    ]
   },
   "test_cases": [
     {
@@ -282,7 +316,7 @@
       "description": "离线新任务在停稳后进入规划态，不保留旧任务路径或版本。",
       "evidence": {
         "kind": "source_contract",
-        "source": "AdvanceDecisionState/src/mbd/AdvanceDecisionState.cpp:74-91"
+        "source": "EvaluateStandbyAndPlan/src/mbd/EvaluateStandbyAndPlan.cpp:41-59"
       },
       "input": {
         "feedback": {
@@ -318,7 +352,7 @@
       "description": "无效时钟锁存故障并禁止规划或接纳路径。",
       "evidence": {
         "kind": "source_contract",
-        "source": "AdvanceDecisionState/src/mbd/AdvanceDecisionState.cpp:215-220"
+        "source": "EvaluateStandbyAndPlan/src/mbd/EvaluateStandbyAndPlan.cpp:82-88"
       },
       "input": {
         "task": {

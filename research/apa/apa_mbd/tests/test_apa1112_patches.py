@@ -17,6 +17,20 @@ PATCH_ROOT = ROOT / "native1112/patches"
 OVERRIDES_PATH = ROOT / "tests/spec_fixtures_orig_1112_overrides.json"
 
 APPROVED_PATCHES = {
+    "apa_algorithm/apa/apaMocoActuator.c": {
+        "vendor_sha256": "63b762b5301f03dec544a18bbd9cb338a06798411c3902779d31864e4d200481",
+        "patch_sha256": "8b49cba2aeb40fd36f5f98f53c598b04c5eda7278fdda1929c8286675140da3f",
+        "hunk_anchors": (
+            "launchBrakeHolding",
+            "gravityAlongTravel",
+            "effectiveGravity",
+            "brakeEngageThreshold",
+            "serviceBrakeSpeedMargin",
+            "speedAllowsServiceBrake",
+        ),
+        "max_hunks": 1,
+        "line_ranges": ((114, 132),),
+    },
     "apa_algorithm/apa/geoLnDirectDisctet.c": {
         "vendor_sha256": "33372db376673a5d2e12743dff57cc54335fdee476bce7a4b0d30567ef3ccede",
         "patch_sha256": "18e0021f6506d7146faafbf7be2e47df22b3400ffa2fcd9a698ae76f97b68289",

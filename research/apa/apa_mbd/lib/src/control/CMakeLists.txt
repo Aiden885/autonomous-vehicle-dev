@@ -15,6 +15,13 @@ if(NOT TARGET apa::ControlSupport)
     apaMocoPathPointTransferV2.c
     apaMocoPathGeometry.c)
   list(TRANSFORM apa1112_control_sources PREPEND "${apa1112_control_alg}/")
+  option(APA_USE_FIXED_1112_DISCRETIZATION "Use fixed 1112 path discretization overrides (OFF builds original 1112 baseline)" ON)
+  if(APA_USE_FIXED_1112_DISCRETIZATION)
+    list(REMOVE_ITEM apa1112_control_sources "${apa1112_control_alg}/apaMocoActuator.c")
+    list(APPEND apa1112_control_sources
+      "${CMAKE_CURRENT_SOURCE_DIR}/../../../native1112/patches/apa_algorithm/apa/apaMocoActuator.c")
+    message(STATUS "APA native control: using downhill stationary-launch patch (apaMocoActuator.c)")
+  endif()
   add_library(apa_mbd_native1112_control STATIC nativeSteering.c ${apa1112_control_sources})
   target_include_directories(apa_mbd_native1112_control SYSTEM PUBLIC
     "${apa1112_control_alg}" "${apa1112_control_profile}")

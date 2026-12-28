@@ -29,7 +29,10 @@ void PlanRecoveryTrajectory::run(const Input& input, Output& output) {
         output.errorCode = input.preflightError;
       } else {
         if (eligible0) {
-          output.errorCode = recovery_support::planRecoverySamples(input.snapshot, parameters, output.nativeResult);
+          NativeRecoveryTrajectory nativeResult0{};
+          const Integer errorCode0 = recovery_support::planRecoverySamples(input.snapshot, parameters, nativeResult0);
+          output.nativeResult = nativeResult0;
+          output.errorCode = errorCode0;
         }
       }
     }

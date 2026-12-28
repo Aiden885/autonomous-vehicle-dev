@@ -23,9 +23,11 @@ void CheckRecoveryEligibility::run(const Input& input, Output& output) {
   output = Output{};
   output.requested = requested0;
   if (requested0) {
-    output.snapshot = {input.decisionContext, input.feedback, input.task, input.environment};
-    const Integer errorCode0 = recovery_support::checkRecoveryEligibility(output.snapshot, param_.maxRecoveryTimeout);
+    const RecoveryPlanningSnapshot snapshot0{
+        input.decisionContext, input.feedback, input.task, input.environment};
+    const Integer errorCode0 = recovery_support::checkRecoveryEligibility(snapshot0, param_.maxRecoveryTimeout);
     const Boolean eligible0 = errorCode0 == 0;
+    output.snapshot = snapshot0;
     output.errorCode = errorCode0;
     output.eligible = eligible0;
   }

@@ -1,0 +1,70 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "EvaluateOnlineSafetyGate",
+  "chinese_name": "在线安全门评估",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "跟踪控制组"
+  },
+  "expected_hierarchy": {
+    "parent": "EvaluateSafetyAndStallGuard",
+    "depth": 5
+  },
+  "interface": {
+    "traits_name": "EvaluateOnlineSafetyGateTraits",
+    "header_path": "include/mbd/EvaluateOnlineSafetyGate.hpp",
+    "source_path": "src/mbd/EvaluateOnlineSafetyGate.cpp",
+    "path_base": "component_root",
+    "input": [
+      {"name": "feedback", "type": "VehicleFeedbackData", "unit": "-", "description": "经校验的后轴底盘反馈，含原生执行反馈", "cpp_initializer": "{}"},
+      {"name": "path", "type": "ParkingPathData", "unit": "-", "description": "已接纳的执行路径", "cpp_initializer": "{}"},
+      {"name": "environment", "type": "EnvironmentObstacleData", "unit": "-", "description": "环境障碍物与在线场景", "cpp_initializer": "{}"},
+      {"name": "replayContext", "type": "ControlReplayContextData", "unit": "-", "description": "时钟、重放与前置门控上下文", "cpp_initializer": "{}"},
+      {"name": "trackingContext", "type": "SegmentTrackingContextData", "unit": "-", "description": "段内投影与终点停稳上下文", "cpp_initializer": "{}"},
+      {"name": "proposalContext", "type": "ControlProposalContextData", "unit": "-", "description": "纵横向试算与限幅上下文", "cpp_initializer": "{}"}
+    ],
+    "output": [
+      {"name": "safetyContext", "type": "ControlSafetyGuardContextData", "unit": "-", "description": "超速锁存、参数/转向与 1112 在线安全门评估结果", "cpp_initializer": "{}"}
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "replay_or_inactive_keeps_defaults",
+      "description": "命中重放或跟踪未激活时安全门输出保持默认值。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "EvaluateOnlineSafetyGate/src/mbd/EvaluateOnlineSafetyGate.cpp:16-20"
+      },
+      "input": {
+        "replayContext": {"trackingBranchActive": false, "replayHit": true}
+      },
+      "output": {
+        "safetyContext": {"active": false, "blocked": 0, "overspeedLatched": false}
+      }
+    },
+    {
+      "id": "overspeed_latches_304",
+      "description": "提案超速锁存时安全门输出阻断错误码 304。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "EvaluateOnlineSafetyGate/src/mbd/EvaluateOnlineSafetyGate.cpp:16-20"
+      },
+      "input": {
+        "replayContext": {"trackingBranchActive": true, "replayHit": false},
+        "trackingContext": {"active": true, "validGoalParams": true},
+        "proposalContext": {"active": true, "overspeedLatched": true, "steerValid": true}
+      },
+      "output": {
+        "safetyContext": {"active": true, "blocked": 304, "overspeedLatched": true}
+      }
+    }
+  ]
+}

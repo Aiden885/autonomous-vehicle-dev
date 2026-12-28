@@ -221,6 +221,10 @@ TOKEN = re.compile(rf"{NUMBER}|{IDENT}|::|\|\||&&|==|!=|<=|>=|[.()?:!+*/%<>\[\]{
 PRECEDENCE = {op: level for level, ops in enumerate(
     ("||", "&&", "== !=", "< <= > >=", "+ -", "* / %"), 1) for op in ops.split()}
 NUMERIC = {"Real", "Integer", "UInteger", "std::uint64_t"}
+BUILTIN_FUNCTIONS = {
+    "std::fabs": ("Real", "Real"),
+    "std::isfinite": ("Real", "Boolean"),
+}
 
 
 def check_type(expected, actual):
@@ -316,7 +320,14 @@ class Expression:
             while self.peek() == "::":
                 self.take("::")
                 token += "::" + self.take()
-            result = self.aggregate(token) if self.peek() == "{" else self.resolve(token)
+            if token in BUILTIN_FUNCTIONS and self.peek() == "(":
+                arg_type, ret_type = BUILTIN_FUNCTIONS[token]
+                self.take("(")
+                check_type(arg_type, self.expr())
+                self.take(")")
+                result = ret_type
+            else:
+                result = self.aggregate(token) if self.peek() == "{" else self.resolve(token)
         else:
             raise ValueError(f"unsupported operand {token!r}")
         while self.peek() in {".", "["}:

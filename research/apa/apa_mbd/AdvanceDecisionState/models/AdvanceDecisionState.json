@@ -1,0 +1,165 @@
+{
+  "name": "AdvanceDecisionState",
+  "includes": [
+    "FuncModule.hpp",
+    "ApaTypes.hpp",
+    "CheckDecisionReplayAndClock.hpp",
+    "EvaluatePrimaryTransition.hpp",
+    "EvaluateRecoveryHandshake.hpp",
+    "CommitDecisionSnapshot.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "VehicleFeedbackData feedback;",
+      "ParkingTaskData task;",
+      "ParkingPathData plannedPath;",
+      "Boolean pathReceived = false;",
+      "Boolean trackingFinished = false;",
+      "Boolean emergencyTriggered = false;",
+      "Boolean resetTaskState = false;",
+      "Boolean clockValid = false;",
+      "Boolean inputsValid = false;",
+      "Boolean stopped = false;",
+      "Boolean planValid = false;",
+      "Boolean pathStartMatches = false;",
+      "Boolean atGoal = false;",
+      "Integer planErrorCode = 0;"
+    ],
+    "Output": [
+      "ApaDecisionOutputCache result;"
+    ],
+    "Param": [
+      "Real standstillThreshold = 0.2;",
+      "Real maxRecoveryDuration = 15.0;",
+      "Real recoverySpeedLimit = 0.15;"
+    ],
+    "State": [
+      "Integer currentState = 0;",
+      "Integer activeTaskId = 0;",
+      "Real standstillTimer = 0.0;",
+      "Real recoveryTimer = 0.0;",
+      "Boolean pathAccepted = false;",
+      "ParkingPathData storedPath;",
+      "Real lastTimestamp = 0.0;",
+      "Boolean clockInitialized = false;",
+      "Boolean nativeMode = false;",
+      "Integer latchedError = 0;",
+      "std::uint64_t recoveryId = 0;",
+      "std::uint64_t pathVersion = 0;",
+      "std::uint64_t recoveryRequestFrame = 0;",
+      "Real nextRecoveryAttempt = 0.0;",
+      "Integer failedRecoveryAttempts = 0;",
+      "Integer consecutiveStallRecoveries = 0;",
+      "Integer totalRecoveryCycles = 0;",
+      "ApaDecisionOutputCache cachedOutput;"
+    ],
+    "Sub": [
+      "CheckDecisionReplayAndClock checkReplay;",
+      "EvaluatePrimaryTransition evalPrimary;",
+      "EvaluateRecoveryHandshake evalRecovery;",
+      "CommitDecisionSnapshot commitSnapshot;"
+    ]
+  },
+  "nodes": [
+    {"name": "checkReplay", "type": "CheckDecisionReplayAndClock"},
+    {"name": "evalPrimary", "type": "EvaluatePrimaryTransition"},
+    {"name": "evalRecovery", "type": "EvaluateRecoveryHandshake"},
+    {"name": "commitSnapshot", "type": "CommitDecisionSnapshot"}
+  ],
+  "execution_sequence": [
+    {
+      "node": "checkReplay",
+      "type": "CheckDecisionReplayAndClock",
+      "inputs": {
+        "feedback": "input.feedback",
+        "task": "input.task",
+        "emergencyTriggered": "input.emergencyTriggered",
+        "resetTaskState": "input.resetTaskState",
+        "clockValid": "input.clockValid",
+        "inputsValid": "input.inputsValid",
+        "stopped": "input.stopped",
+        "currentState": "state.currentState",
+        "activeTaskId": "state.activeTaskId",
+        "standstillTimer": "state.standstillTimer",
+        "recoveryTimer": "state.recoveryTimer",
+        "pathAccepted": "state.pathAccepted",
+        "storedPath": "state.storedPath",
+        "lastTimestamp": "state.lastTimestamp",
+        "clockInitialized": "state.clockInitialized",
+        "nativeMode": "state.nativeMode",
+        "latchedError": "state.latchedError",
+        "recoveryId": "state.recoveryId",
+        "pathVersion": "state.pathVersion",
+        "recoveryRequestFrame": "state.recoveryRequestFrame",
+        "nextRecoveryAttempt": "state.nextRecoveryAttempt",
+        "failedRecoveryAttempts": "state.failedRecoveryAttempts",
+        "consecutiveStallRecoveries": "state.consecutiveStallRecoveries",
+        "totalRecoveryCycles": "state.totalRecoveryCycles"
+      }
+    },
+    {
+      "node": "evalPrimary",
+      "type": "EvaluatePrimaryTransition",
+      "inputs": {
+        "feedback": "input.feedback",
+        "plannedPath": "input.plannedPath",
+        "pathReceived": "input.pathReceived",
+        "trackingFinished": "input.trackingFinished",
+        "emergencyTriggered": "input.emergencyTriggered",
+        "stopped": "input.stopped",
+        "planValid": "input.planValid",
+        "pathStartMatches": "input.pathStartMatches",
+        "atGoal": "input.atGoal",
+        "planErrorCode": "input.planErrorCode",
+        "replayContext": "checkReplayOut.replayContext"
+      }
+    },
+    {
+      "node": "evalRecovery",
+      "type": "EvaluateRecoveryHandshake",
+      "inputs": {
+        "feedback": "input.feedback",
+        "plannedPath": "input.plannedPath",
+        "pathReceived": "input.pathReceived",
+        "emergencyTriggered": "input.emergencyTriggered",
+        "stopped": "input.stopped",
+        "pathStartMatches": "input.pathStartMatches",
+        "primaryContext": "evalPrimaryOut.primaryContext",
+        "standstillThreshold": "param.standstillThreshold",
+        "maxRecoveryDuration": "param.maxRecoveryDuration"
+      }
+    },
+    {
+      "node": "commitSnapshot",
+      "type": "CommitDecisionSnapshot",
+      "inputs": {
+        "recoveryContext": "evalRecoveryOut.recoveryContext",
+        "prevCachedOutput": "state.cachedOutput"
+      }
+    }
+  ],
+  "outputs": {
+    "result": "commitSnapshotOut.result"
+  },
+  "state_updates": {
+    "currentState": "commitSnapshotOut.nextCurrentState",
+    "activeTaskId": "commitSnapshotOut.nextActiveTaskId",
+    "standstillTimer": "commitSnapshotOut.nextStandstillTimer",
+    "recoveryTimer": "commitSnapshotOut.nextRecoveryTimer",
+    "pathAccepted": "commitSnapshotOut.nextPathAccepted",
+    "storedPath": "commitSnapshotOut.nextStoredPath",
+    "lastTimestamp": "commitSnapshotOut.nextLastTimestamp",
+    "clockInitialized": "commitSnapshotOut.nextClockInitialized",
+    "nativeMode": "commitSnapshotOut.nextNativeMode",
+    "latchedError": "commitSnapshotOut.nextLatchedError",
+    "recoveryId": "commitSnapshotOut.nextRecoveryId",
+    "pathVersion": "commitSnapshotOut.nextPathVersion",
+    "recoveryRequestFrame": "commitSnapshotOut.nextRecoveryRequestFrame",
+    "nextRecoveryAttempt": "commitSnapshotOut.nextNextRecoveryAttempt",
+    "failedRecoveryAttempts": "commitSnapshotOut.nextFailedRecoveryAttempts",
+    "consecutiveStallRecoveries": "commitSnapshotOut.nextConsecutiveStallRecoveries",
+    "totalRecoveryCycles": "commitSnapshotOut.nextTotalRecoveryCycles",
+    "cachedOutput": "commitSnapshotOut.nextCachedOutput"
+  },
+  "parameter_bindings": {}
+}

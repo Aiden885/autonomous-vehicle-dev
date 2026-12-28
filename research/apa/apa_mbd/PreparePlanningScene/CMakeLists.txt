@@ -10,13 +10,17 @@ endif()
 if(NOT TARGET apa::CheckSnapshotStart)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../CheckSnapshotStart" "${CMAKE_CURRENT_BINARY_DIR}/_deps/CheckSnapshotStart")
 endif()
+if(NOT TARGET apa::SelectSceneError)
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../SelectSceneError" "${CMAKE_CURRENT_BINARY_DIR}/_deps/SelectSceneError")
+endif()
 
 add_library(PreparePlanningScene SHARED src/mbd/PreparePlanningScene.cpp)
 add_library(apa::PreparePlanningScene ALIAS PreparePlanningScene)
 target_link_libraries(PreparePlanningScene PUBLIC
   apa::FuncModule
   apa::InitializeScene
-  apa::CheckSnapshotStart)
+  apa::CheckSnapshotStart
+  apa::SelectSceneError)
 target_compile_features(PreparePlanningScene PUBLIC cxx_std_20)
 target_include_directories(PreparePlanningScene PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/mbd>

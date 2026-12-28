@@ -29,22 +29,22 @@ void GenerateCandidates::run(const Input& input, Output& output) {
   ParkingExitTraits::Output parkingExit_out;
   sub_.parkingExit.run(parkingExit_in, parkingExit_out);
 
-  /** @brief 非泊出模式时调度几何路径生成子模块，非法动作传入 0 号车位类以触发拦截 */
+  /** @brief 经选择元件确定传入几何规划的车位类别编号（非泊入传 0 以触发拦截） */
+  SelectGeometrySlotKindTraits::Input selectSlotKind_in;
+  selectSlotKind_in.parkIn = parkIn0;
+  selectSlotKind_in.slotKind = input.slotKind;
+  SelectGeometrySlotKindTraits::Output selectSlotKind_out;
+  sub_.selectSlotKind.run(selectSlotKind_in, selectSlotKind_out);
+
+  /** @brief 非泊出模式时调度几何路径生成子模块 */
   const Boolean notParkOut0 = !parkOut0;
   const Boolean geometryEnabled0 = input.enabled && notParkOut0;
-  const Integer inputSlotKind0 = input.slotKind;
-  Integer geometrySlotKind0;
-  if (parkIn0) {
-    geometrySlotKind0 = inputSlotKind0;
-  } else {
-    geometrySlotKind0 = 0;
-  }
   GenerateGeometryTraits::Input geometryGen_in;
   geometryGen_in.request = input.request;
   geometryGen_in.task = input.task;
   geometryGen_in.environment = input.environment;
   geometryGen_in.enabled = geometryEnabled0;
-  geometryGen_in.slotKind = geometrySlotKind0;
+  geometryGen_in.slotKind = selectSlotKind_out.geometrySlotKind;
   GenerateGeometryTraits::Output geometryGen_out;
   sub_.geometryGen.run(geometryGen_in, geometryGen_out);
 

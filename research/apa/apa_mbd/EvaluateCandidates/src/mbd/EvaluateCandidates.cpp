@@ -29,47 +29,29 @@ void EvaluateCandidates::run(const Input& input, Output& output) {
   CheckCandidateSweepTraits::Output sweepCheck_out;
   sub_.sweepCheck.run(sweepCheck_in, sweepCheck_out);
 
-  /** @brief 归并结构与扫掠前置故障码并调度质量评分门控子模块 */
-  const Boolean structureValid0 = structureCheck_out.structureValid;
-  const Boolean sweepFree0 = sweepCheck_out.isSweepCollisionFree;
-  const Boolean structureFailed0 = !structureValid0;
-  const Boolean sweepFailed0 = !sweepFree0;
-  const Integer sweepError0 = sweepCheck_out.sweepErrorCode;
-  const Integer structureError0 = structureCheck_out.structureErrorCode;
-  Integer prerequisiteError0;
-  if (sweepFailed0) {
-    prerequisiteError0 = sweepError0;
-  } else {
-    prerequisiteError0 = 0;
-  }
-  Integer prerequisiteError1;
-  if (structureFailed0) {
-    prerequisiteError1 = structureError0;
-  } else {
-    prerequisiteError1 = prerequisiteError0;
-  }
+  /** @brief 经选择元件归并结构与扫掠前置故障码并调度质量评分门控子模块 */
+  SelectPrerequisiteErrorTraits::Input selectPrereqError_in;
+  selectPrereqError_in.structureValid = structureCheck_out.structureValid;
+  selectPrereqError_in.structureErrorCode = structureCheck_out.structureErrorCode;
+  selectPrereqError_in.sweepCollisionFree = sweepCheck_out.isSweepCollisionFree;
+  selectPrereqError_in.sweepErrorCode = sweepCheck_out.sweepErrorCode;
+  SelectPrerequisiteErrorTraits::Output selectPrereqError_out;
+  sub_.selectPrereqError.run(selectPrereqError_in, selectPrereqError_out);
+
   CompareCandidateQualityTraits::Input qualityCompare_in;
   qualityCompare_in.candidatePath = input.candidatePath;
   qualityCompare_in.minObstacleDistance = sweepCheck_out.minObstacleDistance;
-  qualityCompare_in.prerequisiteError = prerequisiteError1;
+  qualityCompare_in.prerequisiteError = selectPrereqError_out.prerequisiteError;
   qualityCompare_in.enabled = input.enabled;
   CompareCandidateQualityTraits::Output qualityCompare_out;
   sub_.qualityCompare.run(qualityCompare_in, qualityCompare_out);
 
-  /** @brief 汇总安全门控通过标志、错误码与评估后轨迹至输出端口 */
+  /** @brief 汇总安全门控通过标志、错误码与评估后轨迹（禁用时质量元件已输出 errorCode=0） */
   const Boolean qualityAccepted0 = qualityCompare_out.accepted;
   const Boolean passed0 = input.enabled && qualityAccepted0;
-  const Boolean evaluationEnabled0 = input.enabled;
-  const Integer qualityError0 = qualityCompare_out.errorCode;
-  Integer evaluationError0;
-  if (evaluationEnabled0) {
-    evaluationError0 = qualityError0;
-  } else {
-    evaluationError0 = 0;
-  }
   output.evaluatedPath = qualityCompare_out.evaluatedPath;
   output.passedSafetyGate = passed0;
-  output.errorCode = evaluationError0;
+  output.errorCode = qualityCompare_out.errorCode;
 }
 
 } // namespace apa

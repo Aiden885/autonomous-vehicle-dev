@@ -1,0 +1,94 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "UpdateDecisionClockBaseline",
+  "chinese_name": "更新时钟基线",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "状态机组"
+  },
+  "expected_hierarchy": {
+    "parent": "CheckDecisionReplayAndClock",
+    "depth": 4
+  },
+  "interface": {
+    "traits_name": "UpdateDecisionClockBaselineTraits",
+    "header_path": "include/mbd/UpdateDecisionClockBaseline.hpp",
+    "source_path": "src/mbd/UpdateDecisionClockBaseline.cpp",
+    "path_base": "component_root",
+    "input": [
+      {"name": "feedback", "type": "VehicleFeedbackData", "unit": "-", "description": "校验后的底盘状态", "cpp_initializer": "{}"},
+      {"name": "task", "type": "ParkingTaskData", "unit": "-", "description": "校验后的任务数据", "cpp_initializer": "{}"},
+      {"name": "clockValid", "type": "Boolean", "unit": "-", "description": "时间戳有限且非负", "default": false},
+      {"name": "stopped", "type": "Boolean", "unit": "-", "description": "底盘速度和停稳时长满足门限", "default": false},
+      {"name": "replayContext", "type": "DecisionReplayContextData", "unit": "-", "description": "决策重放判定上下文", "cpp_initializer": "{}"},
+      {"name": "newTask", "type": "Boolean", "unit": "-", "description": "是否为有效且不同于活跃任务的新任务", "default": false},
+      {"name": "newTick", "type": "Boolean", "unit": "-", "description": "是否为时钟有效且推进的新物理帧", "default": false}
+    ],
+    "output": [
+      {"name": "replayContext", "type": "DecisionReplayContextData", "unit": "-", "description": "更新基线后的决策重放上下文", "cpp_initializer": "{}"}
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "cache_hit_passthrough",
+      "description": "命中缓存重放时原样透传上下文不改写基线。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "UpdateDecisionClockBaseline/src/mbd/UpdateDecisionClockBaseline.cpp:17-22"
+      },
+      "input": {
+        "feedback": {"timestamp": 5.0},
+        "replayContext": {"useCache": true, "lastTimestamp": 1.0, "activeTaskId": 7}
+      },
+      "output": {
+        "replayContext": {"useCache": true, "lastTimestamp": 1.0, "activeTaskId": 7}
+      }
+    },
+    {
+      "id": "new_task_resets_and_preserves_processing_allowed",
+      "description": "新任务清零历史状态与恢复计数并保留 processingAllowed 标志。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "UpdateDecisionClockBaseline/src/mbd/UpdateDecisionClockBaseline.cpp:24-52"
+      },
+      "input": {
+        "feedback": {"timestamp": 2.0, "standstillDuration": 0.3},
+        "task": {"taskValid": true, "taskId": 8},
+        "clockValid": true,
+        "stopped": true,
+        "newTask": true,
+        "newTick": true,
+        "replayContext": {
+          "useCache": false,
+          "processingAllowed": true,
+          "currentState": 4,
+          "activeTaskId": 7,
+          "lastTimestamp": 1.0,
+          "clockInitialized": true,
+          "consecutiveStallRecoveries": 3,
+          "totalRecoveryCycles": 9
+        }
+      },
+      "output": {
+        "replayContext": {
+          "useCache": false,
+          "processingAllowed": true,
+          "enteringState": 0,
+          "currentState": 0,
+          "activeTaskId": 8,
+          "lastTimestamp": 2.0,
+          "consecutiveStallRecoveries": 0,
+          "totalRecoveryCycles": 0
+        }
+      }
+    }
+  ]
+}

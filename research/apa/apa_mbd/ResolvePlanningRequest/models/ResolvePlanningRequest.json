@@ -4,6 +4,7 @@
     "ValidateSlotGeometry.hpp",
     "NormalizePlanningFrame.hpp",
     "BuildTargetConstraints.hpp",
+    "SelectRequestError.hpp",
     "FuncModule.hpp",
     "ApaTypes.hpp"
   ],
@@ -30,7 +31,8 @@
     "Sub": [
       "ValidateSlotGeometry valSlot;",
       "NormalizePlanningFrame normFrame;",
-      "BuildTargetConstraints buildConstraints;"
+      "BuildTargetConstraints buildConstraints;",
+      "SelectRequestError selectRequestError;"
     ]
   },
   "nodes": [
@@ -45,6 +47,10 @@
     {
       "name": "buildConstraints",
       "type": "BuildTargetConstraints"
+    },
+    {
+      "name": "selectRequestError",
+      "type": "SelectRequestError"
     }
   ],
   "execution_sequence": [
@@ -76,6 +82,15 @@
         "nativeRequest": "normFrameOut.nativeRequest",
         "enabled": "input.enabled"
       }
+    },
+    {
+      "node": "selectRequestError",
+      "type": "SelectRequestError",
+      "inputs": {
+        "enabled": "input.enabled",
+        "overallSuccess": "input.enabled && valSlotOut.isGeometryValid && normFrameOut.isTransformValid && buildConstraintsOut.constraintsReady",
+        "slotErrorCode": "valSlotOut.slotErrorCode"
+      }
     }
   ],
   "outputs": {
@@ -86,7 +101,7 @@
     "targetSlotKind": "buildConstraintsOut.targetSlotKind",
     "parkingAction": "buildConstraintsOut.parkingAction",
     "isResolved": "input.enabled && valSlotOut.isGeometryValid && normFrameOut.isTransformValid && buildConstraintsOut.constraintsReady",
-    "errorCode": "!input.enabled ? 0 : (valSlotOut.isGeometryValid && normFrameOut.isTransformValid && buildConstraintsOut.constraintsReady ? 0 : (valSlotOut.slotErrorCode != 0 ? valSlotOut.slotErrorCode : 11))",
+    "errorCode": "selectRequestErrorOut.errorCode",
     "nativeRequest": "buildConstraintsOut.nativeRequest"
   },
   "parameter_bindings": {}

@@ -2,7 +2,10 @@
 
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
-#include <ApaDecisionSupport.hpp>
+#include "CheckDecisionReplayAndClock.hpp"
+#include "EvaluatePrimaryTransition.hpp"
+#include "EvaluateRecoveryHandshake.hpp"
+#include "CommitDecisionSnapshot.hpp"
 
 namespace apa {
 
@@ -60,23 +63,41 @@ struct AdvanceDecisionStateTraits {
     ApaDecisionOutputCache cachedOutput;   ///< 上次处理的输出，供同帧重放
   };
 
-  /** @brief 原子元件无子模块 */
-  struct Sub {};
+  /** @brief 子模块集合 */
+  struct Sub {
+    CheckDecisionReplayAndClock checkReplay;  ///< 核验决策帧时钟、重放与任务复位
+    EvaluatePrimaryTransition evalPrimary;    ///< 判定空闲、规划、跟踪与故障迁移
+    EvaluateRecoveryHandshake evalRecovery;   ///< 判定恢复超时与原生停稳握手
+    CommitDecisionSnapshot commitSnapshot;    ///< 组装输出快照并生成全部状态写回值
+  };
 };
 
+/**
+ * @brief 独占全部 18 项决策状态与 3 项参数，纯前向编排四个无状态决策子元件
+ */
 class AdvanceDecisionState : public FuncModule<AdvanceDecisionStateTraits> {
  public:
-  using FuncModule::FuncModule;
+  AdvanceDecisionState(Param param = Param{}, State state = State{})
+      : FuncModule{Sub{
+            CheckDecisionReplayAndClock(CheckDecisionReplayAndClockTraits::Param{},
+                CheckDecisionReplayAndClockTraits::State{}),
+            EvaluatePrimaryTransition(EvaluatePrimaryTransitionTraits::Param{},
+                EvaluatePrimaryTransitionTraits::State{}),
+            EvaluateRecoveryHandshake(EvaluateRecoveryHandshakeTraits::Param{},
+                EvaluateRecoveryHandshakeTraits::State{}),
+            CommitDecisionSnapshot(CommitDecisionSnapshotTraits::Param{},
+                CommitDecisionSnapshotTraits::State{}),
+        }, std::move(param), std::move(state)} {}
 
   /**
-   * @brief 维护决策状态机、同帧缓存、路径接纳和恢复握手
+   * @brief 独占决策状态，编排重放核验、主迁移、恢复握手与快照提交
    * @cn_name 更新决策状态
-   * @type element
+   * @type component
    * @tag_level0 应用模块库
    * @tag_level1 APA包
    * @tag_level2 状态机组
    * @version 2.0.0
-   * @date 2026-12-08
+   * @date 2026-12-24
    * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;

@@ -19,24 +19,41 @@ CATEGORY_LEVELS = {"apa": range(3), "qing": range(4)}
 APA_CHILDREN = {
     "ApaSystem": ("ApaDecision", "ApaPlanning", "ApaControl"),
     "ApaDecision": ("ValidateDecisionInput", "AdvanceDecisionState", "BuildDecisionOutput"),
+    "AdvanceDecisionState": ("CheckDecisionReplayAndClock", "EvaluatePrimaryTransition",
+                             "EvaluateRecoveryHandshake", "CommitDecisionSnapshot"),
+    "CheckDecisionReplayAndClock": ("DetectDecisionReplay", "UpdateDecisionClockBaseline"),
+    "EvaluatePrimaryTransition": ("EvaluateStandbyAndPlan", "EvaluateFollowingAndStall"),
+    "EvaluateRecoveryHandshake": ("CheckRecoveryBudget", "ExecuteRecoveryHandshake"),
     "ValidateDecisionInput": ("CheckDecisionTimestampAndInput", "ConfirmStandstill",
                               "ValidateCandidatePlan", "CheckGoalPoseReached"),
     "ApaControl": ("PrepareControlFrame", "ExecuteSafeTracking", "ArbitrateControlOutput"),
     "PrepareControlFrame": ("ValidateNativeTelemetry", "ComputeRoadGravityProjection"),
     "ExecuteSafeTracking": ("CheckControlReplayAndClock", "ComputeSegmentTrackingPose",
                             "ProposeLongitudinalAndSteer", "CheckSafetyAndCommit"),
+    "ProposeLongitudinalAndSteer": ("ComputeLongitudinalCommand", "ComputeLateralSteering"),
+    "CheckSafetyAndCommit": ("EvaluateSafetyAndStallGuard", "CommitTrackingCommand"),
+    "EvaluateSafetyAndStallGuard": ("EvaluateOnlineSafetyGate", "EvaluateStallGuard"),
     "ApaPlanning": ("PreparePlanningScene", "ResolvePlanningRequest", "ClearanceRecoveryPlan",
-                    "GenerateCandidates", "BuildPlanResult", "EvaluateCandidates", "SelectPlanOutput"),
+                    "GenerateCandidates", "SelectUpstreamError", "BuildPlanResult",
+                    "EvaluateCandidates", "SelectPlanOutput"),
     "ClearanceRecoveryPlan": ("CheckRecoveryEligibility", "PlanRecoveryTrajectory", "AssembleRecoveryPath"),
-    "PreparePlanningScene": ("InitializeScene", "CheckSnapshotStart"),
-    "ResolvePlanningRequest": ("ValidateSlotGeometry", "NormalizePlanningFrame", "BuildTargetConstraints"),
+    "PreparePlanningScene": ("InitializeScene", "CheckSnapshotStart", "SelectSceneError"),
+    "ResolvePlanningRequest": ("ValidateSlotGeometry", "NormalizePlanningFrame", "BuildTargetConstraints",
+                               "SelectRequestError"),
     "NormalizePlanningFrame": ("ComputeLocalStartPose", "TransformSlotToLocalFrame"),
     "BuildPlanResult": ("TransformPathToWorld", "AssemblePlanningDiagnostics"),
-    "GenerateCandidates": ("ParkingExit", "GenerateGeometry", "SearchParkingRoute", "SelectCandidateResult"),
+    "GenerateCandidates": ("ParkingExit", "SelectGeometrySlotKind", "GenerateGeometry",
+                           "SearchParkingRoute", "SelectCandidateResult"),
     "GenerateGeometry": ("VerticalTailIn", "ParallelParking", "DiagonalParking", "VerticalHeadIn",
                          "DiscretizeParkingPath"),
-    "EvaluateCandidates": ("CheckPathStructure", "CheckCandidateSweep", "CompareCandidateQuality"),
+    "EvaluateCandidates": ("CheckPathStructure", "CheckCandidateSweep", "SelectPrerequisiteError",
+                           "CompareCandidateQuality"),
 }
+APA_PRIMITIVE_COMPONENTS = frozenset({
+    "ConfirmStandstill",
+    "BuildDecisionOutput",
+    "CheckDecisionTimestampAndInput",
+})
 
 
 def expected_layout():
@@ -162,7 +179,8 @@ class Project:
             self.compare_keys(self.components, self.layout, "11/20 hierarchy", "component")
         for name, component in self.components.items():
             actual = Counter(port.type for port in component.groups["Sub"].values())
-            if bool(actual) != component.is_block:
+            expects_block = bool(actual) or name in APA_PRIMITIVE_COMPONENTS
+            if expects_block != component.is_block:
                 self.error(f"{name} Sub", "@type and presence of child instances disagree")
             if name in self.layout:
                 expected = Counter(APA_CHILDREN.get(name, ()))
@@ -539,7 +557,7 @@ class Project:
         self.hierarchy()
         for name, component in self.components.items():
             model = model_path(self.root, name)
-            expects_model = name in APA_CHILDREN if self.layout else component.is_block
+            expects_model = (name in APA_CHILDREN or name in APA_PRIMITIVE_COMPONENTS) if self.layout else component.is_block
             if expects_model or component.is_block:
                 if model.is_file():
                     self.check_model(component, model)

@@ -16,10 +16,13 @@ namespace apa {
 void ParkingExit::run(const Input& input, Output& output) {
   output = {};
   if (input.enabled) {
-    output.result = planning::runCandidateStage(input.request, input.task,
+    const NativeParkingResult result0 = planning::runCandidateStage(input.request, input.task,
         input.environment, planning::NativeParkingStage::ParkOut);
-    output.candidatePath = planning::assembleNativePath(output.result.path, input.task);
-    output.errorCode = planning::candidateError(output.result, output.candidatePath.planOk);
+    const ParkingPathData candidatePath0 = planning::assembleNativePath(result0.path, input.task);
+    const Integer errorCode0 = planning::candidateError(result0, candidatePath0.planOk);
+    output.result = result0;
+    output.candidatePath = candidatePath0;
+    output.errorCode = errorCode0;
   }
 }
 

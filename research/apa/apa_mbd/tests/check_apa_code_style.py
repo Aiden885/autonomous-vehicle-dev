@@ -13,7 +13,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from apa_scan import APA_CHILDREN, component_paths, expected_layout
+from apa_scan import APA_CHILDREN, APA_PRIMITIVE_COMPONENTS, component_paths, expected_layout
 from apa_scan_contract import read_component
 
 
@@ -394,6 +394,141 @@ def check_composite_run_rules(where, text, tokens, pairs, body_start, body_end, 
         yield (f"{where}: v3.9 Sub order mismatch: header Sub {sub_order!r} != run() call order {call_order!r}")
 
 
+COMPOUND_ASSIGN_PREFIX = {"+", "-", "*", "/", "%", "&", "|", "^"}
+RUN004_DISALLOWED_KEYWORDS = {"assert", "static_assert", "struct", "class", "enum", "union", "typedef"}
+
+
+def extract_run_doxygen(text, sig_pattern):
+    match = re.search(r"(/\*\*(?:(?!/\*\*).)*?\*/)\s*" + sig_pattern, text, re.S)
+    if not match:
+        return None
+    return "\n".join(line.strip() for line in match.group(1).splitlines())
+
+
+def check_output_readback(where, text, tokens, pairs, body_start, body_end):
+    """BODY-010: output is write-only in run(); forbid readbacks, compound ops, and post-write uses."""
+    def line(offset):
+        return text.count("\n", 0, offset) + 1
+
+    def check_no_output(seq, reason):
+        for tok, offset in seq:
+            if tok == "output":
+                yield f"{where}:{line(offset)}: BODY-010: {reason}"
+
+    written_fields = set()
+    pos = body_start + 1
+    stmt = []
+    while pos < body_end:
+        tok, offset = tokens[pos]
+        if tok in {"if", "for", "while", "switch"} and pos + 1 < body_end and tokens[pos + 1][0] == "(":
+            cond_close = pairs[pos + 1]
+            yield from check_no_output(tokens[pos + 2:cond_close], f"output must not be read in {tok}() condition")
+            stmt.clear()
+            pos = cond_close + 1
+            continue
+        if tok == "else":
+            stmt.clear()
+            pos += 1
+            continue
+        if tok == "{" and not stmt:
+            pos += 1
+            continue
+        if tok == "}":
+            stmt.clear()
+            pos += 1
+            continue
+        if tok == ";":
+            words = [w for w, _ in stmt]
+            # 1. Reject ++ / -- applied to any output chain
+            for i, (w, off) in enumerate(stmt):
+                if w == "output":
+                    if i >= 2 and words[i - 1] == words[i - 2] and words[i - 1] in {"+", "-"}:
+                        yield f"{where}:{line(off)}: BODY-010: increment/decrement on output is disallowed"
+                    j = i + 1
+                    while j < len(stmt) and words[j] in {".", "["}:
+                        if words[j] == ".":
+                            j += 2
+                        else:
+                            depth = 1
+                            j += 1
+                            while j < len(stmt) and depth > 0:
+                                if words[j] == "[":
+                                    depth += 1
+                                elif words[j] == "]":
+                                    depth -= 1
+                                j += 1
+                    if j + 1 < len(stmt) and words[j] == words[j + 1] and words[j] in {"+", "-"}:
+                        yield f"{where}:{line(off)}: BODY-010: increment/decrement on output is disallowed"
+
+            # 2. Check top-level '=' (depth 0 in parens/brackets/braces)
+            eq_idx = None
+            depth = 0
+            for i, w in enumerate(words):
+                if w in {"(", "[", "{"}:
+                    depth += 1
+                elif w in {")", "]", "}"}:
+                    depth -= 1
+                elif depth == 0 and w == "=":
+                    eq_idx = i
+                    break
+
+            if eq_idx is not None:
+                lhs = stmt[:eq_idx]
+                rhs = stmt[eq_idx + 1:]
+                lhs_words = [w for w, _ in lhs]
+                is_compound = bool(lhs_words) and lhs_words[-1] in COMPOUND_ASSIGN_PREFIX
+                if is_compound and any(w == "output" for w in lhs_words):
+                    yield f"{where}:{line(stmt[0][1])}: BODY-010: compound assignment reads back output"
+                elif lhs_words[:1] == ["output"]:
+                    # Check LHS bracket expressions do not read output
+                    b_depth = 0
+                    for w, off in lhs[1:]:
+                        if w == "[":
+                            b_depth += 1
+                        elif w == "]":
+                            b_depth -= 1
+                        elif b_depth > 0 and w == "output":
+                            yield f"{where}:{line(off)}: BODY-010: output must not be read inside LHS index"
+                    yield from check_no_output(rhs, "output must not be read back on RHS of assignment")
+                    if len(lhs_words) >= 3 and lhs_words[1] == "." and IDENT.fullmatch(lhs_words[2]):
+                        written_fields.add(lhs_words[2])
+                else:
+                    yield from check_no_output(rhs, "output must not be read back on RHS of assignment")
+                    yield from check_no_output(lhs, "output must not be used on LHS of non-output assignment")
+            else:
+                # 3. Standalone call/expression: forbid passing already-written output fields
+                for i, (w, off) in enumerate(stmt):
+                    if w != "output":
+                        continue
+                    if i + 2 < len(stmt) and words[i + 1] == "." and IDENT.fullmatch(words[i + 2]):
+                        field = words[i + 2]
+                        if field in written_fields:
+                            yield (f"{where}:{line(off)}: BODY-010: output.{field} must not be read "
+                                   "after being written")
+                    elif written_fields:
+                        yield f"{where}:{line(off)}: BODY-010: output must not be read after being written"
+            stmt.clear()
+            pos += 1
+            continue
+        stmt.append((tok, offset))
+        pos += 1
+
+
+def check_run004_source(where, text, tokens):
+    """RUN-004: forbid macros, assertions, and type definitions in module .cpp files."""
+    def line(offset):
+        return text.count("\n", 0, offset) + 1
+
+    for directive in TOKEN.finditer(text):
+        if directive.lastgroup == "directive" and re.match(r"^[ \t]*#[ \t]*(?:define|undef)\b", directive[0]):
+            yield f"{where}:{line(directive.start())}: RUN-004: macro directive is disallowed in module .cpp"
+    for idx, (tok, offset) in enumerate(tokens):
+        if tok in RUN004_DISALLOWED_KEYWORDS:
+            yield f"{where}:{line(offset)}: RUN-004: '{tok}' is disallowed in module .cpp"
+        elif tok == "using" and idx + 2 < len(tokens) and IDENT.fullmatch(tokens[idx + 1][0]) and tokens[idx + 2][0] == "=":
+            yield f"{where}:{line(offset)}: RUN-004: type alias 'using {tokens[idx + 1][0]} =' is disallowed in module .cpp"
+
+
 def check_file(path, root, run_owner=None, is_lib_header=False, expect_component=False, array_fields=(),
                class_name=None, sub_order=None):
     where = str(path.relative_to(root))
@@ -425,9 +560,6 @@ def check_file(path, root, run_owner=None, is_lib_header=False, expect_component
 
     if run_owner:
         own_header = f'"{run_owner}.hpp"'
-        lib_include = root / "lib" / "include"
-        allowed_support = ({p.name for p in lib_include.glob("*.hpp")}
-                           if (not expect_component and lib_include.is_dir()) else set())
         includes = [t for t in TOKEN.finditer(text) if t.lastgroup == "directive"
                     and re.match(r"[ \t]*#[ \t]*include\b", t[0])]
         direct = [t for t in includes
@@ -437,10 +569,8 @@ def check_file(path, root, run_owner=None, is_lib_header=False, expect_component
         for include in includes:
             if include in direct:
                 continue
-            match = re.match(r'[ \t]*#[ \t]*include\s+"([^"/]+)"', include[0])
-            if not expect_component and match and match.group(1) in allowed_support:
-                continue
-            yield f"{where}:{line(include.start())}: INC-001: only direct #include {own_header} is allowed"
+            yield f"{where}:{line(include.start())}: INC-001/RUN-003: only direct #include {own_header} is allowed"
+        yield from check_run004_source(where, text, tokens)
 
     if not run_owner and path.suffix not in HEADERS:
         return
@@ -453,6 +583,7 @@ def check_file(path, root, run_owner=None, is_lib_header=False, expect_component
                 if kind == "function" and name in {f"{run_owner}::run", f"apa::{run_owner}::run"}:
                     runs += 1
                     body_start, body_end = bounds
+                    yield from check_output_readback(where, text, tokens, pairs, body_start, body_end)
                     for offset, call in array_member_calls(tokens[body_start + 1:body_end], array_fields):
                         yield f"{where}:{line(offset)}: std::array member call {call!r} is disallowed; use indexing"
                     effective_lines = len({line(tokens[idx][1]) for idx in range(body_start + 1, body_end)})
@@ -531,13 +662,21 @@ def check_component(root, name, array_fields):
         if not (component / path).is_file():
             yield f"{name}/{path}: missing component file"
 
-    expect_component = name in APA_CHILDREN
+    expect_component = name in APA_CHILDREN or name in APA_PRIMITIVE_COMPONENTS
     expected_type = "component" if expect_component else "element"
     header = component / paths["header_path"]
     source = component / paths["source_path"]
     if header.is_file() and source.is_file():
-        htags = read_doc_tags(header.read_text(encoding="utf-8"))
-        stags = read_doc_tags(source.read_text(encoding="utf-8"))
+        header_text = header.read_text(encoding="utf-8")
+        source_text = source.read_text(encoding="utf-8")
+        htags = read_doc_tags(header_text)
+        stags = read_doc_tags(source_text)
+        header_doc = extract_run_doxygen(header_text, r"void\s+run\s*\(")
+        source_doc = extract_run_doxygen(source_text, rf"void\s+{re.escape(name)}::run\s*\(")
+        if not header_doc or not source_doc:
+            yield f"{name}: missing Doxygen comment block before run() in header or source"
+        elif header_doc != source_doc:
+            yield f"{name}: run() Doxygen comment differs between header and source (FuncModule v3.11)"
         for tag in SYNC_TAGS:
             if not htags.get(tag):
                 yield f"{name}/{paths['header_path']}: missing @{tag}"

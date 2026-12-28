@@ -1,0 +1,89 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "EvaluateSafetyAndStallGuard",
+  "chinese_name": "安全停滞评估",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "CompositeComponent",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "跟踪控制组"
+  },
+  "expected_hierarchy": {
+    "parent": "CheckSafetyAndCommit",
+    "depth": 4
+  },
+  "interface": {
+    "traits_name": "EvaluateSafetyAndStallGuardTraits",
+    "header_path": "include/mbd/EvaluateSafetyAndStallGuard.hpp",
+    "source_path": "src/mbd/EvaluateSafetyAndStallGuard.cpp",
+    "path_base": "component_root",
+    "model_path": "models/EvaluateSafetyAndStallGuard.json",
+    "input": [
+      {"name": "feedback", "type": "VehicleFeedbackData", "unit": "-", "description": "经校验的后轴底盘反馈，含原生执行反馈", "cpp_initializer": "{}"},
+      {"name": "path", "type": "ParkingPathData", "unit": "-", "description": "已接纳的执行路径", "cpp_initializer": "{}"},
+      {"name": "environment", "type": "EnvironmentObstacleData", "unit": "-", "description": "环境障碍物与在线场景", "cpp_initializer": "{}"},
+      {"name": "replayContext", "type": "ControlReplayContextData", "unit": "-", "description": "时钟、重放与前置门控上下文", "cpp_initializer": "{}"},
+      {"name": "trackingContext", "type": "SegmentTrackingContextData", "unit": "-", "description": "段内投影与终点停稳上下文", "cpp_initializer": "{}"},
+      {"name": "proposalContext", "type": "ControlProposalContextData", "unit": "-", "description": "纵横向试算与限幅上下文", "cpp_initializer": "{}"},
+      {"name": "commitStandstillThreshold", "type": "Real", "unit": "s", "description": "终点停稳与停滞确认时长门限 (s)", "default": 0.2}
+    ],
+    "output": [
+      {"name": "safetyContext", "type": "ControlSafetyGuardContextData", "unit": "-", "description": "安全扫掠、超速锁存与 306 停滞评估结果", "cpp_initializer": "{}"}
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": [
+      {
+        "instance_name": "onlineSafetyGate",
+        "class_name": "EvaluateOnlineSafetyGate",
+        "type": "LeafElement",
+        "header_path": "../EvaluateOnlineSafetyGate/include/mbd/EvaluateOnlineSafetyGate.hpp",
+        "source_path": "../EvaluateOnlineSafetyGate/src/mbd/EvaluateOnlineSafetyGate.cpp",
+        "description": "在线安全门评估"
+      },
+      {
+        "instance_name": "stallGuard",
+        "class_name": "EvaluateStallGuard",
+        "type": "LeafElement",
+        "header_path": "../EvaluateStallGuard/include/mbd/EvaluateStallGuard.hpp",
+        "source_path": "../EvaluateStallGuard/src/mbd/EvaluateStallGuard.cpp",
+        "description": "停滞保护评估"
+      }
+    ]
+  },
+  "test_cases": [
+    {
+      "id": "replay_or_inactive_keeps_defaults",
+      "description": "命中重放或跟踪未激活时安全评估输出保持默认值。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "EvaluateSafetyAndStallGuard/src/mbd/EvaluateSafetyAndStallGuard.cpp:16-23"
+      },
+      "input": {
+        "replayContext": {"trackingBranchActive": false, "replayHit": true}
+      },
+      "output": {
+        "safetyContext": {"active": false, "blocked": 0, "overspeedLatched": false}
+      }
+    },
+    {
+      "id": "overspeed_latches_304",
+      "description": "提案超速锁存时安全评估输出阻断错误码 304。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "EvaluateSafetyAndStallGuard/src/mbd/EvaluateSafetyAndStallGuard.cpp:16-23"
+      },
+      "input": {
+        "replayContext": {"trackingBranchActive": true, "replayHit": false},
+        "trackingContext": {"active": true, "validGoalParams": true},
+        "proposalContext": {"active": true, "overspeedLatched": true, "steerValid": true}
+      },
+      "output": {
+        "safetyContext": {"active": true, "blocked": 304, "overspeedLatched": true}
+      }
+    }
+  ]
+}

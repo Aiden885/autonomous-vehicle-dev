@@ -1,0 +1,26 @@
+{
+  "name": "ConfirmStandstill",
+  "includes": [
+    "FuncModule.hpp",
+    "ApaTypes.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "VehicleFeedbackData feedback{};"
+    ],
+    "Output": [
+      "Boolean stopped = false;"
+    ],
+    "Param": [
+      "Real standstillThreshold = 0.2;"
+    ],
+    "State": [],
+    "Sub": []
+  },
+  "nodes": [],
+  "execution_sequence": [],
+  "outputs": {
+    "stopped": "input.feedback.standstill && (std::fabs(input.feedback.speed) <= 0.02) && (input.feedback.standstillDuration >= param.standstillThreshold)"
+  },
+  "parameter_bindings": {}
+}

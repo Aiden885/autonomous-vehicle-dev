@@ -5,7 +5,7 @@
   "version": "2.0.0",
   "author": "赵煜坤",
   "paradigm": "MBD",
-  "architecture_type": "Element",
+  "architecture_type": "CompositeComponent",
   "category": {
     "level_0": "应用模块库",
     "level_1": "APA包",
@@ -20,6 +20,7 @@
     "header_path": "include/mbd/CheckSafetyAndCommit.hpp",
     "source_path": "src/mbd/CheckSafetyAndCommit.cpp",
     "path_base": "component_root",
+    "model_path": "models/CheckSafetyAndCommit.json",
     "input": [
       {"name": "feedback", "type": "VehicleFeedbackData", "unit": "-", "description": "经校验的后轴底盘反馈，含原生执行反馈", "cpp_initializer": "{}"},
       {"name": "path", "type": "ParkingPathData", "unit": "-", "description": "已接纳的执行路径", "cpp_initializer": "{}"},
@@ -58,7 +59,24 @@
     ],
     "param": [],
     "state": [],
-    "sub_modules": []
+    "sub_modules": [
+      {
+        "instance_name": "evalSafety",
+        "class_name": "EvaluateSafetyAndStallGuard",
+        "type": "CompositeComponent",
+        "header_path": "../EvaluateSafetyAndStallGuard/include/mbd/EvaluateSafetyAndStallGuard.hpp",
+        "source_path": "../EvaluateSafetyAndStallGuard/src/mbd/EvaluateSafetyAndStallGuard.cpp",
+        "description": "安全停滞评估"
+      },
+      {
+        "instance_name": "commitCommand",
+        "class_name": "CommitTrackingCommand",
+        "type": "LeafElement",
+        "header_path": "../CommitTrackingCommand/include/mbd/CommitTrackingCommand.hpp",
+        "source_path": "../CommitTrackingCommand/src/mbd/CommitTrackingCommand.cpp",
+        "description": "仲裁状态提交"
+      }
+    ]
   },
   "test_cases": [
     {
@@ -66,7 +84,7 @@
       "description": "前置拦截错误码 5 时输出满制动兜底且不提交投影。",
       "evidence": {
         "kind": "source_contract",
-        "source": "CheckSafetyAndCommit/src/mbd/CheckSafetyAndCommit.cpp:17-34"
+        "source": "CheckSafetyAndCommit/src/mbd/CheckSafetyAndCommit.cpp:16-66"
       },
       "input": {
         "replayContext": {
@@ -89,7 +107,7 @@
       "description": "原生超速锁存时返回 304 急停且不提交新的转向输出。",
       "evidence": {
         "kind": "source_contract",
-        "source": "CheckSafetyAndCommit/src/mbd/CheckSafetyAndCommit.cpp:17-34"
+        "source": "CheckSafetyAndCommit/src/mbd/CheckSafetyAndCommit.cpp:16-66"
       },
       "input": {
         "replayContext": {

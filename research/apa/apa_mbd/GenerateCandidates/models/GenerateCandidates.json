@@ -5,6 +5,7 @@
     "ApaTypes.hpp",
     "ApaNativePlanningTypes.hpp",
     "ParkingExit.hpp",
+    "SelectGeometrySlotKind.hpp",
     "GenerateGeometry.hpp",
     "SearchParkingRoute.hpp",
     "SelectCandidateResult.hpp"
@@ -27,6 +28,7 @@
     "State": [],
     "Sub": [
       "ParkingExit parkingExit;",
+      "SelectGeometrySlotKind selectSlotKind;",
       "GenerateGeometry geometryGen;",
       "SearchParkingRoute routeSearch;",
       "SelectCandidateResult selectResult;"
@@ -36,6 +38,10 @@
     {
       "name": "parkingExit",
       "type": "ParkingExit"
+    },
+    {
+      "name": "selectSlotKind",
+      "type": "SelectGeometrySlotKind"
     },
     {
       "name": "geometryGen",
@@ -62,6 +68,14 @@
       }
     },
     {
+      "node": "selectSlotKind",
+      "type": "SelectGeometrySlotKind",
+      "inputs": {
+        "parkIn": "input.enabled && input.parkingAction == 1",
+        "slotKind": "input.slotKind"
+      }
+    },
+    {
       "node": "geometryGen",
       "type": "GenerateGeometry",
       "inputs": {
@@ -69,7 +83,7 @@
         "task": "input.task",
         "environment": "input.environment",
         "enabled": "input.enabled && input.parkingAction != 2",
-        "slotKind": "input.enabled && input.parkingAction == 1 ? input.slotKind : 0"
+        "slotKind": "selectSlotKindOut.geometrySlotKind"
       }
     },
     {

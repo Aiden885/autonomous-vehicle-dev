@@ -17,6 +17,40 @@ Real distanceTo(const ParkingPathData& path, Integer i, const VehicleFeedbackDat
   return std::hypot(path.pointX[i] - feedback.vehicleX, path.pointY[i] - feedback.vehicleY);
 }
 
+/** @brief Project the rear axle onto the active segment polyline [segmentStart, cusp]. */
+Real computeSegmentProgress(const ParkingPathData& path, Integer segmentStart, Integer cusp,
+    const VehicleFeedbackData& feedback) {
+  if (cusp <= segmentStart) {
+    return 0.0;
+  }
+  Real cumLen = 0.0;
+  Real bestDistSq = -1.0;
+  Real bestProgress = 0.0;
+  for (Integer i = segmentStart; i < cusp; ++i) {
+    const Real ex = path.pointX[i + 1] - path.pointX[i];
+    const Real ey = path.pointY[i + 1] - path.pointY[i];
+    const Real edgeLenSq = ex * ex + ey * ey;
+    const Real edgeLen = std::sqrt(edgeLenSq);
+    if (edgeLen > 1.0e-9) {
+      const Real t = std::clamp(
+          ((feedback.vehicleX - path.pointX[i]) * ex +
+              (feedback.vehicleY - path.pointY[i]) * ey) / edgeLenSq,
+          0.0, 1.0);
+      const Real px = path.pointX[i] + t * ex;
+      const Real py = path.pointY[i] + t * ey;
+      const Real dx = feedback.vehicleX - px;
+      const Real dy = feedback.vehicleY - py;
+      const Real distSq = dx * dx + dy * dy;
+      if (bestDistSq < 0.0 || distSq < bestDistSq) {
+        bestDistSq = distSq;
+        bestProgress = cumLen + t * edgeLen;
+      }
+      cumLen += edgeLen;
+    }
+  }
+  return bestProgress;
+}
+
 Real smoothRamp(Real value) {
   const Real ratio = std::clamp(value, 0.0, 1.0);
   return ratio * ratio * (3.0 - 2.0 * ratio);
@@ -37,7 +71,13 @@ Real terminalLateralWeight(const ApaMbdSteeringInput& steer, Real remaining, Rea
     const Real straight = 1.0 - smoothRamp(std::max(tangentGap, curvatureSteer) / radPerDegree);
     const Real proximity = 1.0 - smoothRamp((remaining - 0.55) / 0.70);
     const Real yawPriority = smoothRamp((std::abs(endpointYaw) - 0.35 * radPerDegree) / (0.90 * radPerDegree));
-    weight *= 1.0 - 0.90 * straight * proximity * yawPriority;
+    const Real curvedYawPriority = smoothRamp(
+        (std::abs(endpointYaw) - 1.5 * radPerDegree) / (1.5 * radPerDegree));
+    const Real curvedProximity = 1.0 - smoothRamp((remaining - 0.35) / 0.25);
+    const Real suppress = std::max(
+        0.90 * straight * proximity * yawPriority,
+        0.80 * curvedProximity * curvedYawPriority);
+    weight *= 1.0 - suppress;
   }
   return weight;
 }
@@ -51,6 +91,29 @@ Real terminalHeadingScale(const ApaMbdSteeringInput& steer, Real remaining, Real
   const Real proximity = 1.0 - smoothRamp((remaining - 0.60) / 0.45);
   const Real yawDemand = smoothRamp((std::abs(endpointYaw) - 0.50 * radPerDegree) / (1.00 * radPerDegree));
   return 1.0 + 4.0 * straight * proximity * yawDemand;
+}
+
+/** @brief Attenuate opposing lateral feedback approaching a cusp so heading error does not poison the next segment. */
+Real cuspLateralWeight(const ApaMbdSteeringInput& steer, Real remaining) {
+  constexpr Real radPerDegree = 3.141592653589793 / 180.0;
+  const Real signedHeading = (steer.Reverse ? -1.0 : 1.0) * steer.HeadingGain * steer.HeadingError;
+  const Boolean competing = signedHeading * (steer.LateralGain * steer.LateralError) < 0.0;
+  if (!competing) {
+    return 1.0;
+  }
+  const Real proximity = 1.0 - smoothRamp((remaining - 0.65) / 0.35);
+  const Real yawPriority = smoothRamp(
+      (std::abs(steer.HeadingError) - 0.25 * radPerDegree) / (0.75 * radPerDegree));
+  return 1.0 - 0.90 * proximity * yawPriority;
+}
+
+/** @brief Modestly boost heading alignment approaching a cusp when heading error exceeds 0.5 deg. */
+Real cuspHeadingScale(const ApaMbdSteeringInput& steer, Real remaining) {
+  constexpr Real radPerDegree = 3.141592653589793 / 180.0;
+  const Real proximity = 1.0 - smoothRamp((remaining - 0.65) / 0.35);
+  const Real yawDemand = smoothRamp(
+      (std::abs(steer.HeadingError) - 0.50 * radPerDegree) / (1.50 * radPerDegree));
+  return 1.0 + 2.5 * proximity * yawDemand;
 }
 
 ActuatorCommand hold(const VehicleFeedbackData& feedback, Boolean trustFeedback, Integer previousGear,
@@ -84,6 +147,8 @@ Boolean sameControlFrameFields(const VehicleFeedbackData& x, const ParkingPathDa
       p.pointYaw == q.pointYaw && p.curvature == q.curvature &&
       p.signedIntervalDistance == q.signedIntervalDistance &&
       p.recoveryPrefixLength == q.recoveryPrefixLength &&
+      p.hasTaskGoal == q.hasTaskGoal && p.taskTargetX == q.taskTargetX &&
+      p.taskTargetY == q.taskTargetY && p.taskTargetYaw == q.taskTargetYaw &&
       p.gear == q.gear && p.targetSpeed == q.targetSpeed &&
       s.environmentValid == t.environmentValid && s.boundaryLineCount == t.boundaryLineCount &&
       s.obstaclePointCount == t.obstaclePointCount && s.lineStartX == t.lineStartX &&
@@ -272,6 +337,11 @@ void stepCheckControlReplayAndClock(const VehicleFeedbackData& feedback,
     out.workingSegmentStartIndex = 0;
     out.workingNative.projectionIndex = 0;
     out.workingNative.projectionProgress = 0.0;
+    out.workingNative.cuspBrakeLatched = false;
+    out.workingNative.progressStallTracking = false;
+    out.workingNative.progressBestM = 0.0;
+    out.workingNative.progressStallElapsed = 0.0;
+    out.workingNative.recoilFrames = 0;
   }
   out.motionStopped = !out.workingNative.selected ||
       (out.cycleMatches && measured->motionSpeed <= 0.02);
@@ -366,8 +436,14 @@ void stepComputeSegmentTrackingPose(const VehicleFeedbackData& feedback,
     }
   }
   const Real cuspStopDistance = std::min(cuspTolerance, 0.025);
-  const Boolean waitingAtCusp = gearBoundary && cuspDistance <= cuspTolerance &&
+  const Real cuspReleaseDistance = std::min(cuspTolerance, 0.05);
+  const Boolean cuspBrakeEntered = gearBoundary && cuspDistance <= cuspTolerance &&
       cuspRemaining <= cuspStopDistance;
+  const Boolean cuspBrakeHeld = replayContext.workingNative.cuspBrakeLatched &&
+      gearBoundary && cuspDistance <= cuspTolerance &&
+      cuspRemaining <= cuspReleaseDistance;
+  const Boolean cuspBrakeLatched = cuspBrakeEntered || cuspBrakeHeld;
+  const Boolean waitingAtCusp = cuspBrakeLatched;
   const Boolean travelled = chord > 0.00001 &&
       distanceTo(path, segmentStart, feedback) >= std::min(0.5 * chord, 0.10);
   const Boolean canShiftAtCusp = waitingAtCusp && shiftHoldConfirmed && travelled;
@@ -385,17 +461,76 @@ void stepComputeSegmentTrackingPose(const VehicleFeedbackData& feedback,
   const Real endpointYaw = std::remainder(path.pointYaw[count - 1] - feedback.vehicleYaw,
       2.0 * 3.141592653589793);
   const Real endpointDistance = distanceTo(path, count - 1, feedback);
-  const Boolean nearGoal = !gearBoundary && endpointDistance <= goalDistTolerance;
-  const Boolean poseReached = nearGoal && std::abs(endpointYaw) <= goalYawTolerance;
+  Real endpointRemaining = endpointDistance;
+  if (!gearBoundary && count >= 2) {
+    Integer refIndex = count - 2;
+    Real segDx = path.pointX[count - 1] - path.pointX[refIndex];
+    Real segDy = path.pointY[count - 1] - path.pointY[refIndex];
+    Real segLen = std::hypot(segDx, segDy);
+    while (segLen <= 1.0e-5 && refIndex > segmentStart) {
+      --refIndex;
+      segDx = path.pointX[count - 1] - path.pointX[refIndex];
+      segDy = path.pointY[count - 1] - path.pointY[refIndex];
+      segLen = std::hypot(segDx, segDy);
+    }
+    if (segLen > 1.0e-5) {
+      endpointRemaining = ((path.pointX[count - 1] - feedback.vehicleX) * segDx +
+          (path.pointY[count - 1] - feedback.vehicleY) * segDy) / segLen;
+    }
+  }
+  const Boolean useTaskGoal = path.hasTaskGoal &&
+      staticSweep::validPose({path.taskTargetX, path.taskTargetY, path.taskTargetYaw});
+  const Real goalDistance = useTaskGoal ?
+      std::hypot(path.taskTargetX - feedback.vehicleX, path.taskTargetY - feedback.vehicleY) :
+      endpointDistance;
+  const Real goalYaw = useTaskGoal ?
+      std::remainder(path.taskTargetYaw - feedback.vehicleYaw, 2.0 * 3.141592653589793) :
+      endpointYaw;
+  const Boolean nearGoal = !gearBoundary && goalDistance <= goalDistTolerance;
+  const Boolean poseReached = nearGoal && std::abs(goalYaw) <= goalYawTolerance;
+  constexpr Real kComfortableStopYawRad = 1.3 * 3.141592653589793 / 180.0;
+  const Boolean comfortableStopYaw =
+      std::abs(goalYaw) <= std::min(goalYawTolerance, kComfortableStopYawRad);
+  const Boolean yawMarginCreep = poseReached && !comfortableStopYaw;
+  const Real stopRemainingThreshold = yawMarginCreep ? 0.01 : 0.02;
+  const Boolean inStopZone = !gearBoundary &&
+      ((goalDistance <= 0.08 && !yawMarginCreep) ||
+       endpointDistance <= 0.03 || endpointRemaining <= stopRemainingThreshold);
+  Real waypointTargetSpeed = path.targetSpeed[nearest];
+  if (!gearBoundary && !inStopZone && waypointTargetSpeed == 0.0 &&
+      nearest == count - 1 && endpointRemaining > stopRemainingThreshold && nearest > segmentStart) {
+    for (Integer k = nearest - 1; k >= segmentStart; --k) {
+      if (path.targetSpeed[k] > 0.0) {
+        waypointTargetSpeed = path.targetSpeed[k];
+        break;
+      }
+    }
+  }
+  const Real steeringRefSpeed = std::min(limit, waypointTargetSpeed);
   // Keep the moving approach and yaw correction. Do not launch a short final
   // segment from rest inside the stop zone just to correct heading.
-  const Boolean terminalHold = nearGoal && stationary &&
-      (poseReached || !travelled || gear != feedback.gear || path.targetSpeed[count - 1] == 0.0);
-  const Boolean stopAtGoal = terminalHold || (poseReached && endpointDistance <= 0.08);
-  const Real steeringRefSpeed = std::min(limit, path.targetSpeed[nearest]);
+  const Boolean correctiveLaunch = !travelled && gear == feedback.gear &&
+      waypointTargetSpeed > 0.0 &&
+      ((poseReached && chord > 0.03 && endpointDistance > 0.03) ||
+       (chord > goalDistTolerance && endpointDistance > goalDistTolerance));
+  const Boolean terminalHold = stationary && !correctiveLaunch &&
+      ((inStopZone && (poseReached || !travelled || gear != feedback.gear ||
+                       path.targetSpeed[count - 1] == 0.0)) ||
+       (poseReached && steeringRefSpeed <= 0.0));
+  const Boolean stopAtGoal = terminalHold ||
+      (poseReached && inStopZone && !correctiveLaunch);
   const Real postStopTargetSpeed = (stopAtGoal || waitingAtCusp) ? 0.0 : steeringRefSpeed;
-  const Boolean mayDrive = gear == feedback.gear && postStopTargetSpeed > 0.0 &&
-      (stationary || (gear == 1 ? feedback.speed >= 0.0 : feedback.speed <= 0.0));
+  constexpr Integer kMaxTransientRecoilFrames = 2;
+  const Real signedSpeed = gear == 1 ? feedback.speed : -feedback.speed;
+  const Boolean rawDriveEligible = gear == feedback.gear && postStopTargetSpeed > 0.0;
+  const Boolean inMicroRecoil = replayContext.nativeSelected && rawDriveEligible &&
+      !stationary && signedSpeed < 0.0 && signedSpeed >= -0.10;
+  const Integer nextRecoilFrames = inMicroRecoil ?
+      std::min(replayContext.workingNative.recoilFrames + 1, kMaxTransientRecoilFrames + 1) : 0;
+  const Boolean transientRecoilAllowed = inMicroRecoil &&
+      nextRecoilFrames <= kMaxTransientRecoilFrames;
+  const Boolean mayDrive = rawDriveEligible &&
+      (stationary || signedSpeed >= 0.0 || transientRecoilAllowed);
 
   out.active = true;
   out.retained = retained;
@@ -429,18 +564,23 @@ void stepComputeSegmentTrackingPose(const VehicleFeedbackData& feedback,
   out.longitudinalError = dx * std::cos(feedback.vehicleYaw) + dy * std::sin(feedback.vehicleYaw);
   out.lateralError = localY;
   out.headingError = angle;
+  out.cuspBrakeLatched = cuspBrakeLatched;
+  out.segmentProgressM = computeSegmentProgress(path, segmentStart, cusp, feedback);
+  out.goalYaw = goalYaw;
+  out.goalDistance = goalDistance;
+  out.nextRecoilFrames = nextRecoilFrames;
 }
 
-void stepProposeLongitudinalAndSteer(const VehicleFeedbackData& feedback,
+void stepComputeLongitudinalCommand(const VehicleFeedbackData& feedback,
     const ParkingPathData& path, const EnvironmentObstacleData& environment,
     const DecisionContextData& decisionContext, Boolean resetTaskState,
     const ControlFramePreparationData& prepared, const ControlReplayContextData& replayContext,
-    const SegmentTrackingContextData& trackingContext, Real maxAllowedSteer, Real lateralKp,
-    Real headingKp, const NativeLongitudinalFeedback* injected,
-    ControlProposalContextData& out) {
+    const SegmentTrackingContextData& trackingContext, const NativeLongitudinalFeedback* injected,
+    LongitudinalCommandContextData& out) {
   (void)environment;
+  (void)decisionContext;
   (void)resetTaskState;
-  out = ControlProposalContextData{};
+  out = LongitudinalCommandContextData{};
   if (!replayContext.trackingBranchActive || !trackingContext.active) {
     return;
   }
@@ -454,6 +594,46 @@ void stepProposeLongitudinalAndSteer(const VehicleFeedbackData& feedback,
   }
 
   Real targetSpeed = trackingContext.postStopTargetSpeed;
+  const Boolean proposeNative = replayContext.nativeSelected && trackingContext.mayDrive;
+  Boolean overspeedLatched = replayContext.workingNative.overspeed;
+  LongitudinalProposal proposal{};
+  if (proposeNative) {
+    proposal = proposeLongitudinal(feedback, path, *measured, replayContext.workingNative,
+        trackingContext.segmentStart, trackingContext.cusp, trackingContext.limit, targetSpeed);
+    overspeedLatched = overspeedLatched || proposal.state.overspeed;
+    targetSpeed = proposal.speed;
+  } else if (replayContext.nativeSelected) {
+    targetSpeed = 0.0;
+  }
+
+  out.active = true;
+  out.proposeNative = proposeNative;
+  out.proposalValid = proposal.valid;
+  out.overspeedLatched = overspeedLatched;
+  out.targetSpeed = targetSpeed;
+  out.proposalCurvature = proposal.curvature;
+  out.proposalLongitudinalError = proposal.longitudinalError;
+  out.proposalLateralError = proposal.lateralError;
+  out.proposalHeadingError = proposal.headingError;
+  out.proposalRemaining = proposal.remaining;
+  out.proposalProgress = proposal.progress;
+  out.proposalAcceleration = proposal.acceleration;
+  out.proposalThrottle = proposal.throttle;
+  out.proposalBrake = proposal.brake;
+  out.proposedNativeState = proposal.state;
+}
+
+void stepComputeLateralSteering(const DecisionContextData& decisionContext,
+    const ControlReplayContextData& replayContext,
+    const SegmentTrackingContextData& trackingContext,
+    const LongitudinalCommandContextData& longitudinalContext, Real maxAllowedSteer,
+    Real lateralKp, Real headingKp, ControlProposalContextData& out) {
+  out = ControlProposalContextData{};
+  if (!replayContext.trackingBranchActive || !trackingContext.active ||
+      !longitudinalContext.active) {
+    return;
+  }
+
   ApaMbdSteeringInput steering{
       .ReferenceCurvature = trackingContext.referenceCurvature,
       .LongitudinalError = trackingContext.longitudinalError,
@@ -466,30 +646,26 @@ void stepProposeLongitudinalAndSteer(const VehicleFeedbackData& feedback,
       .PreviousSteer = replayContext.workingLastSteerOutput,
       .Reverse = trackingContext.gear == 2};
 
-  const Boolean proposeNative = replayContext.nativeSelected && trackingContext.mayDrive;
-  Boolean overspeedLatched = replayContext.workingNative.overspeed;
-  LongitudinalProposal proposal{};
-  if (proposeNative) {
-    proposal = proposeLongitudinal(feedback, path, *measured, replayContext.workingNative,
-        trackingContext.segmentStart, trackingContext.cusp, trackingContext.limit, targetSpeed);
-    overspeedLatched = overspeedLatched || proposal.state.overspeed;
-    targetSpeed = proposal.speed;
-    if (proposal.valid) {
-      // The preview point is not a tracking error on a curved, sparse path.
-      steering.ReferenceCurvature = proposal.curvature;
-      steering.LongitudinalError = proposal.longitudinalError;
-      steering.LateralError = proposal.lateralError;
-      steering.HeadingError = proposal.headingError;
-      steering.ReferenceSpeedMagnitude = proposal.speed;
-      if (!trackingContext.gearBoundary && !decisionContext.requestRecovery) {
+  if (longitudinalContext.proposeNative && longitudinalContext.proposalValid) {
+    // The preview point is not a tracking error on a curved, sparse path.
+    steering.ReferenceCurvature = longitudinalContext.proposalCurvature;
+    steering.LongitudinalError = longitudinalContext.proposalLongitudinalError;
+    steering.LateralError = longitudinalContext.proposalLateralError;
+    steering.HeadingError = longitudinalContext.proposalHeadingError;
+    steering.ReferenceSpeedMagnitude = longitudinalContext.targetSpeed;
+    if (!decisionContext.requestRecovery) {
+      if (!trackingContext.gearBoundary) {
         steering.LateralGain *= terminalLateralWeight(
-            steering, proposal.remaining, trackingContext.endpointYaw);
+            steering, longitudinalContext.proposalRemaining, trackingContext.goalYaw);
         steering.HeadingGain *= terminalHeadingScale(
-            steering, proposal.remaining, trackingContext.endpointYaw);
+            steering, longitudinalContext.proposalRemaining, trackingContext.goalYaw);
+      } else {
+        steering.LateralGain *= cuspLateralWeight(
+            steering, longitudinalContext.proposalRemaining);
+        steering.HeadingGain *= cuspHeadingScale(
+            steering, longitudinalContext.proposalRemaining);
       }
     }
-  } else if (replayContext.nativeSelected) {
-    targetSpeed = 0.0;
   }
 
   Real limitedSteer = 0.0;
@@ -498,30 +674,182 @@ void stepProposeLongitudinalAndSteer(const VehicleFeedbackData& feedback,
       apaMbdProposeSteering(&steering, &limitedSteer);
 
   out.active = true;
-  out.proposeNative = proposeNative;
-  out.proposalValid = proposal.valid;
+  out.proposeNative = longitudinalContext.proposeNative;
+  out.proposalValid = longitudinalContext.proposalValid;
   out.steerValid = steerValid;
-  out.overspeedLatched = overspeedLatched;
-  out.targetSpeed = targetSpeed;
+  out.overspeedLatched = longitudinalContext.overspeedLatched;
+  out.targetSpeed = longitudinalContext.targetSpeed;
   out.limitedSteer = limitedSteer;
   out.steeringLateralError = steering.LateralError;
   out.steeringHeadingError = steering.HeadingError;
-  out.proposalRemaining = proposal.remaining;
-  out.proposalProgress = proposal.progress;
-  out.proposalAcceleration = proposal.acceleration;
-  out.proposalThrottle = proposal.throttle;
-  out.proposalBrake = proposal.brake;
-  out.proposedNativeState = proposal.state;
+  out.proposalRemaining = longitudinalContext.proposalRemaining;
+  out.proposalProgress = longitudinalContext.proposalProgress;
+  out.proposalAcceleration = longitudinalContext.proposalAcceleration;
+  out.proposalThrottle = longitudinalContext.proposalThrottle;
+  out.proposalBrake = longitudinalContext.proposalBrake;
+  out.proposedNativeState = longitudinalContext.proposedNativeState;
 }
 
-void stepCheckSafetyAndCommit(const VehicleFeedbackData& feedback, const ParkingPathData& path,
+void stepProposeLongitudinalAndSteer(const VehicleFeedbackData& feedback,
+    const ParkingPathData& path, const EnvironmentObstacleData& environment,
+    const DecisionContextData& decisionContext, Boolean resetTaskState,
+    const ControlFramePreparationData& prepared, const ControlReplayContextData& replayContext,
+    const SegmentTrackingContextData& trackingContext, Real maxAllowedSteer, Real lateralKp,
+    Real headingKp, const NativeLongitudinalFeedback* injected,
+    ControlProposalContextData& out) {
+  LongitudinalCommandContextData longitudinalContext{};
+  stepComputeLongitudinalCommand(feedback, path, environment, decisionContext, resetTaskState,
+      prepared, replayContext, trackingContext, injected, longitudinalContext);
+  stepComputeLateralSteering(decisionContext, replayContext, trackingContext, longitudinalContext,
+      maxAllowedSteer, lateralKp, headingKp, out);
+}
+
+void stepEvaluateOnlineSafetyGate(const VehicleFeedbackData& feedback,
+    const ParkingPathData& path, const EnvironmentObstacleData& environment,
+    const ControlReplayContextData& replayContext,
+    const SegmentTrackingContextData& trackingContext,
+    const ControlProposalContextData& proposalContext,
+    const NativeLongitudinalFeedback* injected, ControlSafetyGuardContextData& out) {
+  out = ControlSafetyGuardContextData{};
+  if (replayContext.replayHit || !replayContext.trackingBranchActive) {
+    return;
+  }
+  NativeLongitudinalFeedback localNative{};
+  const NativeLongitudinalFeedback* measured = nullptr;
+  if (injected) {
+    measured = injected;
+  } else if (replayContext.nativeFeedbackActive) {
+    localNative = makeNativeFeedback(feedback, ControlFramePreparationData{
+        true, replayContext.nativeSampleMatches,
+        replayContext.preparedRoadGravityAlongHeading},
+        replayContext.nativeSampleMatches);
+    measured = &localNative;
+  }
+  out.active = true;
+  out.overspeedLatched = proposalContext.overspeedLatched;
+  Integer blocked = 0;
+  if (out.overspeedLatched) {
+    blocked = 304;
+  } else if (!trackingContext.validGoalParams || !proposalContext.steerValid ||
+      (proposalContext.proposeNative && !proposalContext.proposalValid)) {
+    blocked = 302;
+  } else {
+    blocked = safetyError(feedback, path, environment, replayContext.workingClockInitialized,
+        replayContext.workingLastTimestamp, replayContext.prevFeedbackSpeed,
+        trackingContext.retained, trackingContext.segmentStart, trackingContext.cusp,
+        trackingContext.nearest, proposalContext.limitedSteer, proposalContext.targetSpeed,
+        measured);
+  }
+  out.blocked = blocked;
+}
+
+void stepEvaluateStallGuard(const VehicleFeedbackData& feedback,
+    const ControlReplayContextData& replayContext,
+    const SegmentTrackingContextData& trackingContext,
+    const ControlProposalContextData& proposalContext, Real standstillThreshold,
+    const ControlSafetyGuardContextData& safetyContextIn,
+    ControlSafetyGuardContextData& out) {
+  out = safetyContextIn;
+  if (!out.active) {
+    return;
+  }
+  Integer blocked = out.blocked;
+  Boolean nextStallTracking = false;
+  Real nextStallElapsed = 0.0;
+  const Boolean holdForEnd = trackingContext.gearBoundary ?
+      trackingContext.shiftHoldConfirmed : trackingContext.goalHoldConfirmed;
+  const Boolean outsideEndPose = trackingContext.gearBoundary ?
+      !trackingContext.waitingAtCusp : !trackingContext.poseReached;
+  const Boolean stoppedShort = outsideEndPose && proposalContext.targetSpeed <= 0.0 &&
+      trackingContext.stationary;
+  if (blocked == 0 && stoppedShort &&
+      (trackingContext.nearGoal || trackingContext.nearest == trackingContext.segmentEnd)) {
+    if (!trackingContext.travelled) {
+      // Count only adjacent new frames of the same active segment, never pre-entry dwell.
+      nextStallTracking = true;
+      if (!replayContext.pathChanged && replayContext.workingSegmentStallTracking) {
+        nextStallElapsed = replayContext.workingSegmentStallElapsed +
+            (feedback.timestamp - replayContext.workingLastTimestamp);
+      }
+      if (holdForEnd && nextStallElapsed + 1.e-6 >= std::max(0.5, standstillThreshold)) {
+        blocked = 306;
+      }
+    } else if (trackingContext.gear == feedback.gear && holdForEnd) {
+      blocked = 306;
+    }
+  }
+  if (blocked == 0 && proposalContext.proposeNative && proposalContext.proposalValid) {
+    constexpr Real endStopWindow = 0.02; // Along-path diagnostic window, never a shift permission.
+    const Boolean nearSegmentEnd = trackingContext.travelled &&
+        proposalContext.proposalProgress > 0.0 &&
+        proposalContext.proposalProgress >= proposalContext.proposalRemaining &&
+        proposalContext.proposalRemaining <= endStopWindow;
+    const Boolean stoppedByLongitudinal = holdForEnd && proposalContext.targetSpeed <= 0.0 &&
+        proposalContext.proposalThrottle == 0.0 && proposalContext.proposalBrake > 0.0;
+    if (nearSegmentEnd && stoppedByLongitudinal && outsideEndPose) {
+      // Escape a stationary dead end through the existing stop/plan handshake.
+      blocked = 306;
+    }
+  }
+  constexpr Real kProgressStallAdvanceM = 0.02;
+  constexpr Real kProgressStallTimeoutS = 4.0;
+  Boolean nextProgressStallTracking = false;
+  Real nextProgressBestM = 0.0;
+  Real nextProgressStallElapsed = 0.0;
+  const Boolean progressGuardActive = blocked == 0 && !trackingContext.stopAtGoal &&
+      !trackingContext.canShiftAtCusp && trackingContext.gear == feedback.gear &&
+      (trackingContext.postStopTargetSpeed > 0.0 || trackingContext.waitingAtCusp);
+  if (progressGuardActive) {
+    if (!replayContext.pathChanged && replayContext.workingNative.progressStallTracking) {
+      const Real dt = replayContext.workingClockInitialized ?
+          (feedback.timestamp - replayContext.workingLastTimestamp) : 0.0;
+      if (trackingContext.segmentProgressM >=
+          replayContext.workingNative.progressBestM + kProgressStallAdvanceM) {
+        nextProgressBestM = trackingContext.segmentProgressM;
+        nextProgressStallElapsed = 0.0;
+      } else {
+        nextProgressBestM = replayContext.workingNative.progressBestM;
+        nextProgressStallElapsed = replayContext.workingNative.progressStallElapsed +
+            (dt > 0.0 ? dt : 0.0);
+      }
+    } else {
+      nextProgressBestM = trackingContext.segmentProgressM;
+      nextProgressStallElapsed = 0.0;
+    }
+    nextProgressStallTracking = true;
+    if (nextProgressStallElapsed + 1.e-6 >= kProgressStallTimeoutS) {
+      blocked = 306;
+    }
+  }
+  out.blocked = blocked;
+  out.nextStallTracking = nextStallTracking;
+  out.nextStallElapsed = nextStallElapsed;
+  out.nextProgressStallTracking = nextProgressStallTracking;
+  out.nextProgressBestM = nextProgressBestM;
+  out.nextProgressStallElapsed = nextProgressStallElapsed;
+}
+
+void stepEvaluateSafetyAndStallGuard(const VehicleFeedbackData& feedback,
+    const ParkingPathData& path, const EnvironmentObstacleData& environment,
+    const ControlReplayContextData& replayContext,
+    const SegmentTrackingContextData& trackingContext,
+    const ControlProposalContextData& proposalContext, Real standstillThreshold,
+    const NativeLongitudinalFeedback* injected, ControlSafetyGuardContextData& out) {
+  ControlSafetyGuardContextData gateContext{};
+  stepEvaluateOnlineSafetyGate(feedback, path, environment, replayContext, trackingContext,
+      proposalContext, injected, gateContext);
+  stepEvaluateStallGuard(feedback, replayContext, trackingContext, proposalContext,
+      standstillThreshold, gateContext, out);
+}
+
+void stepCommitTrackingCommand(const VehicleFeedbackData& feedback, const ParkingPathData& path,
     const EnvironmentObstacleData& environment, const DecisionContextData& decisionContext,
     Boolean resetTaskState, const ControlReplayContextData& replayContext,
     const SegmentTrackingContextData& trackingContext,
-    const ControlProposalContextData& proposalContext, Real prevLateralIntegral,
+    const ControlProposalContextData& proposalContext,
+    const ControlSafetyGuardContextData& safetyContext, Real prevLateralIntegral,
     Real prevLastThrottleOutput, Real prevLastBrakeOutput,
     const ApaControlInputCache& prevCachedInput, const ApaControlOutputCache& prevCachedOutput,
-    Real standstillThreshold, const NativeLongitudinalFeedback* injected,
     ApaControlOutputCache& outResult, Integer& nextCurrentTargetIndex,
     Integer& nextSegmentStartIndex, Real& nextLastTimestamp, Real& nextLateralIntegral,
     Real& nextLastSteerOutput, Real& nextLastThrottleOutput, Real& nextLastBrakeOutput,
@@ -559,6 +887,11 @@ void stepCheckSafetyAndCommit(const VehicleFeedbackData& feedback, const Parking
   Boolean motionCommitted = false;
   Boolean nextStallTracking = false;
   Real nextStallElapsed = 0.0;
+  Boolean nextCuspBrakeLatched = false;
+  Boolean nextProgressStallTracking = false;
+  Real nextProgressBestM = 0.0;
+  Real nextProgressStallElapsed = 0.0;
+  Integer nextRecoilFrames = 0;
 
   if (!replayContext.trackingBranchActive) {
     if (replayContext.earlyErrorCode != 0) {
@@ -569,71 +902,21 @@ void stepCheckSafetyAndCommit(const VehicleFeedbackData& feedback, const Parking
       }
     }
   } else {
-    NativeLongitudinalFeedback localNative{};
-    const NativeLongitudinalFeedback* measured = nullptr;
-    if (injected) {
-      measured = injected;
-    } else if (replayContext.nativeFeedbackActive) {
-      localNative = makeNativeFeedback(feedback, ControlFramePreparationData{
-          true, replayContext.nativeSampleMatches,
-          replayContext.preparedRoadGravityAlongHeading},
-          replayContext.nativeSampleMatches);
-      measured = &localNative;
-    }
-    nextNativeLongitudinal.overspeed = proposalContext.overspeedLatched;
-    Integer blocked = 0;
-    if (nextNativeLongitudinal.overspeed) {
-      blocked = 304;
-    } else if (!trackingContext.validGoalParams || !proposalContext.steerValid ||
-        (proposalContext.proposeNative && !proposalContext.proposalValid)) {
-      blocked = 302;
-    } else {
-      blocked = safetyError(feedback, path, environment, replayContext.workingClockInitialized,
-          replayContext.workingLastTimestamp, replayContext.prevFeedbackSpeed,
-          trackingContext.retained, trackingContext.segmentStart, trackingContext.cusp,
-          trackingContext.nearest, proposalContext.limitedSteer, proposalContext.targetSpeed,
-          measured);
-    }
-    const Boolean holdForEnd = trackingContext.gearBoundary ?
-        trackingContext.shiftHoldConfirmed : trackingContext.goalHoldConfirmed;
-    const Boolean outsideEndPose = trackingContext.gearBoundary ?
-        !trackingContext.waitingAtCusp : !trackingContext.poseReached;
-    const Boolean stoppedShort = outsideEndPose && proposalContext.targetSpeed <= 0.0 &&
-        trackingContext.stationary;
-    if (blocked == 0 && stoppedShort &&
-        (trackingContext.nearGoal || trackingContext.nearest == trackingContext.segmentEnd)) {
-      if (!trackingContext.travelled) {
-        // Count only adjacent new frames of the same active segment, never pre-entry dwell.
-        nextStallTracking = true;
-        if (!replayContext.pathChanged && replayContext.workingSegmentStallTracking) {
-          nextStallElapsed = replayContext.workingSegmentStallElapsed +
-              (feedback.timestamp - replayContext.workingLastTimestamp);
-        }
-        if (holdForEnd && nextStallElapsed + 1.e-6 >= std::max(0.5, standstillThreshold)) {
-          blocked = 306;
-        }
-      } else if (trackingContext.gear == feedback.gear && holdForEnd) {
-        blocked = 306;
-      }
-    }
-    if (blocked == 0 && proposalContext.proposeNative && proposalContext.proposalValid) {
-      constexpr Real endStopWindow = 0.02; // Along-path diagnostic window, never a shift permission.
-      const Boolean nearSegmentEnd = trackingContext.travelled &&
-          proposalContext.proposalProgress > 0.0 &&
-          proposalContext.proposalProgress >= proposalContext.proposalRemaining &&
-          proposalContext.proposalRemaining <= endStopWindow;
-      const Boolean stoppedByLongitudinal = holdForEnd && proposalContext.targetSpeed <= 0.0 &&
-          proposalContext.proposalThrottle == 0.0 && proposalContext.proposalBrake > 0.0;
-      if (nearSegmentEnd && stoppedByLongitudinal && outsideEndPose) {
-        // Escape a stationary dead end through the existing stop/plan handshake.
-        blocked = 306;
-      }
-    }
+    nextNativeLongitudinal.overspeed = safetyContext.overspeedLatched;
+    const Integer blocked = safetyContext.blocked;
+    nextStallTracking = safetyContext.nextStallTracking;
+    nextStallElapsed = safetyContext.nextStallElapsed;
     if (blocked != 0) {
       stopForSafety(outResult, blocked);
     } else {
       nextCurrentTargetIndex = trackingContext.nearest;
-      outResult.trackingFinished = trackingContext.poseReached && trackingContext.goalHoldConfirmed;
+      nextCuspBrakeLatched = trackingContext.cuspBrakeLatched;
+      nextProgressStallTracking = safetyContext.nextProgressStallTracking;
+      nextProgressBestM = safetyContext.nextProgressBestM;
+      nextProgressStallElapsed = safetyContext.nextProgressStallElapsed;
+      nextRecoilFrames = trackingContext.nextRecoilFrames;
+      outResult.trackingFinished = trackingContext.stopAtGoal &&
+          trackingContext.poseReached && trackingContext.goalHoldConfirmed;
       outResult.controlCmd.controlActive = true;
       outResult.controlCmd.targetSteer = proposalContext.limitedSteer;
       outResult.controlCmd.targetSpeed = proposalContext.targetSpeed;
@@ -650,6 +933,11 @@ void stepCheckSafetyAndCommit(const VehicleFeedbackData& feedback, const Parking
           nextCurrentTargetIndex = trackingContext.cusp;
           nextNativeLongitudinal.projectionIndex = 0;
           nextNativeLongitudinal.projectionProgress = 0.0;
+          nextCuspBrakeLatched = false;
+          nextProgressStallTracking = false;
+          nextProgressBestM = 0.0;
+          nextProgressStallElapsed = 0.0;
+          nextRecoilFrames = 0;
         }
       } else if (trackingContext.gear != feedback.gear && trackingContext.shiftHoldConfirmed &&
           !trackingContext.stopAtGoal && !trackingContext.waitingAtCusp) {
@@ -702,9 +990,43 @@ void stepCheckSafetyAndCommit(const VehicleFeedbackData& feedback, const Parking
     }
     nextSegmentStallTracking = nextStallTracking;
     nextSegmentStallElapsed = nextStallElapsed;
+    nextNativeLongitudinal.cuspBrakeLatched = nextCuspBrakeLatched;
+    nextNativeLongitudinal.progressStallTracking = nextProgressStallTracking;
+    nextNativeLongitudinal.progressBestM = nextProgressBestM;
+    nextNativeLongitudinal.progressStallElapsed = nextProgressStallElapsed;
+    nextNativeLongitudinal.recoilFrames = nextRecoilFrames;
     nextNativeLongitudinal.lastSample = replayContext.sample;
     nextNativeLongitudinal.lastSampleValid = replayContext.sampleValid;
   }
+}
+
+void stepCheckSafetyAndCommit(const VehicleFeedbackData& feedback, const ParkingPathData& path,
+    const EnvironmentObstacleData& environment, const DecisionContextData& decisionContext,
+    Boolean resetTaskState, const ControlReplayContextData& replayContext,
+    const SegmentTrackingContextData& trackingContext,
+    const ControlProposalContextData& proposalContext, Real prevLateralIntegral,
+    Real prevLastThrottleOutput, Real prevLastBrakeOutput,
+    const ApaControlInputCache& prevCachedInput, const ApaControlOutputCache& prevCachedOutput,
+    Real standstillThreshold, const NativeLongitudinalFeedback* injected,
+    ApaControlOutputCache& outResult, Integer& nextCurrentTargetIndex,
+    Integer& nextSegmentStartIndex, Real& nextLastTimestamp, Real& nextLateralIntegral,
+    Real& nextLastSteerOutput, Real& nextLastThrottleOutput, Real& nextLastBrakeOutput,
+    Boolean& nextClockInitialized, Boolean& nextReplayInvalid, Boolean& nextLiveSceneSeen,
+    std::uint64_t& nextLastLiveSceneVersion, std::uint64_t& nextLastTypedNativeFrameId,
+    ApaControlInputCache& nextCachedInput, ApaControlOutputCache& nextCachedOutput,
+    ApaNativeLongitudinalState& nextNativeLongitudinal, Real& nextSegmentStallElapsed,
+    Boolean& nextSegmentStallTracking) {
+  ControlSafetyGuardContextData safetyContext{};
+  stepEvaluateSafetyAndStallGuard(feedback, path, environment, replayContext, trackingContext,
+      proposalContext, standstillThreshold, injected, safetyContext);
+  stepCommitTrackingCommand(feedback, path, environment, decisionContext, resetTaskState,
+      replayContext, trackingContext, proposalContext, safetyContext, prevLateralIntegral,
+      prevLastThrottleOutput, prevLastBrakeOutput, prevCachedInput, prevCachedOutput, outResult,
+      nextCurrentTargetIndex, nextSegmentStartIndex, nextLastTimestamp, nextLateralIntegral,
+      nextLastSteerOutput, nextLastThrottleOutput, nextLastBrakeOutput, nextClockInitialized,
+      nextReplayInvalid, nextLiveSceneSeen, nextLastLiveSceneVersion, nextLastTypedNativeFrameId,
+      nextCachedInput, nextCachedOutput, nextNativeLongitudinal, nextSegmentStallElapsed,
+      nextSegmentStallTracking);
 }
 
 } // namespace apa::control

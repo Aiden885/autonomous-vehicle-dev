@@ -10,7 +10,8 @@ enum {
   Apa1112RecoveryRejected = 65,
   Apa1112RecoveryWorkerFailed = 66,
   Apa1112RecoveryTimeout = 67,
-  Apa1112RecoveryMaxSamples = 100
+  Apa1112RecoveryMaxSamples = 100,
+  Apa1112RecoveryMaxObstacles = 512
 };
 
 typedef struct {

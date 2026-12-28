@@ -1,0 +1,66 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "SelectGeometrySlotKind",
+  "chinese_name": "选择几何车位",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "候选生成组"
+  },
+  "expected_hierarchy": {
+    "parent": "GenerateCandidates",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "SelectGeometrySlotKindTraits",
+    "header_path": "include/mbd/SelectGeometrySlotKind.hpp",
+    "source_path": "src/mbd/SelectGeometrySlotKind.cpp",
+    "path_base": "component_root",
+    "input": [
+      {"name": "parkIn", "type": "Boolean", "unit": "-", "description": "是否为已使能泊入动作", "default": false},
+      {"name": "slotKind", "type": "Integer", "unit": "-", "description": "请求的原始车位类别编号", "default": 0}
+    ],
+    "output": [
+      {"name": "geometrySlotKind", "type": "Integer", "unit": "-", "description": "传入几何规划的车位类别编号", "default": 0}
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "park_in_forwards_slot_kind",
+      "description": "泊入使能时原样透传车位类别编号。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "SelectGeometrySlotKind/src/mbd/SelectGeometrySlotKind.cpp:16-19"
+      },
+      "input": {
+        "parkIn": true,
+        "slotKind": 2
+      },
+      "output": {
+        "geometrySlotKind": 2
+      }
+    },
+    {
+      "id": "non_park_in_returns_zero",
+      "description": "非泊入模式返回 0 号车位类。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "SelectGeometrySlotKind/src/mbd/SelectGeometrySlotKind.cpp:16-19"
+      },
+      "input": {
+        "parkIn": false,
+        "slotKind": 2
+      },
+      "output": {
+        "geometrySlotKind": 0
+      }
+    }
+  ]
+}

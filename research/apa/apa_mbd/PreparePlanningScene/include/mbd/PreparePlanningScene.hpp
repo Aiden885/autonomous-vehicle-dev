@@ -4,6 +4,7 @@
 #include "ApaTypes.hpp"
 #include "InitializeScene.hpp"
 #include "CheckSnapshotStart.hpp"
+#include "SelectSceneError.hpp"
 
 namespace apa {
 
@@ -34,6 +35,7 @@ struct PreparePlanningSceneTraits {
   struct Sub {
     InitializeScene initScene;  ///< 规划快照初始化子组件
     CheckSnapshotStart checkStart;  ///< 起点安全检查子组件
+    SelectSceneError selectSceneError;  ///< 场景准备故障码选择元件
   };
 };
 
@@ -49,6 +51,7 @@ class PreparePlanningScene : public FuncModule<PreparePlanningSceneTraits> {
                 .vehicleHalfWidth = 0.95,
                 .minStartClearance = 0.15,
             }, CheckSnapshotStartTraits::State{}),
+            SelectSceneError(SelectSceneErrorTraits::Param{}, SelectSceneErrorTraits::State{}),
         }, std::move(param), std::move(state)} {}
 
   /**

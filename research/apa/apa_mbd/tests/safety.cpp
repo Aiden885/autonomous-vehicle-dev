@@ -75,8 +75,81 @@ bool stalledEndStopsSafely() {
   in.feedback.vehicleY = 0.12;
   ++in.decisionContext.pathVersion;
   control.run(in, out);
-  return out.errorCode == 306 && out.emergencyTriggered && !out.trackingFinished &&
-      out.actuatorCmd.brakePedal == 1.0 && out.actuatorCmd.throttlePedal == 0.0;
+  if (!(out.errorCode == 306 && out.emergencyTriggered && !out.trackingFinished &&
+      out.actuatorCmd.brakePedal == 1.0 && out.actuatorCmd.throttlePedal == 0.0)) {
+    return false;
+  }
+  // Offline P0-1: cusp brake latch holds through millimeter rebound inside hysteresis band.
+  ApaControl latchCtl;
+  ApaControl::Input li{};
+  ApaControl::Output lo{};
+  li.feedback = sample().feedback;
+  li.feedback.timestamp = 200.0;
+  li.feedback.gear = 2;
+  li.feedback.speed = -0.03;
+  li.feedback.standstill = false;
+  li.feedback.standstillDuration = 0.0;
+  li.environment.environmentValid = true;
+  li.decisionContext.allowTracking = true;
+  li.decisionContext.pathVersion = 1;
+  li.path.planOk = true;
+  li.path.pointCount = 16;
+  for (int i = 0; i < 8; ++i) {
+    li.path.pointX[i] = -0.08 * i;
+    li.path.gear[i] = 2;
+    li.path.targetSpeed[i] = 0.30;
+  }
+  for (int i = 8; i < 16; ++i) {
+    li.path.pointX[i] = -0.64 + 0.08 * (i - 8);
+    li.path.gear[i] = 1;
+    li.path.targetSpeed[i] = 0.30;
+  }
+  li.feedback.vehicleX = -(0.64 - 0.0249);
+  latchCtl.run(li, lo);
+  if (lo.errorCode != 0 || lo.controlCmd.targetSpeed != 0.0 || lo.actuatorCmd.brakePedal != 1.0) {
+    return false;
+  }
+  li.feedback.vehicleX = -(0.64 - 0.0253);
+  li.feedback.speed = 0.0;
+  li.feedback.standstill = true;
+  for (int k = 1; k <= 10; ++k) {
+    li.feedback.timestamp += 0.02;
+    li.feedback.standstillDuration = 0.02 * k;
+    latchCtl.run(li, lo);
+    if (lo.errorCode != 0 || lo.controlCmd.targetSpeed != 0.0 ||
+        lo.actuatorCmd.brakePedal != 1.0 || lo.actuatorCmd.gearCommand != (k == 10 ? 1 : 2)) {
+      return false;
+    }
+  }
+  // Offline P0-2: 4.0 s zero net progress while commanding positive targetSpeed raises 306.
+  ApaControl stallCtl;
+  ApaControl::Input si{};
+  ApaControl::Output so{};
+  si.feedback = sample().feedback;
+  si.feedback.gear = 1;
+  si.feedback.speed = 0.02;
+  si.feedback.standstill = false;
+  si.environment.environmentValid = true;
+  si.decisionContext.allowTracking = true;
+  si.decisionContext.pathVersion = 1;
+  si.path.planOk = true;
+  si.path.pointCount = 26;
+  for (int i = 0; i < 26; ++i) {
+    si.path.pointX[i] = 0.2 * i;
+    si.path.gear[i] = 1;
+    si.path.targetSpeed[i] = 0.5;
+  }
+  for (int frame = 0; frame <= 80; ++frame) {
+    si.feedback.timestamp = 300.0 + 0.05 * frame;
+    si.feedback.vehicleX = 0.10 + (frame % 2 == 0 ? 0.01 : -0.01);
+    stallCtl.run(si, so);
+    const bool expectStall = frame == 80;
+    if ((so.errorCode == 306) != expectStall || so.emergencyTriggered != expectStall ||
+        (expectStall && (so.actuatorCmd.brakePedal != 1.0 || so.actuatorCmd.throttlePedal != 0.0))) {
+      return false;
+    }
+  }
+  return true;
 }
 }
 

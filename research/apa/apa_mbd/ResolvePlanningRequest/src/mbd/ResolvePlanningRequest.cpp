@@ -40,29 +40,19 @@ void ResolvePlanningRequest::run(const Input& input, Output& output) {
   BuildTargetConstraintsTraits::Output buildConstraints_out;
   sub_.buildConstraints.run(buildConstraints_in, buildConstraints_out);
 
-  /** @brief 逐级判定校验、变换与约束三项前提是否全部成立 */
+  /** @brief 逐级判定校验、变换与约束三项前提并经选择元件输出故障码 */
   const Boolean geometryValid0 = valSlot_out.isGeometryValid;
   const Boolean transformValid0 = normFrame_out.isTransformValid;
   const Boolean constraintsReady0 = buildConstraints_out.constraintsReady;
   const Boolean slotPassed0 = input.enabled && geometryValid0;
   const Boolean framePassed0 = slotPassed0 && transformValid0;
   const Boolean overallSuccess0 = framePassed0 && constraintsReady0;
-  const Boolean requestDisabled0 = !input.enabled;
-  const Boolean requestHasNoError0 = requestDisabled0 || overallSuccess0;
-  const Integer slotError0 = valSlot_out.slotErrorCode;
-  const Boolean hasSlotError0 = slotError0 != 0;
-  Integer resolvedError0;
-  if (hasSlotError0) {
-    resolvedError0 = slotError0;
-  } else {
-    resolvedError0 = 11;
-  }
-  Integer resolvedError1;
-  if (requestHasNoError0) {
-    resolvedError1 = 0;
-  } else {
-    resolvedError1 = resolvedError0;
-  }
+  SelectRequestErrorTraits::Input selectRequestError_in;
+  selectRequestError_in.enabled = input.enabled;
+  selectRequestError_in.overallSuccess = overallSuccess0;
+  selectRequestError_in.slotErrorCode = valSlot_out.slotErrorCode;
+  SelectRequestErrorTraits::Output selectRequestError_out;
+  sub_.selectRequestError.run(selectRequestError_in, selectRequestError_out);
   /** @brief 映射归一化起点、约束参数与解析结果至输出端口 */
   output.localStartX = normFrame_out.localStartX;
   output.localStartY = normFrame_out.localStartY;
@@ -71,7 +61,7 @@ void ResolvePlanningRequest::run(const Input& input, Output& output) {
   output.targetSlotKind = buildConstraints_out.targetSlotKind;
   output.parkingAction = buildConstraints_out.parkingAction;
   output.isResolved = overallSuccess0;
-  output.errorCode = resolvedError1;
+  output.errorCode = selectRequestError_out.errorCode;
   output.nativeRequest = buildConstraints_out.nativeRequest;
 }
 

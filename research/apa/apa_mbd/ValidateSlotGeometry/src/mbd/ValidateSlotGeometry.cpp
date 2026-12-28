@@ -18,14 +18,17 @@ void ValidateSlotGeometry::run(const Input& input, Output& output) {
   if (!input.enabled) {
     return;
   }
-  // 从角点计算几何尺寸
+  // 从角点计算相邻边长，并按短边=开度、长边=长度归一化（兼容平行与斜列车位边序）
   const Real dx12 = input.task.slotPoint2X - input.task.slotPoint1X;
   const Real dy12 = input.task.slotPoint2Y - input.task.slotPoint1Y;
-  const Real widthCalculated = std::sqrt(dx12 * dx12 + dy12 * dy12);
+  const Real edge12 = std::sqrt(dx12 * dx12 + dy12 * dy12);
 
   const Real dx23 = input.task.slotPoint3X - input.task.slotPoint2X;
   const Real dy23 = input.task.slotPoint3Y - input.task.slotPoint2Y;
-  const Real lengthCalculated = std::sqrt(dx23 * dx23 + dy23 * dy23);
+  const Real edge23 = std::sqrt(dx23 * dx23 + dy23 * dy23);
+
+  const Real widthCalculated = (edge12 <= edge23) ? edge12 : edge23;
+  const Real lengthCalculated = (edge12 >= edge23) ? edge12 : edge23;
 
   const Real finalWidth = (widthCalculated > 0.5) ? widthCalculated : input.task.slotWidth;
   const Real finalLength = (lengthCalculated > 0.5) ? lengthCalculated : input.task.slotLength;

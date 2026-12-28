@@ -20,7 +20,7 @@ def discover_components() -> list[str]:
 class DependencyDirectionTest(unittest.TestCase):
     def test_support_and_native_headers_do_not_reference_mbd_components(self) -> None:
         components = discover_components()
-        self.assertEqual(len(components), 51)
+        self.assertEqual(len(components), 72)
         header_names = {f"{name}.hpp" for name in components}
         comp_pattern = re.compile(r"\b(" + "|".join(re.escape(c) for c in components) + r")\b")
         include_pattern = re.compile(r'#include\s*[<"]([^">]+)[">]')

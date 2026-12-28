@@ -1,0 +1,64 @@
+{
+  "name": "EvaluateRecoveryHandshake",
+  "includes": [
+    "FuncModule.hpp",
+    "ApaTypes.hpp",
+    "CheckRecoveryBudget.hpp",
+    "ExecuteRecoveryHandshake.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "VehicleFeedbackData feedback{};",
+      "ParkingPathData plannedPath{};",
+      "Boolean pathReceived = false;",
+      "Boolean emergencyTriggered = false;",
+      "Boolean stopped = false;",
+      "Boolean pathStartMatches = false;",
+      "DecisionPrimaryContextData primaryContext{};",
+      "Real standstillThreshold = 0.2;",
+      "Real maxRecoveryDuration = 15.0;"
+    ],
+    "Output": [
+      "DecisionRecoveryContextData recoveryContext{};"
+    ],
+    "Param": [],
+    "State": [],
+    "Sub": [
+      "CheckRecoveryBudget checkBudget;",
+      "ExecuteRecoveryHandshake executeHandshake;"
+    ]
+  },
+  "nodes": [
+    {"name": "checkBudget", "type": "CheckRecoveryBudget"},
+    {"name": "executeHandshake", "type": "ExecuteRecoveryHandshake"}
+  ],
+  "execution_sequence": [
+    {
+      "node": "checkBudget",
+      "type": "CheckRecoveryBudget",
+      "inputs": {
+        "primaryContext": "input.primaryContext",
+        "maxRecoveryDuration": "input.maxRecoveryDuration"
+      }
+    },
+    {
+      "node": "executeHandshake",
+      "type": "ExecuteRecoveryHandshake",
+      "inputs": {
+        "feedback": "input.feedback",
+        "plannedPath": "input.plannedPath",
+        "pathReceived": "input.pathReceived",
+        "emergencyTriggered": "input.emergencyTriggered",
+        "stopped": "input.stopped",
+        "pathStartMatches": "input.pathStartMatches",
+        "recoveryContext": "checkBudgetOut.recoveryContext",
+        "recoveryAllowed": "checkBudgetOut.recoveryAllowed",
+        "standstillThreshold": "input.standstillThreshold"
+      }
+    }
+  ],
+  "outputs": {
+    "recoveryContext": "executeHandshakeOut.recoveryContext"
+  },
+  "parameter_bindings": {}
+}

@@ -1,0 +1,98 @@
+{
+  "name": "CheckDecisionReplayAndClock",
+  "includes": [
+    "FuncModule.hpp",
+    "ApaTypes.hpp",
+    "DetectDecisionReplay.hpp",
+    "UpdateDecisionClockBaseline.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "VehicleFeedbackData feedback{};",
+      "ParkingTaskData task{};",
+      "Boolean emergencyTriggered = false;",
+      "Boolean resetTaskState = false;",
+      "Boolean clockValid = false;",
+      "Boolean inputsValid = false;",
+      "Boolean stopped = false;",
+      "Integer currentState = 0;",
+      "Integer activeTaskId = 0;",
+      "Real standstillTimer = 0.0;",
+      "Real recoveryTimer = 0.0;",
+      "Boolean pathAccepted = false;",
+      "ParkingPathData storedPath{};",
+      "Real lastTimestamp = 0.0;",
+      "Boolean clockInitialized = false;",
+      "Boolean nativeMode = false;",
+      "Integer latchedError = 0;",
+      "std::uint64_t recoveryId = 0;",
+      "std::uint64_t pathVersion = 0;",
+      "std::uint64_t recoveryRequestFrame = 0;",
+      "Real nextRecoveryAttempt = 0.0;",
+      "Integer failedRecoveryAttempts = 0;",
+      "Integer consecutiveStallRecoveries = 0;",
+      "Integer totalRecoveryCycles = 0;"
+    ],
+    "Output": [
+      "DecisionReplayContextData replayContext{};"
+    ],
+    "Param": [],
+    "State": [],
+    "Sub": [
+      "DetectDecisionReplay detectReplay;",
+      "UpdateDecisionClockBaseline updateBaseline;"
+    ]
+  },
+  "nodes": [
+    {"name": "detectReplay", "type": "DetectDecisionReplay"},
+    {"name": "updateBaseline", "type": "UpdateDecisionClockBaseline"}
+  ],
+  "execution_sequence": [
+    {
+      "node": "detectReplay",
+      "type": "DetectDecisionReplay",
+      "inputs": {
+        "feedback": "input.feedback",
+        "task": "input.task",
+        "emergencyTriggered": "input.emergencyTriggered",
+        "resetTaskState": "input.resetTaskState",
+        "clockValid": "input.clockValid",
+        "inputsValid": "input.inputsValid",
+        "currentState": "input.currentState",
+        "activeTaskId": "input.activeTaskId",
+        "standstillTimer": "input.standstillTimer",
+        "recoveryTimer": "input.recoveryTimer",
+        "pathAccepted": "input.pathAccepted",
+        "storedPath": "input.storedPath",
+        "lastTimestamp": "input.lastTimestamp",
+        "clockInitialized": "input.clockInitialized",
+        "nativeMode": "input.nativeMode",
+        "latchedError": "input.latchedError",
+        "recoveryId": "input.recoveryId",
+        "pathVersion": "input.pathVersion",
+        "recoveryRequestFrame": "input.recoveryRequestFrame",
+        "nextRecoveryAttempt": "input.nextRecoveryAttempt",
+        "failedRecoveryAttempts": "input.failedRecoveryAttempts",
+        "consecutiveStallRecoveries": "input.consecutiveStallRecoveries",
+        "totalRecoveryCycles": "input.totalRecoveryCycles"
+      }
+    },
+    {
+      "node": "updateBaseline",
+      "type": "UpdateDecisionClockBaseline",
+      "inputs": {
+        "feedback": "input.feedback",
+        "task": "input.task",
+        "clockValid": "input.clockValid",
+        "stopped": "input.stopped",
+        "replayContext": "detectReplayOut.replayContext",
+        "newTask": "detectReplayOut.newTask",
+        "newTick": "detectReplayOut.newTick"
+      }
+    }
+  ],
+  "outputs": {
+    "replayContext": "updateBaselineOut.replayContext"
+  },
+  "parameter_bindings": {}
+}

@@ -5,7 +5,7 @@
   "version": "2.0.0",
   "author": "赵煜坤",
   "paradigm": "MBD",
-  "architecture_type": "Element",
+  "architecture_type": "CompositeComponent",
   "category": {
     "level_0": "应用模块库",
     "level_1": "APA包",
@@ -20,6 +20,7 @@
     "header_path": "include/mbd/ProposeLongitudinalAndSteer.hpp",
     "source_path": "src/mbd/ProposeLongitudinalAndSteer.cpp",
     "path_base": "component_root",
+    "model_path": "models/ProposeLongitudinalAndSteer.json",
     "input": [
       {"name": "feedback", "type": "VehicleFeedbackData", "unit": "-", "description": "经校验的后轴底盘反馈，含原生执行反馈", "cpp_initializer": "{}"},
       {"name": "path", "type": "ParkingPathData", "unit": "-", "description": "已接纳的执行路径", "cpp_initializer": "{}"},
@@ -38,7 +39,24 @@
     ],
     "param": [],
     "state": [],
-    "sub_modules": []
+    "sub_modules": [
+      {
+        "instance_name": "computeLongitudinal",
+        "class_name": "ComputeLongitudinalCommand",
+        "type": "LeafElement",
+        "header_path": "../ComputeLongitudinalCommand/include/mbd/ComputeLongitudinalCommand.hpp",
+        "source_path": "../ComputeLongitudinalCommand/src/mbd/ComputeLongitudinalCommand.cpp",
+        "description": "纵向指令试算"
+      },
+      {
+        "instance_name": "computeLateral",
+        "class_name": "ComputeLateralSteering",
+        "type": "LeafElement",
+        "header_path": "../ComputeLateralSteering/include/mbd/ComputeLateralSteering.hpp",
+        "source_path": "../ComputeLateralSteering/src/mbd/ComputeLateralSteering.cpp",
+        "description": "横向转向计算"
+      }
+    ]
   },
   "test_cases": [
     {
@@ -46,7 +64,7 @@
       "description": "跟踪分支未激活时试算输出保持默认值。",
       "evidence": {
         "kind": "source_contract",
-        "source": "ProposeLongitudinalAndSteer/src/mbd/ProposeLongitudinalAndSteer.cpp:17-24"
+        "source": "ProposeLongitudinalAndSteer/src/mbd/ProposeLongitudinalAndSteer.cpp:16-43"
       },
       "input": {
         "replayContext": {"trackingBranchActive": false},
@@ -61,7 +79,7 @@
       "description": "零偏差直线跟踪时转向试算有效且输出转角为 0。",
       "evidence": {
         "kind": "source_contract",
-        "source": "ProposeLongitudinalAndSteer/src/mbd/ProposeLongitudinalAndSteer.cpp:17-24"
+        "source": "ProposeLongitudinalAndSteer/src/mbd/ProposeLongitudinalAndSteer.cpp:16-43"
       },
       "input": {
         "replayContext": {"trackingBranchActive": true, "nativeSelected": false},

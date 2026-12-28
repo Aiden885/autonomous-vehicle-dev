@@ -11,7 +11,7 @@ enum {
   Apa1112PredictionClear = 0,
   Apa1112PredictionBlocked = 301,
   Apa1112PredictionInvalid = 302,
-  Apa1112PredictionMaxObstacles = 64,
+  Apa1112PredictionMaxObstacles = 512,
   Apa1112PredictionMaxVertices = 8
 };
 

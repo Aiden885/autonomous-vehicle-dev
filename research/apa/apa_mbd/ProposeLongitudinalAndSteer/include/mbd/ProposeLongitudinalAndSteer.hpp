@@ -2,7 +2,9 @@
 
 #include "FuncModule.hpp"
 #include "ApaTypes.hpp"
-#include <ApaControlSteps.hpp>
+#include "ComputeLongitudinalCommand.hpp"
+#include "ComputeLateralSteering.hpp"
+
 namespace apa {
 
 /** @brief ProposeLongitudinalAndSteerTraits 试算纵横控制特征定义 */
@@ -27,32 +29,41 @@ struct ProposeLongitudinalAndSteerTraits {
     ControlProposalContextData proposalContext{}; ///< 原生纵向与转向限幅试算结果
   };
 
-  /** @brief 无状态原子元件无配置参数 */
+  /** @brief 无状态复合组件无配置参数 */
   struct Param {};
 
-  /** @brief 无状态原子元件无跨帧状态 */
+  /** @brief 无状态复合组件无跨帧状态 */
   struct State {};
 
-  /** @brief 无状态原子元件无子模块 */
-  struct Sub {};
+  /** @brief 子模块集合 */
+  struct Sub {
+    ComputeLongitudinalCommand computeLongitudinal; ///< 原版纵向踏板与目标车速试算
+    ComputeLateralSteering computeLateral;          ///< 末端航向权重修正与前轮转角限幅
+  };
 };
 
 /**
- * @brief 执行原版纵向踏板试算、末端航向权重修正与前轮转角限幅的无状态元件
+ * @brief 编排纵向指令试算与横向转向计算的无状态复合组件
  */
 class ProposeLongitudinalAndSteer : public FuncModule<ProposeLongitudinalAndSteerTraits> {
  public:
-  using FuncModule::FuncModule;
+  ProposeLongitudinalAndSteer(Param param = Param{}, State state = State{})
+      : FuncModule{Sub{
+            ComputeLongitudinalCommand(ComputeLongitudinalCommandTraits::Param{},
+                ComputeLongitudinalCommandTraits::State{}),
+            ComputeLateralSteering(ComputeLateralSteeringTraits::Param{},
+                ComputeLateralSteeringTraits::State{}),
+        }, std::move(param), std::move(state)} {}
 
   /**
    * @brief 执行本周期纵横向控制量试算与限幅
    * @cn_name 试算纵横控制
-   * @type element
+   * @type component
    * @tag_level0 应用模块库
    * @tag_level1 APA包
    * @tag_level2 跟踪控制组
    * @version 2.0.0
-   * @date 2026-12-21
+   * @date 2026-12-24
    * @author 赵煜坤
    */
   void run(const Input& input, Output& output) override;

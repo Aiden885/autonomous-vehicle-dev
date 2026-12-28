@@ -13,6 +13,9 @@ endif()
 if(NOT TARGET apa::BuildTargetConstraints)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../BuildTargetConstraints" "${CMAKE_CURRENT_BINARY_DIR}/_deps/BuildTargetConstraints")
 endif()
+if(NOT TARGET apa::SelectRequestError)
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../SelectRequestError" "${CMAKE_CURRENT_BINARY_DIR}/_deps/SelectRequestError")
+endif()
 
 add_library(ResolvePlanningRequest SHARED src/mbd/ResolvePlanningRequest.cpp)
 add_library(apa::ResolvePlanningRequest ALIAS ResolvePlanningRequest)
@@ -20,7 +23,8 @@ target_link_libraries(ResolvePlanningRequest PUBLIC
   apa::FuncModule
   apa::ValidateSlotGeometry
   apa::NormalizePlanningFrame
-  apa::BuildTargetConstraints)
+  apa::BuildTargetConstraints
+  apa::SelectRequestError)
 target_compile_features(ResolvePlanningRequest PUBLIC cxx_std_20)
 target_include_directories(ResolvePlanningRequest PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/mbd>

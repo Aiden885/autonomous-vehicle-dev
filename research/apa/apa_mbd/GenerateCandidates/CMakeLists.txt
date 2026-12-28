@@ -13,6 +13,10 @@ endif()
 if(NOT TARGET apa::ParkingExit)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../ParkingExit" "${CMAKE_CURRENT_BINARY_DIR}/_deps/ParkingExit")
 endif()
+if(NOT TARGET apa::SelectGeometrySlotKind)
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../SelectGeometrySlotKind"
+                   "${CMAKE_CURRENT_BINARY_DIR}/_deps/SelectGeometrySlotKind")
+endif()
 if(NOT TARGET apa::SelectCandidateResult)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../SelectCandidateResult"
                    "${CMAKE_CURRENT_BINARY_DIR}/_deps/SelectCandidateResult")
@@ -25,6 +29,7 @@ target_link_libraries(GenerateCandidates PUBLIC
   apa::GenerateGeometry
   apa::SearchParkingRoute
   apa::ParkingExit
+  apa::SelectGeometrySlotKind
   apa::SelectCandidateResult)
 target_compile_features(GenerateCandidates PUBLIC cxx_std_20)
 target_include_directories(GenerateCandidates PUBLIC

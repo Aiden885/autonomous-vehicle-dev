@@ -1,8 +1,15 @@
 # APA 研究与 GAASD 架构
 
-这里保存 APA 原版代码基线（1112）、GAASD 架构及当前 51 组件 MBD 源码（`apa_mbd/`）。
+这里保存 APA 原版代码基线（1112）、GAASD 架构及当前 72 组件 MBD 源码（`apa_mbd/`）。
 
-## 当前版本（2026-12-24）
+## 当前版本（2026-12-28）
+
+- **72 组件（25 复合、47 元件）稳定基线 `noproto` 双包发布**：对齐 `FuncModule v3.11` 与 `LiveScene[512]` 高密度场景容量，严格保持模块单向调用第三方库（`THIRD_PARTY_REV_DEPS={}`、`REVERSE_REFS=[]`），固化为后续 **L3–L5 画布基础算子化拆分**前的稳定回归基线。
+- **控制、安全与恢复闭环收口**：换向点制动锁存滞回（保持 `0.025 m` 进入门限）与高水位净进展 `306` 保护；常规与恢复路径统一透传真实任务目标；`apaMocoActuator.c` 清理为 1 single hunk（恢复全坡度超速制动、修复强减速不误阻断及滑行区负 `Bias` 单调收敛）；新增 `1.3°` 舒适停稳航向阈值与同挡未起步重规划 `correctiveLaunch` 修复；修复规格回放工具默认 `8 MiB` 栈溢出。
+- **验证结果（基于解包双包、`12.28` 扫描与 CARLA 0.9.15 同二进制实测）**：独立 `lib/` `0` 告警；Clang 10 离线 CTest **`24/24 PASS`**、`72/72` 独立头文件 `FAIL_OR_WARN=0`；Docker GCC 9.4.0 CTest **`40/40 PASS`**、生产 `79 .so + 2 Worker`、`ELF_FAILS=0`、`LDD_ERRORS=0`、`MAX_GLIBC=GLIBC_2.29`、`MAX_GLIBCXX=GLIBCXX_3.4.26`、`THIRD_PARTY_REV_DEPS={}`；部署 Round-3 **`898/0`**；`12.28 codescan-cpp`（`auto` & `off`）**`72/72`**（`25` 复合、`47` 元件、`72/72` PDF 逐字节一致、`984` 连线 `0` 悬空 `0` 真实类型错配、`0 diff`）；1112 原始基线 **`331/331 PASS`**；CARLA 0.9.15 同二进制（`src=39984f6dae29`）**`10/10 PASS`、0 黄灯、0 碰撞**（Town04 5/5 + Town15 平路/微坡 3/3 + 动态障碍 `obs_transient_27`/`obs_blocked_27` 2/2）。
+- **交付附件与已知边界**：[交付与验证](docs/APA_20261228交付与验证.md)含散列、两个 Worker 部署方式及已知专题边界（CARLA 低速动力学顿挫、`t15_ht_19` 4.42° 大坡专题、12.28 `gaas_codegen` `70/72` 与 `BUG-7/8/9`）。下载 [GitHub 预发布 `apa-mbd-20261228`](https://github.com/Aiden885/autonomous-vehicle-dev/releases/tag/apa-mbd-20261228)（`apa_mbd_20261228_noproto.zip` + `externalLib_20261228_noproto.zip`），请同批更新头文件、`externalLib/` 79 个 `.so` 与兄弟 `bin/` 下两个 Worker，勿与旧库混用。
+
+## 阶段记录（2026-12-24）
 
 - **51 组件（15 复合、36 元件）noproto 双包发布**：对齐 `apa3.zip` 完成严格单向头文件/CMake/`#include` 隔离（`common/CMakeLists.txt` + `lib/include/{ApaScalarTypes,ApaSupportTypes,ApaNativePlannerTypes}.hpp`，`ApaPlanningDiagnostics` 下沉至 `lib/include/`；`lib/` 与 `native1112/` 排除 `vendor/` 零反向引用 `common/include` 或 `apa::FuncModule`），消除 GAASD 函数级仿真重复定义风险。
 - **静态扫掠与控制精修**：`ApaStaticSweep` 采用切角八边形包络（前 `0.38×0.24 m`、后 `0.24×0.22 m`）+ `0.04 m` 物理安全裕量，`verifySweptInterval()` 改为 **fail-closed 连续下界**；中间换向点（cusp）收紧为 `cuspStopDistance = 0.025 m`。

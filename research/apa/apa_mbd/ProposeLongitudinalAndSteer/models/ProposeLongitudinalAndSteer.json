@@ -1,0 +1,70 @@
+{
+  "name": "ProposeLongitudinalAndSteer",
+  "includes": [
+    "FuncModule.hpp",
+    "ApaTypes.hpp",
+    "ComputeLongitudinalCommand.hpp",
+    "ComputeLateralSteering.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "VehicleFeedbackData feedback{};",
+      "ParkingPathData path{};",
+      "EnvironmentObstacleData environment{};",
+      "DecisionContextData decisionContext{};",
+      "Boolean proposeResetTaskState = false;",
+      "ControlFramePreparationData prepared{};",
+      "ControlReplayContextData replayContext{};",
+      "SegmentTrackingContextData trackingContext{};",
+      "Real maxAllowedSteer = 0.6598714414429312;",
+      "Real lateralKp = 1.2;",
+      "Real headingKp = 1.5;"
+    ],
+    "Output": [
+      "ControlProposalContextData proposalContext{};"
+    ],
+    "Param": [],
+    "State": [],
+    "Sub": [
+      "ComputeLongitudinalCommand computeLongitudinal;",
+      "ComputeLateralSteering computeLateral;"
+    ]
+  },
+  "nodes": [
+    {"name": "computeLongitudinal", "type": "ComputeLongitudinalCommand"},
+    {"name": "computeLateral", "type": "ComputeLateralSteering"}
+  ],
+  "execution_sequence": [
+    {
+      "node": "computeLongitudinal",
+      "type": "ComputeLongitudinalCommand",
+      "inputs": {
+        "feedback": "input.feedback",
+        "path": "input.path",
+        "environment": "input.environment",
+        "decisionContext": "input.decisionContext",
+        "proposeResetTaskState": "input.proposeResetTaskState",
+        "prepared": "input.prepared",
+        "replayContext": "input.replayContext",
+        "trackingContext": "input.trackingContext"
+      }
+    },
+    {
+      "node": "computeLateral",
+      "type": "ComputeLateralSteering",
+      "inputs": {
+        "decisionContext": "input.decisionContext",
+        "replayContext": "input.replayContext",
+        "trackingContext": "input.trackingContext",
+        "longitudinalContext": "computeLongitudinalOut.longitudinalContext",
+        "maxAllowedSteer": "input.maxAllowedSteer",
+        "lateralKp": "input.lateralKp",
+        "headingKp": "input.headingKp"
+      }
+    }
+  ],
+  "outputs": {
+    "proposalContext": "computeLateralOut.proposalContext"
+  },
+  "parameter_bindings": {}
+}

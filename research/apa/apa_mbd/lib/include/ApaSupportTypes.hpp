@@ -78,8 +78,8 @@ struct LiveObstacle {
 struct LiveScene {
   Boolean present = false;                ///< false 选择离线安全检查，true 表示启用实时场景（可含 0 个障碍物）
   std::uint64_t version = 0;               ///< 同一控制会话内随新物理帧严格递增的版本号
-  Integer obstacleCount = 0;              ///< obstacles 数组中已占用的有效障碍物条目数 (0..64)
-  std::array<LiveObstacle, 64> obstacles{}; ///< 障碍物轮廓集合（不含自车）
+  Integer obstacleCount = 0;               ///< obstacles 数组中已占用的有效障碍物条目数 (0..512)
+  std::array<LiveObstacle, 512> obstacles{}; ///< 障碍物轮廓集合（不含自车）
 };
 
 /** @brief 感知环境障碍物与边界数据（定长一维数组存储） */
@@ -120,6 +120,10 @@ struct ParkingPathData {
   Boolean candidateRejected = false;      ///< 是否被安全筛选门拦截
   Real candidateCost = 0.0;               ///< 候选综合评分代价
   Real recoveryPrefixLength = 0.0;        ///< 已接纳恢复前缀的长度，非独立路径 (m)
+  Boolean hasTaskGoal = false;            ///< 是否携带任务级真实目标位姿参考
+  Real taskTargetX = 0.0;                 ///< 任务目标世界坐标 X (m)
+  Real taskTargetY = 0.0;                 ///< 任务目标世界坐标 Y (m)
+  Real taskTargetYaw = 0.0;               ///< 任务目标世界航向角 (rad)
 };
 
 /** @brief 控制计算与执行指令数据 */
@@ -228,6 +232,11 @@ struct ApaNativeLongitudinalState {
   Boolean launchHold = false;             ///< 是否需要起步制动保持
   Integer projectionIndex = 0;            ///< 上次接纳的投影在线段内的索引
   Real projectionProgress = 0.0;         ///< 上次接纳的投影沿当前挡位段的距离 (m)
+  Boolean cuspBrakeLatched = false;       ///< 换向点进入制动区后的制动锁存状态
+  Boolean progressStallTracking = false;  ///< 驱动期净进展停滞计时激活标志
+  Real progressBestM = 0.0;               ///< 当前挡位段已达到的最高有效沿程进度高水位 (m)
+  Real progressStallElapsed = 0.0;        ///< 当前段驱动期连续无有效进展累计时长 (s)
+  Integer recoilFrames = 0;               ///< 驱动期内连续反向微动帧数计数
 };
 
 /** @brief 控帧时钟、重放核验与前置门控的阶段间上下文 */
@@ -302,6 +311,42 @@ struct SegmentTrackingContextData {
   Real longitudinalError = 0.0;               ///< 车体前向轴目标位置误差 (m)
   Real lateralError = 0.0;                    ///< 车体横向轴目标位置误差 (m)
   Real headingError = 0.0;                    ///< 目标点切线相对车体航向误差 (rad)
+  Boolean cuspBrakeLatched = false;           ///< 本周期更新后的换向制动锁存状态
+  Real segmentProgressM = 0.0;                ///< 当前挡位段内沿参考折线的投影进度 (m)
+  Real goalYaw = 0.0;                         ///< 统一目标参考航向误差 (rad)
+  Real goalDistance = 0.0;                    ///< 统一目标参考二维距离 (m)
+  Integer nextRecoilFrames = 0;               ///< 本周期更新后的连续反向微动帧数计数
+};
+
+/** @brief 原生纵向指令试算的阶段间上下文 */
+struct LongitudinalCommandContextData {
+  Boolean active = false;                     ///< 当前上下文是否由有效纵向试算生成
+  Boolean proposeNative = false;              ///< 本帧是否执行原版纵向控制试算
+  Boolean proposalValid = false;              ///< 原版纵向试算提案有效性标志
+  Boolean overspeedLatched = false;           ///< 试算后是否已触发或保持超速锁存
+  Real targetSpeed = 0.0;                     ///< 纵向试算后的目标车速 (m/s)
+  Real proposalCurvature = 0.0;               ///< 原生投影参考曲率 (1/m)
+  Real proposalLongitudinalError = 0.0;       ///< 原生投影车体前向误差 (m)
+  Real proposalLateralError = 0.0;            ///< 原生投影车体横向误差 (m)
+  Real proposalHeadingError = 0.0;            ///< 原生投影航向误差 (rad)
+  Real proposalRemaining = 0.0;               ///< 原生投影计算的当前段剩余距离 (m)
+  Real proposalProgress = 0.0;                ///< 原生投影计算的当前段沿程进度 (m)
+  Real proposalAcceleration = 0.0;            ///< 原生提案目标纵向加速度 (m/s^2)
+  Real proposalThrottle = 0.0;                ///< 原生提案油门踏板开度 (0~1)
+  Real proposalBrake = 1.0;                   ///< 原生提案制动踏板开度 (0~1)
+  ApaNativeLongitudinalState proposedNativeState{}; ///< 原生提案待提交的纵向状态快照
+};
+
+/** @brief 安全扫掠、超速锁存与 306 停滞评估的阶段间上下文 */
+struct ControlSafetyGuardContextData {
+  Boolean active = false;                     ///< 当前上下文是否由有效跟踪安全评估生成
+  Integer blocked = 0;                        ///< 安全或停滞拦截错误码 (0: 放行)
+  Boolean overspeedLatched = false;           ///< 本帧传递的超速锁存标志
+  Boolean nextStallTracking = false;          ///< 更新后的停滞计时激活标志
+  Real nextStallElapsed = 0.0;                ///< 更新后的停滞累计时长 (s)
+  Boolean nextProgressStallTracking = false;  ///< 更新后的驱动期净进展停滞计时激活标志
+  Real nextProgressBestM = 0.0;               ///< 更新后的当前段有效沿程进度高水位 (m)
+  Real nextProgressStallElapsed = 0.0;        ///< 更新后的驱动期连续无有效进展累计时长 (s)
 };
 
 /** @brief 原生纵向试算与转向限幅结果的阶段间上下文 */
@@ -321,6 +366,87 @@ struct ControlProposalContextData {
   Real proposalThrottle = 0.0;                ///< 原生提案油门踏板开度 (0~1)
   Real proposalBrake = 1.0;                   ///< 原生提案制动踏板开度 (0~1)
   ApaNativeLongitudinalState proposedNativeState{}; ///< 原生提案待提交的纵向状态快照
+};
+
+/** @brief 决策时钟校验、同帧重放与任务复位的阶段间上下文 */
+struct DecisionReplayContextData {
+  Boolean useCache = false;                  ///< 是否命中同帧重放缓存
+  Boolean processingAllowed = false;         ///< 当前帧是否允许推进决策状态机
+  Real dt = 0.0;                             ///< 相对上一物理帧的时间增量 (s)
+  Integer enteringState = 0;                 ///< 本周期进入主状态迁移前的起始状态
+  Integer currentState = 0;                  ///< 内部主状态：空闲、规划、跟踪、恢复、完成或失败
+  Integer activeTaskId = 0;                  ///< 当前活跃任务标识
+  Real standstillTimer = 0.0;                ///< 车辆连续静止累计时间 (s)
+  Real recoveryTimer = 0.0;                  ///< 恢复动作累计耗时 (s)
+  Boolean pathAccepted = false;              ///< 是否已接纳有效路径
+  ParkingPathData storedPath{};              ///< 锁存的执行路径
+  Real lastTimestamp = 0.0;                  ///< 上一周期时间戳 (s)
+  Boolean clockInitialized = false;          ///< 是否已有供时序校验的物理帧
+  Boolean nativeMode = false;                ///< 当前任务锁定的反馈契约模式
+  Integer latchedError = 0;                  ///< 当前任务锁存的决策错误码
+  std::uint64_t recoveryId = 0;              ///< 当前恢复流程的编号
+  std::uint64_t pathVersion = 0;             ///< 当前任务已接纳路径的版本号
+  std::uint64_t recoveryRequestFrame = 0;    ///< 发出恢复停稳请求时的物理帧号
+  Real nextRecoveryAttempt = 0.0;            ///< 允许下一次重试的仿真时间 (s)
+  Integer failedRecoveryAttempts = 0;        ///< 本次恢复中已失败的规划次数
+  Integer consecutiveStallRecoveries = 0;    ///< 连续无明显位姿进展的恢复次数
+  Integer totalRecoveryCycles = 0;           ///< 当前任务累计恢复次数
+};
+
+/** @brief 决策主状态迁移（空闲/规划/跟踪/故障）的阶段间上下文 */
+struct DecisionPrimaryContextData {
+  Boolean useCache = false;                  ///< 是否命中同帧重放缓存
+  Boolean processingAllowed = false;         ///< 当前帧是否允许推进决策状态机
+  Real dt = 0.0;                             ///< 相对上一物理帧的时间增量 (s)
+  Integer enteringState = 0;                 ///< 本周期进入主状态迁移前的起始状态
+  Integer currentState = 0;                  ///< 内部主状态：空闲、规划、跟踪、恢复、完成或失败
+  Integer activeTaskId = 0;                  ///< 当前活跃任务标识
+  Real standstillTimer = 0.0;                ///< 车辆连续静止累计时间 (s)
+  Real recoveryTimer = 0.0;                  ///< 恢复动作累计耗时 (s)
+  Boolean pathAccepted = false;              ///< 是否已接纳有效路径
+  ParkingPathData storedPath{};              ///< 锁存的执行路径
+  Real lastTimestamp = 0.0;                  ///< 上一周期时间戳 (s)
+  Boolean clockInitialized = false;          ///< 是否已有供时序校验的物理帧
+  Boolean nativeMode = false;                ///< 当前任务锁定的反馈契约模式
+  Integer latchedError = 0;                  ///< 当前任务锁存的决策错误码
+  std::uint64_t recoveryId = 0;              ///< 当前恢复流程的编号
+  std::uint64_t pathVersion = 0;             ///< 当前任务已接纳路径的版本号
+  std::uint64_t recoveryRequestFrame = 0;    ///< 发出恢复停稳请求时的物理帧号
+  Real nextRecoveryAttempt = 0.0;            ///< 允许下一次重试的仿真时间 (s)
+  Integer failedRecoveryAttempts = 0;        ///< 本次恢复中已失败的规划次数
+  Integer consecutiveStallRecoveries = 0;    ///< 连续无明显位姿进展的恢复次数
+  Integer totalRecoveryCycles = 0;           ///< 当前任务累计恢复次数
+  Boolean allowPlanning = false;             ///< 主迁移阶段生成的规划许可
+  Boolean allowTracking = false;             ///< 主迁移阶段生成的跟踪许可
+  Boolean requestRecovery = false;           ///< 主迁移阶段生成的恢复请求标志
+};
+
+/** @brief 决策恢复握手判定后的阶段间上下文 */
+struct DecisionRecoveryContextData {
+  Boolean useCache = false;                  ///< 是否命中同帧重放缓存
+  Boolean processingAllowed = false;         ///< 当前帧是否允许推进决策状态机
+  Real dt = 0.0;                             ///< 相对上一物理帧的时间增量 (s)
+  Integer enteringState = 0;                 ///< 本周期进入主状态迁移前的起始状态
+  Integer currentState = 0;                  ///< 内部主状态：空闲、规划、跟踪、恢复、完成或失败
+  Integer activeTaskId = 0;                  ///< 当前活跃任务标识
+  Real standstillTimer = 0.0;                ///< 车辆连续静止累计时间 (s)
+  Real recoveryTimer = 0.0;                  ///< 恢复动作累计耗时 (s)
+  Boolean pathAccepted = false;              ///< 是否已接纳有效路径
+  ParkingPathData storedPath{};              ///< 锁存的执行路径
+  Real lastTimestamp = 0.0;                  ///< 上一周期时间戳 (s)
+  Boolean clockInitialized = false;          ///< 是否已有供时序校验的物理帧
+  Boolean nativeMode = false;                ///< 当前任务锁定的反馈契约模式
+  Integer latchedError = 0;                  ///< 当前任务锁存的决策错误码
+  std::uint64_t recoveryId = 0;              ///< 当前恢复流程的编号
+  std::uint64_t pathVersion = 0;             ///< 当前任务已接纳路径的版本号
+  std::uint64_t recoveryRequestFrame = 0;    ///< 发出恢复停稳请求时的物理帧号
+  Real nextRecoveryAttempt = 0.0;            ///< 允许下一次重试的仿真时间 (s)
+  Integer failedRecoveryAttempts = 0;        ///< 本次恢复中已失败的规划次数
+  Integer consecutiveStallRecoveries = 0;    ///< 连续无明显位姿进展的恢复次数
+  Integer totalRecoveryCycles = 0;           ///< 当前任务累计恢复次数
+  Boolean allowPlanning = false;             ///< 恢复握手阶段更新后的规划许可
+  Boolean allowTracking = false;             ///< 恢复握手阶段更新后的跟踪许可
+  Boolean requestRecovery = false;           ///< 恢复握手阶段更新后的恢复请求标志
 };
 
 } // namespace apa

@@ -1,0 +1,72 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "SelectPrerequisiteError",
+  "chinese_name": "筛选前置故障",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "筛选组"
+  },
+  "expected_hierarchy": {
+    "parent": "EvaluateCandidates",
+    "depth": 3
+  },
+  "interface": {
+    "traits_name": "SelectPrerequisiteErrorTraits",
+    "header_path": "include/mbd/SelectPrerequisiteError.hpp",
+    "source_path": "src/mbd/SelectPrerequisiteError.cpp",
+    "path_base": "component_root",
+    "input": [
+      {"name": "structureValid", "type": "Boolean", "unit": "-", "description": "路径结构检查是否通过", "default": false},
+      {"name": "structureErrorCode", "type": "Integer", "unit": "-", "description": "路径结构检查故障码", "default": 0},
+      {"name": "sweepCollisionFree", "type": "Boolean", "unit": "-", "description": "静态扫掠是否无碰撞", "default": false},
+      {"name": "sweepErrorCode", "type": "Integer", "unit": "-", "description": "静态扫掠故障码", "default": 0}
+    ],
+    "output": [
+      {"name": "prerequisiteError", "type": "Integer", "unit": "-", "description": "归并后的前置故障码", "default": 0}
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "structure_error_takes_priority",
+      "description": "结构与扫掠同时失败时优先返回结构故障码。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "SelectPrerequisiteError/src/mbd/SelectPrerequisiteError.cpp:16-19"
+      },
+      "input": {
+        "structureValid": false,
+        "structureErrorCode": 51,
+        "sweepCollisionFree": false,
+        "sweepErrorCode": 61
+      },
+      "output": {
+        "prerequisiteError": 51
+      }
+    },
+    {
+      "id": "sweep_error_when_structure_valid",
+      "description": "结构通过但扫掠失败时返回扫掠故障码。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "SelectPrerequisiteError/src/mbd/SelectPrerequisiteError.cpp:16-19"
+      },
+      "input": {
+        "structureValid": true,
+        "structureErrorCode": 0,
+        "sweepCollisionFree": false,
+        "sweepErrorCode": 61
+      },
+      "output": {
+        "prerequisiteError": 61
+      }
+    }
+  ]
+}

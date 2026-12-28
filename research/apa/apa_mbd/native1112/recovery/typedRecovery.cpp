@@ -76,7 +76,7 @@ bool populateScene(const Apa1112RecoveryRequest& r, native::ApaInput& snapshot,
       addLines(r.VirtualLines, snapshot, planner, true) &&
       points.Count >= 0 && points.Count <= APA_SCENARIO_BOUNDARY_POINT_MAX &&
       (!points.Count || (points.X && points.Y)) &&
-      r.ObstacleCount >= 0 && r.ObstacleCount <= 64 && (!r.ObstacleCount || r.Obstacles);
+      r.ObstacleCount >= 0 && r.ObstacleCount <= Apa1112RecoveryMaxObstacles && (!r.ObstacleCount || r.Obstacles);
   auto* scene = snapshot.mutable_scene();
   scene->set_version(r.SceneVersion);
   if (valid) {

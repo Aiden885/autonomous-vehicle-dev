@@ -15,14 +15,16 @@ option(APA_USE_FIXED_1112_DISCRETIZATION "Use fixed 1112 path discretization ove
 if(APA_USE_FIXED_1112_DISCRETIZATION)
   set(apa_1112_patches "${CMAKE_CURRENT_LIST_DIR}/../patches/apa_algorithm/apa")
   list(REMOVE_ITEM native_c
+    "${alg}/apa/apaMocoActuator.c"
     "${alg}/apa/geoLnDirectDisctet.c"
     "${alg}/apa/geoPthDiscretCommon.c"
     "${alg}/apa/geoTrnDirectDisctet.c")
   list(APPEND native_c
+    "${apa_1112_patches}/apaMocoActuator.c"
     "${apa_1112_patches}/geoLnDirectDisctet.c"
     "${apa_1112_patches}/geoPthDiscretCommon.c"
     "${apa_1112_patches}/geoTrnDirectDisctet.c")
-  message(STATUS "APA native runtime core: using FIXED 1112 discretization patches (v3: Ln/Trn/Common)")
+  message(STATUS "APA native runtime core: using FIXED 1112 discretization patches (v3: Ln/Trn/Common) and downhill launch patch (apaMocoActuator.c)")
   set(apa_parking_search_src "${CMAKE_CURRENT_LIST_DIR}/../patches/module_lib/apa_parking_search.cpp")
   message(STATUS "APA native runtime core: using park-out terminal straightening patch (apa_parking_search.cpp)")
 else()

@@ -137,6 +137,39 @@
         "isGeometryValid": false,
         "slotErrorCode": 11
       }
+    },
+    {
+      "id": "long_entry_edge_normalized",
+      "description": "Normalize parallel/diagonal bay dimensions when edge 1-2 is the long side and edge 2-3 is the short side.",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "ValidateSlotGeometry/src/mbd/ValidateSlotGeometry.cpp:17-41"
+      },
+      "input": {
+        "task": {
+          "taskValid": true,
+          "taskId": 1002,
+          "targetX": 2.75,
+          "targetY": 1.375,
+          "slotLength": 2.75,
+          "slotWidth": 5.5,
+          "slotEntranceEdge": 1,
+          "slotPoint1X": 0,
+          "slotPoint1Y": 0,
+          "slotPoint2X": 5.5,
+          "slotPoint2Y": 0,
+          "slotPoint3X": 5.5,
+          "slotPoint3Y": 2.75,
+          "slotPoint4X": 0,
+          "slotPoint4Y": 2.75
+        }
+      },
+      "output": {
+        "resolvedLength": 5.5,
+        "resolvedWidth": 2.75,
+        "isGeometryValid": true,
+        "slotErrorCode": 0
+      }
     }
   ]
 }

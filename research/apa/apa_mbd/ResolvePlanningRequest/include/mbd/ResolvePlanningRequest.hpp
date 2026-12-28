@@ -5,6 +5,7 @@
 #include "ValidateSlotGeometry.hpp"
 #include "NormalizePlanningFrame.hpp"
 #include "BuildTargetConstraints.hpp"
+#include "SelectRequestError.hpp"
 
 namespace apa {
 
@@ -42,6 +43,7 @@ struct ResolvePlanningRequestTraits {
     ValidateSlotGeometry valSlot;  ///< 车位几何有效性检查子组件
     NormalizePlanningFrame normFrame;  ///< 世界坐标到目标车位坐标的转换子组件
     BuildTargetConstraints buildConstraints;  ///< 规划目标约束构建子组件
+    SelectRequestError selectRequestError;  ///< 解析阶段故障码选择元件
   };
 };
 
@@ -64,6 +66,7 @@ class ResolvePlanningRequest : public FuncModule<ResolvePlanningRequestTraits> {
                 .defaultYawTol = 0.05,
                 .controlSteerLimitRad = 0.6598714414429312,
             }, BuildTargetConstraintsTraits::State{}),
+            SelectRequestError(SelectRequestErrorTraits::Param{}, SelectRequestErrorTraits::State{}),
         }, std::move(param), std::move(state)} {}
 
   /**

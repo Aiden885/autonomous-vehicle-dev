@@ -18,10 +18,12 @@ Boolean validTimeout(Real timeout) {
 
 #ifdef APA_HAS_NATIVE_CLEARANCE_RECOVERY
 static_assert(rejected == Apa1112RecoveryRejected);
+constexpr std::size_t kMaxRecoveryObstacles = std::tuple_size_v<decltype(LiveScene::obstacles)>;
+static_assert(kMaxRecoveryObstacles == Apa1112RecoveryMaxObstacles);
 
 /** @brief Copy live obstacle views without rescanning or changing their source identities. */
 Boolean obstacleViews(const LiveScene& scene,
-    std::array<Apa1112RecoveryObstacle, 64>& obstacles) {
+    std::array<Apa1112RecoveryObstacle, kMaxRecoveryObstacles>& obstacles) {
   Boolean valid = scene.obstacleCount >= 0 &&
       scene.obstacleCount <= static_cast<Integer>(obstacles.size());
   for (Integer i = 0; valid && i < scene.obstacleCount; ++i) {
@@ -37,7 +39,7 @@ Boolean obstacleViews(const LiveScene& scene,
 
 /** @brief Marshal the stopped world-frame snapshot into the isolated vendor adapter. */
 Apa1112RecoveryRequest makeRequest(const RecoverySnapshot& input,
-    const std::array<Apa1112RecoveryObstacle, 64>& obstacles, Real maxPrefix, Real timeout) {
+    const std::array<Apa1112RecoveryObstacle, kMaxRecoveryObstacles>& obstacles, Real maxPrefix, Real timeout) {
   const auto& feedback = input.feedback;
   const auto& native = feedback.native;
   const auto& task = input.task;
@@ -73,7 +75,7 @@ Boolean eligible(const RecoverySnapshot& input) {
 }
 
 Integer preflight(const RecoverySnapshot& input, Real maxRecoveryTimeout,
-    std::array<Apa1112RecoveryObstacle, 64>& obstacles) {
+    std::array<Apa1112RecoveryObstacle, kMaxRecoveryObstacles>& obstacles) {
   const Real elapsed = input.decisionContext.recoveryElapsedTime;
   Integer status = rejected;
   if (eligible(input) && std::isfinite(elapsed) && elapsed >= 0.0 &&
@@ -95,7 +97,7 @@ Boolean validRecoveryParams(const RecoveryParams& params) {
 Integer checkRecoveryEligibility(const RecoverySnapshot& input, Real maxRecoveryTimeout) {
   Integer status = rejected;
 #ifdef APA_HAS_NATIVE_CLEARANCE_RECOVERY
-  std::array<Apa1112RecoveryObstacle, 64> obstacles{};
+  std::array<Apa1112RecoveryObstacle, kMaxRecoveryObstacles> obstacles{};
   status = preflight(input, maxRecoveryTimeout, obstacles);
 #else
   (void)input;
@@ -109,7 +111,7 @@ Integer planRecoverySamples(const RecoverySnapshot& input, const RecoveryParams&
   output = NativeRecoveryTrajectory{};
   Integer status = rejected;
 #ifdef APA_HAS_NATIVE_CLEARANCE_RECOVERY
-  std::array<Apa1112RecoveryObstacle, 64> obstacles{};
+  std::array<Apa1112RecoveryObstacle, kMaxRecoveryObstacles> obstacles{};
   if (validRecoveryParams(params)) {
     status = preflight(input, params.maxRecoveryTimeout, obstacles);
   }
@@ -144,6 +146,13 @@ ParkingPathData assembleRecoveryPath(const NativeRecoveryTrajectory& result, con
       result.prefixLength <= prefixLength + joinTolerance) {
     path = planning::assembleNativePath(result.samples, task);
     if (path.planOk) {
+      if (std::isfinite(task.targetX) && std::isfinite(task.targetY) &&
+          std::isfinite(task.targetYaw)) {
+        path.hasTaskGoal = true;
+        path.taskTargetX = task.targetX;
+        path.taskTargetY = task.targetY;
+        path.taskTargetYaw = task.targetYaw;
+      }
       path.recoveryPrefixLength = result.prefixLength;
       Real traveled = 0.0;
       for (Integer i = 0; i + 1 < path.pointCount; ++i) {
@@ -179,7 +188,7 @@ Boolean revalidateRecovery(const RecoverySnapshot& frozen,
   auto latest = frozen;
   latest.feedback = latestFeedback;
   latest.environment = latestEnvironment;
-  std::array<Apa1112RecoveryObstacle, 64> frozenObstacles{}, latestObstacles{};
+  std::array<Apa1112RecoveryObstacle, kMaxRecoveryObstacles> frozenObstacles{}, latestObstacles{};
   if (path.planOk && !path.candidateRejected && path.errorType == 0 && path.pointCount >= 2 &&
       path.pointCount <= Apa1112RecoveryMaxSamples && eligible(frozen) && eligible(latest) &&
       obstacleViews(frozen.environment.liveScene, frozenObstacles) &&

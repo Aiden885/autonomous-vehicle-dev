@@ -1,0 +1,84 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "CheckRecoveryBudget",
+  "chinese_name": "核验恢复预算",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "状态机组"
+  },
+  "expected_hierarchy": {
+    "parent": "EvaluateRecoveryHandshake",
+    "depth": 4
+  },
+  "interface": {
+    "traits_name": "CheckRecoveryBudgetTraits",
+    "header_path": "include/mbd/CheckRecoveryBudget.hpp",
+    "source_path": "src/mbd/CheckRecoveryBudget.cpp",
+    "path_base": "component_root",
+    "input": [
+      {"name": "primaryContext", "type": "DecisionPrimaryContextData", "unit": "-", "description": "主状态迁移阶段上下文", "cpp_initializer": "{}"},
+      {"name": "maxRecoveryDuration", "type": "Real", "unit": "s", "description": "净距恢复最大超时 (s)", "default": 15.0}
+    ],
+    "output": [
+      {"name": "recoveryContext", "type": "DecisionRecoveryContextData", "unit": "-", "description": "恢复预算核验后的上下文", "cpp_initializer": "{}"},
+      {"name": "recoveryAllowed", "type": "Boolean", "unit": "-", "description": "是否允许进入恢复停稳握手", "default": false}
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "recovery_timeout_latches_201",
+      "description": "恢复累计耗时达到最大时长时锁存故障态 5 与错误码 201。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "CheckRecoveryBudget/src/mbd/CheckRecoveryBudget.cpp:44-62"
+      },
+      "input": {
+        "primaryContext": {
+          "useCache": false,
+          "processingAllowed": true,
+          "enteringState": 3,
+          "currentState": 3,
+          "recoveryTimer": 14.9,
+          "dt": 0.2
+        },
+        "maxRecoveryDuration": 15.0
+      },
+      "output": {
+        "recoveryContext": {"currentState": 5, "latchedError": 201},
+        "recoveryAllowed": false
+      }
+    },
+    {
+      "id": "within_budget_allows_handshake",
+      "description": "恢复耗时与失败次数均未超限时允许进入停稳握手。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "CheckRecoveryBudget/src/mbd/CheckRecoveryBudget.cpp:44-62"
+      },
+      "input": {
+        "primaryContext": {
+          "useCache": false,
+          "processingAllowed": true,
+          "enteringState": 3,
+          "currentState": 3,
+          "recoveryTimer": 0.2,
+          "dt": 0.02,
+          "failedRecoveryAttempts": 1
+        },
+        "maxRecoveryDuration": 15.0
+      },
+      "output": {
+        "recoveryContext": {"currentState": 3, "latchedError": 0},
+        "recoveryAllowed": true
+      }
+    }
+  ]
+}

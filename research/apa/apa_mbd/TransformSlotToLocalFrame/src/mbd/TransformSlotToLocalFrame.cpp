@@ -51,9 +51,11 @@ void TransformSlotToLocalFrame::run(const Input& input, Output& output) {
   output.nativeRequest.corner3Y = c3.y;
   output.nativeRequest.corner4X = c4.x;
   output.nativeRequest.corner4Y = c4.y;
-  output.nativeRequest.lineCount = env.boundaryLineCount;
-  output.nativeRequest.pointCount = env.obstaclePointCount;
-  for (Integer i = 0; i < output.nativeRequest.lineCount; ++i) {
+  const Integer lineCount0 = env.boundaryLineCount;
+  const Integer pointCount0 = env.obstaclePointCount;
+  output.nativeRequest.lineCount = lineCount0;
+  output.nativeRequest.pointCount = pointCount0;
+  for (Integer i = 0; i < lineCount0; ++i) {
     const auto start = staticSweep::localPoint(goal, cosGoal, sinGoal, env.lineStartX[i], env.lineStartY[i]);
     const auto end = staticSweep::localPoint(goal, cosGoal, sinGoal, env.lineEndX[i], env.lineEndY[i]);
     output.nativeRequest.lineStartX[i] = start.x;
@@ -61,7 +63,7 @@ void TransformSlotToLocalFrame::run(const Input& input, Output& output) {
     output.nativeRequest.lineEndX[i] = end.x;
     output.nativeRequest.lineEndY[i] = end.y;
   }
-  for (Integer i = 0; i < output.nativeRequest.pointCount; ++i) {
+  for (Integer i = 0; i < pointCount0; ++i) {
     const auto point = staticSweep::localPoint(goal, cosGoal, sinGoal, env.pointX[i], env.pointY[i]);
     output.nativeRequest.pointX[i] = point.x;
     output.nativeRequest.pointY[i] = point.y;

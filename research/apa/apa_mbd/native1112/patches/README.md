@@ -2,8 +2,9 @@
 
 `native1112/vendor/apa/apa/` 始终保持原始 `apa_1112.zip` 生产基线（331/331 逐字节一致），不得直接改动。
 
-本目录仅保留四个最小修复覆盖文件，由 CMake 开关 `APA_USE_FIXED_1112_DISCRETIZATION`（默认 `ON`）在构建阶段按需替换（`native1112/planning` 与 `native1112/bridge` 同步生效）：
+本目录仅保留五个最小修复覆盖文件，由 CMake 开关 `APA_USE_FIXED_1112_DISCRETIZATION`（默认 `ON`）在构建阶段按需替换（`native1112/planning`、`native1112/bridge` 与 `lib/src/control` 同步生效）：
 
+- `apa_algorithm/apa/apaMocoActuator.c`（2026-12-28 新增 P1-A：静止起步且请求正向加速时忽略下坡正向重力前馈，避免原地持续踩静态刹车；同日补充 `LaunchHold` 制动保持期防积分饱和，以及低速驱动/滑行/制动三区与切换迟滞，避免 CARLA 0.9.15 微小制动触发单帧骤停与启停振荡）
 - `apa_algorithm/apa/geoLnDirectDisctet.c`（仅 `condReset` 分支，自 v2 保持不变）
 - `apa_algorithm/apa/geoTrnDirectDisctet.c`（仅 `condReset` 分支，自 v2 保持不变）
 - `apa_algorithm/apa/geoPthDiscretCommon.c`（v3 新增：在提交直线/圆弧段及 shortcut 裁剪后同步 `St2Idx` 与 `StepCount`）
@@ -44,6 +45,14 @@
 
 - **P0（`module_lib/apa_parking_search.cpp`）**：当 `environment.SlotPtsValid` 且四角点有限时构建与安全门同源的 `ApaTargetSlotConstraint_t`（`EnterEdge=1` 对应 `apaSlotOrderFromEntrance` 归一化后的入口边 `P1-P2`）；在 `Search::clear()` 中叠加 `apaTargetSlotConstraintPoseIsClear()`（含 `sweepBound` 裕度），在 `Search::buildField()`/`disk()` 中将 3 条非入口边计入 0 裕度 `rSlot` 栅格障碍，消除无障碍 HT 泊出“搜索穿框 → 安全门拒收 196,451 次 → `expansion_budget`”的不对称盲区。
 - **未启用 P1 `BuildParkingSeed` 的原因**：原版未改动契约测试 `parking_search_direction_regression.c:40` 明确断言 `assert(!parkout || !planner->BuildParkingSeed)`；且 P0 单独即可在 `Resolution::Nominal` 阶段（`603–607` 扩展、`~18 ms`、`0` 拒绝）解决全部 3 个失败的 HT 泊出用例。
+
+### 5. 下坡静止起步重力前馈补丁（`apa_algorithm/apa/apaMocoActuator.c`，2026-12-28 新增 P1-A）
+
+- **根因**：在 `Town15` 19 号位（~4.4° 下坡，`gravityAlongTravel ≈ +0.754 m/s²`）静止起步且请求低速前进/倒车（`requestedAcceleration ≈ +0.096 m/s²`）时，原版直接减去 `+0.754 m/s²` 导致 `driveDemand < 0`，反而踩下 `brake ≈ 0.05` 将车死锁在原地，需靠 `Bias` 慢积分 ~2 s 才能松刹；随后一旦出现单帧 `-0.066 m/s` 微反冲又被 `mayDrive` 拒绝并触发 `holdPending -> StopReq -> Bias=0`，形成无限重规划死循环。
+- **修复**：仅在 `stopped && requestedAcceleration > 0.0f && gravityAlongTravel > 0.0f` 时将 `effectiveGravity` 置零，避免静止起步输出静态刹车；保留 `rollback = travelSpeed < -0.001f`（通过 `actuator_regression.c` 的 `microroll_is_arrested`）、上坡、运动中下坡与减速/停车时的全部原有重力补偿语义不变。
+- 配合 `lib/src/control/ApaControlSupport.cpp` 中原生模式对 `<= 0.10 m/s` 瞬时反向微冲的帧数受限放行（最多连续 2 帧 / `0.04 s` 由 `LaunchHold` 稳刹而不清零 `Bias`；第 3 帧起强制满刹 `1.0` 并置 `holdPending`），消除坡道低速死循环同时防止持续溜坡。
+- **补充修复（`LaunchHold` 防积分饱和）**：在 `state->LaunchHold && state->Brake > 0.0f` 制动保持期间冻结 `candidateBias` 积分，避免上坡起步时油门积分饱和冲至 `1.0` 造成弹射超速、下坡起步时 `LaunchHold` 拖延至 ~135 帧。
+- **低速驱动 / 滑行 / 制动三区与切换迟滞（2026-12-28）**：CARLA 0.9.15 Prius 实测（`Town04` 平路与 `Town15` 19 号位 `-4.4°` 坡道，D/R 挡）证实 `brake >= 0.0005` 在 `0.18~0.23 m/s` 下会单帧骤停（`-8.8 ~ -12.2 m/s²`），而 `brake = 0` 滑行平顺。在 `else` 分支引入 `rawBrake`、`activeBraking = state->Brake > 0 && !state->LaunchHold`、`brakeEngageThreshold`（进入 `0.04`、保持 `0.015`）、`serviceBrakeSpeedMargin`（非制动进入 `+0.015 m/s` 滑行死区）和 `speedAllowsServiceBrake`（保留 `requestedAcceleration < -0.25f` 的上游强减速请求，不被 `predictiveUnload` 阻断）：微小负 `driveDemand` 或低于目标速（含下坡 `+0.015 m/s` 内轻超速）时进入滑行区（`throttle = 0, brake = 0`，且 `Bias` 单调向 `0` 收敛而不出现负值跳变或负饱和），活跃制动切回微小正需求（`< 0.015`）时先经滑行缓冲；`overspeedBraking`、`StopReq`、低速目标停车、`overspeed` 故障保护、`rollback` 及 `LaunchHold` 等全部高优先级安全制动均严格保持原版 1112 语义不变（全坡度生效，保持单 hunk 补丁边界）。
 
 ## 版本切换
 

@@ -139,5 +139,33 @@ int main() {
   expectPlan(input, false, 61, "geometrically clear candidate rejected on a steep grade");
   native.present = false;
   expectPlan(input, true, 0, "legacy candidate check is not an execution preview");
+
+  // High-capacity LiveScene[512] regression: 400 and 512 distinct far obstacles pass, 513 rejects.
+  native.present = true;
+  native.roadGravityX = 0.0;
+  native.roadGravityY = 0.0;
+  input.environment.virtualLineCount = 0;
+  const auto fillObstacles = [&](int count) {
+    live.obstacleCount = count;
+    const int capped = std::min(count, static_cast<int>(live.obstacles.size()));
+    for (int i = 0; i < capped; ++i) {
+      auto& o = live.obstacles[i];
+      o = {};
+      const double ox = 120.0 + (i % 32) * 3.0;
+      const double oy = 120.0 + (i / 32) * 3.0;
+      o.vertexCount = 4;
+      o.vertexX = {ox, ox + 1.0, ox + 1.0, ox};
+      o.vertexY = {oy, oy, oy + 1.0, oy + 1.0};
+      std::snprintf(o.sourceId.data(), o.sourceId.size(), "map:cap_test:%d", i);
+    }
+  };
+  fillObstacles(400);
+  expectPlan(input, true, 0, "clear scene with 400 distinct identified obstacles");
+  fillObstacles(512);
+  expectPlan(input, true, 0, "clear scene at exact LiveScene capacity 512");
+  live.obstacleCount = 513;
+  expectPlan(input, false, 64, "LiveScene obstacleCount 513 rejected");
+  std::printf("ABI sizes: LiveObstacle=%zu LiveScene=%zu EnvironmentObstacleData=%zu\n",
+      sizeof(apa::LiveObstacle), sizeof(apa::LiveScene), sizeof(apa::EnvironmentObstacleData));
   return 0;
 }

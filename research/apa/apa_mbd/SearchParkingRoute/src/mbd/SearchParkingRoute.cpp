@@ -16,17 +16,20 @@ namespace apa {
 void SearchParkingRoute::run(const Input& input, Output& output) {
   output = {};
   if (input.enabled) {
-    output.result = planning::runCandidateStage(input.request, input.task,
+    NativeParkingResult result0 = planning::runCandidateStage(input.request, input.task,
         input.environment, planning::NativeParkingStage::Search, input.geometryResult.resolved,
         &input.geometryResult);
-    output.result.geometryFault = input.geometryResult.geometryFault;
-    output.result.collision = output.result.collision || input.geometryResult.collision;
-    if (output.result.path.count == 0 && input.geometryResult.gateFault != 0 &&
-        (output.result.gateFault == 0 || input.geometryResult.gateFault == 61)) {
-      output.result.gateFault = input.geometryResult.gateFault;
+    result0.geometryFault = input.geometryResult.geometryFault;
+    result0.collision = result0.collision || input.geometryResult.collision;
+    if (result0.path.count == 0 && input.geometryResult.gateFault != 0 &&
+        (result0.gateFault == 0 || input.geometryResult.gateFault == 61)) {
+      result0.gateFault = input.geometryResult.gateFault;
     }
-    output.candidatePath = planning::assembleNativePath(output.result.path, input.task);
-    output.errorCode = planning::candidateError(output.result, output.candidatePath.planOk);
+    const ParkingPathData candidatePath0 = planning::assembleNativePath(result0.path, input.task);
+    const Integer errorCode0 = planning::candidateError(result0, candidatePath0.planOk);
+    output.result = result0;
+    output.candidatePath = candidatePath0;
+    output.errorCode = errorCode0;
   }
 }
 

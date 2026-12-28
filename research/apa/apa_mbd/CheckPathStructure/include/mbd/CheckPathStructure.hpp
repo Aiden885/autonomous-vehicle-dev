@@ -40,7 +40,7 @@ class CheckPathStructure : public FuncModule<CheckPathStructureTraits> {
   using FuncModule::FuncModule;
 
   /**
-   * @brief 核验候选轨迹点列的拓扑结构、挡位序列与连续性约束
+   * @brief 核验规划几何结构合规性，包括点数有效性、折返段数与曲率极值
    * @cn_name 校验路径结构
    * @type element
    * @tag_level0 应用模块库

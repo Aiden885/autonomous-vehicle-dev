@@ -32,28 +32,20 @@ void PreparePlanningScene::run(const Input& input, Output& output) {
   CheckSnapshotStartTraits::Output checkStart_out;
   sub_.checkStart.run(checkStart_in, checkStart_out);
 
-  /** @brief 结构化合流就绪状态与错误码并映射准备阶段输出端口 */
+  /** @brief 无分支合流就绪状态并经选择元件输出场景错误码 */
   const Boolean startSafe0 = checkStart_out.isStartSafe;
   const Boolean ready0 = checkStartEnabled0 && startSafe0;
-  const Boolean sceneDisabled0 = !input.enabled;
-  const Integer startError0 = checkStart_out.startErrorCode;
-  const Integer snapshotError0 = initScene_out.snapshotErrorCode;
-  Integer sceneError0;
-  if (snapshotReady0) {
-    sceneError0 = startError0;
-  } else {
-    sceneError0 = snapshotError0;
-  }
-  Integer sceneError1;
-  if (sceneDisabled0) {
-    sceneError1 = 0;
-  } else {
-    sceneError1 = sceneError0;
-  }
+  SelectSceneErrorTraits::Input selectSceneError_in;
+  selectSceneError_in.enabled = input.enabled;
+  selectSceneError_in.snapshotReady = snapshotReady0;
+  selectSceneError_in.snapshotErrorCode = initScene_out.snapshotErrorCode;
+  selectSceneError_in.startErrorCode = checkStart_out.startErrorCode;
+  SelectSceneErrorTraits::Output selectSceneError_out;
+  sub_.selectSceneError.run(selectSceneError_in, selectSceneError_out);
   output.preparedFeedback = initScene_out.snapshotFeedback;
   output.preparedEnvironment = initScene_out.snapshotEnvironment;
   output.readyForPlanning = ready0;
-  output.errorCode = sceneError1;
+  output.errorCode = selectSceneError_out.errorCode;
 }
 
 } // namespace apa

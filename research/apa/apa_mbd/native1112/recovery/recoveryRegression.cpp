@@ -90,6 +90,9 @@ void accept(Plan& plan, const Plan::Input& input, Plan::Output& output, bool joi
   check(std::hypot(path.pointX[0] - originX, path.pointY[0] - originY) < 0.001 &&
       std::hypot(path.pointX[end] - input.task.targetX, path.pointY[end] - input.task.targetY) < 0.1,
       "route is in world coordinates and reaches the task goal", output.errorCode);
+  check(path.hasTaskGoal && path.taskTargetX == input.task.targetX &&
+      path.taskTargetY == input.task.targetY && path.taskTargetYaw == input.task.targetYaw,
+      "recovery path must carry the real task goal reference", output.errorCode);
   check(joined ? prefix > 0.0 && prefix <= 0.8 + 1.e-4 && prefix < path.totalLength : prefix == 0.0,
       "only a joined route carries a positive prefix length", output.errorCode);
   double traveled = 0.0;

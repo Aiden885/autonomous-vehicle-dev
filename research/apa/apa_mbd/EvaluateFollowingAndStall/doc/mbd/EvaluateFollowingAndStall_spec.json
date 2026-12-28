@@ -1,0 +1,97 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "EvaluateFollowingAndStall",
+  "chinese_name": "跟踪与停滞迁移",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "状态机组"
+  },
+  "expected_hierarchy": {
+    "parent": "EvaluatePrimaryTransition",
+    "depth": 4
+  },
+  "interface": {
+    "traits_name": "EvaluateFollowingAndStallTraits",
+    "header_path": "include/mbd/EvaluateFollowingAndStall.hpp",
+    "source_path": "src/mbd/EvaluateFollowingAndStall.cpp",
+    "path_base": "component_root",
+    "input": [
+      {"name": "feedback", "type": "VehicleFeedbackData", "unit": "-", "description": "校验后的底盘状态", "cpp_initializer": "{}"},
+      {"name": "trackingFinished", "type": "Boolean", "unit": "-", "description": "控制模块反馈当前段或整车跟踪结束", "default": false},
+      {"name": "emergencyTriggered", "type": "Boolean", "unit": "-", "description": "控制或在线安全门触发急停", "default": false},
+      {"name": "stopped", "type": "Boolean", "unit": "-", "description": "底盘速度和停稳时长满足门限", "default": false},
+      {"name": "atGoal", "type": "Boolean", "unit": "-", "description": "车辆位姿满足任务目标门限", "default": false},
+      {"name": "primaryContext", "type": "DecisionPrimaryContextData", "unit": "-", "description": "空闲与规划阶段输出的主状态上下文", "cpp_initializer": "{}"}
+    ],
+    "output": [
+      {"name": "primaryContext", "type": "DecisionPrimaryContextData", "unit": "-", "description": "跟踪与停滞恢复判定后的主状态上下文", "cpp_initializer": "{}"}
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "goal_reached_stopped_completes",
+      "description": "跟踪结束且无急停、停稳到位时进入完成态 4 并清空路径。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "EvaluateFollowingAndStall/src/mbd/EvaluateFollowingAndStall.cpp:25-35"
+      },
+      "input": {
+        "trackingFinished": true,
+        "emergencyTriggered": false,
+        "stopped": true,
+        "atGoal": true,
+        "primaryContext": {
+          "useCache": false,
+          "processingAllowed": true,
+          "enteringState": 2,
+          "currentState": 2,
+          "pathAccepted": true,
+          "storedPath": {"pointCount": 2}
+        }
+      },
+      "output": {
+        "primaryContext": {
+          "currentState": 4,
+          "pathAccepted": false
+        }
+      }
+    },
+    {
+      "id": "fourth_stall_recovery_latches_201",
+      "description": "连续第 4 次无进展恢复时锁存故障态 5 与错误码 201。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "EvaluateFollowingAndStall/src/mbd/EvaluateFollowingAndStall.cpp:36-50"
+      },
+      "input": {
+        "emergencyTriggered": true,
+        "stopped": true,
+        "primaryContext": {
+          "useCache": false,
+          "processingAllowed": true,
+          "enteringState": 2,
+          "currentState": 2,
+          "pathAccepted": false,
+          "consecutiveStallRecoveries": 3,
+          "totalRecoveryCycles": 3
+        }
+      },
+      "output": {
+        "primaryContext": {
+          "currentState": 5,
+          "latchedError": 201,
+          "consecutiveStallRecoveries": 4,
+          "totalRecoveryCycles": 4
+        }
+      }
+    }
+  ]
+}

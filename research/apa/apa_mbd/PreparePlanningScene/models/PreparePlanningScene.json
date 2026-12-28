@@ -3,6 +3,7 @@
   "includes": [
     "InitializeScene.hpp",
     "CheckSnapshotStart.hpp",
+    "SelectSceneError.hpp",
     "FuncModule.hpp",
     "ApaTypes.hpp"
   ],
@@ -22,7 +23,8 @@
     "State": [],
     "Sub": [
       "InitializeScene initScene;",
-      "CheckSnapshotStart checkStart;"
+      "CheckSnapshotStart checkStart;",
+      "SelectSceneError selectSceneError;"
     ]
   },
   "nodes": [
@@ -33,6 +35,10 @@
     {
       "name": "checkStart",
       "type": "CheckSnapshotStart"
+    },
+    {
+      "name": "selectSceneError",
+      "type": "SelectSceneError"
     }
   ],
   "execution_sequence": [
@@ -53,13 +59,23 @@
         "snapshotEnvironment": "initSceneOut.snapshotEnvironment",
         "enabled": "input.enabled && initSceneOut.snapshotReady"
       }
+    },
+    {
+      "node": "selectSceneError",
+      "type": "SelectSceneError",
+      "inputs": {
+        "enabled": "input.enabled",
+        "snapshotReady": "initSceneOut.snapshotReady",
+        "snapshotErrorCode": "initSceneOut.snapshotErrorCode",
+        "startErrorCode": "checkStartOut.startErrorCode"
+      }
     }
   ],
   "outputs": {
     "preparedFeedback": "initSceneOut.snapshotFeedback",
     "preparedEnvironment": "initSceneOut.snapshotEnvironment",
     "readyForPlanning": "input.enabled && initSceneOut.snapshotReady && checkStartOut.isStartSafe",
-    "errorCode": "!input.enabled ? 0 : (initSceneOut.snapshotReady ? checkStartOut.startErrorCode : initSceneOut.snapshotErrorCode)"
+    "errorCode": "selectSceneErrorOut.errorCode"
   },
   "parameter_bindings": {}
 }

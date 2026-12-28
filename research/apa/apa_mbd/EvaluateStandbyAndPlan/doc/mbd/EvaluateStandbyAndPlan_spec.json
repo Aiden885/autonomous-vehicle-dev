@@ -1,0 +1,90 @@
+{
+  "project_name": "APA_MBD",
+  "module_name": "EvaluateStandbyAndPlan",
+  "chinese_name": "空闲与规划迁移",
+  "version": "2.0.0",
+  "author": "赵煜坤",
+  "paradigm": "MBD",
+  "architecture_type": "Element",
+  "category": {
+    "level_0": "应用模块库",
+    "level_1": "APA包",
+    "level_2": "状态机组"
+  },
+  "expected_hierarchy": {
+    "parent": "EvaluatePrimaryTransition",
+    "depth": 4
+  },
+  "interface": {
+    "traits_name": "EvaluateStandbyAndPlanTraits",
+    "header_path": "include/mbd/EvaluateStandbyAndPlan.hpp",
+    "source_path": "src/mbd/EvaluateStandbyAndPlan.cpp",
+    "path_base": "component_root",
+    "input": [
+      {"name": "feedback", "type": "VehicleFeedbackData", "unit": "-", "description": "校验后的底盘状态", "cpp_initializer": "{}"},
+      {"name": "plannedPath", "type": "ParkingPathData", "unit": "-", "description": "规划模块产出的候选轨迹", "cpp_initializer": "{}"},
+      {"name": "pathReceived", "type": "Boolean", "unit": "-", "description": "本周期是否有新规划轨迹到达", "default": false},
+      {"name": "stopped", "type": "Boolean", "unit": "-", "description": "底盘速度和停稳时长满足门限", "default": false},
+      {"name": "planValid", "type": "Boolean", "unit": "-", "description": "收到的规划路径通过结构校验", "default": false},
+      {"name": "pathStartMatches", "type": "Boolean", "unit": "-", "description": "收到的合法路径起点与车辆位姿匹配", "default": false},
+      {"name": "planErrorCode", "type": "Integer", "unit": "-", "description": "规划无效时的错误码，缺省使用 101", "default": 0},
+      {"name": "replayContext", "type": "DecisionReplayContextData", "unit": "-", "description": "决策时钟校验与重放上下文", "cpp_initializer": "{}"}
+    ],
+    "output": [
+      {"name": "primaryContext", "type": "DecisionPrimaryContextData", "unit": "-", "description": "空闲、规划及无效输入迁移后的主状态上下文", "cpp_initializer": "{}"}
+    ],
+    "param": [],
+    "state": [],
+    "sub_modules": []
+  },
+  "test_cases": [
+    {
+      "id": "offline_standby_enters_planning",
+      "description": "离线空闲态停稳后转入规划态并开放规划许可。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "EvaluateStandbyAndPlan/src/mbd/EvaluateStandbyAndPlan.cpp:41-59"
+      },
+      "input": {
+        "stopped": true,
+        "replayContext": {
+          "useCache": false,
+          "processingAllowed": true,
+          "enteringState": 0,
+          "currentState": 0
+        }
+      },
+      "output": {
+        "primaryContext": {
+          "currentState": 1,
+          "allowPlanning": true,
+          "allowTracking": false
+        }
+      }
+    },
+    {
+      "id": "disallowed_frame_latches_101",
+      "description": "时钟、输入或契约模式不允许处理时锁存 101 故障并清空路径。",
+      "evidence": {
+        "kind": "source_contract",
+        "source": "EvaluateStandbyAndPlan/src/mbd/EvaluateStandbyAndPlan.cpp:82-88"
+      },
+      "input": {
+        "replayContext": {
+          "useCache": false,
+          "processingAllowed": false,
+          "enteringState": 2,
+          "currentState": 2,
+          "pathAccepted": true
+        }
+      },
+      "output": {
+        "primaryContext": {
+          "currentState": 5,
+          "latchedError": 101,
+          "pathAccepted": false
+        }
+      }
+    }
+  ]
+}

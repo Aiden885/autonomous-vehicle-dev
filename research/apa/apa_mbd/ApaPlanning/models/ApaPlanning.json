@@ -7,6 +7,7 @@
     "ResolvePlanningRequest.hpp",
     "ClearanceRecoveryPlan.hpp",
     "GenerateCandidates.hpp",
+    "SelectUpstreamError.hpp",
     "BuildPlanResult.hpp",
     "EvaluateCandidates.hpp",
     "SelectPlanOutput.hpp"
@@ -32,6 +33,7 @@
       "ResolvePlanningRequest resolveRequest;",
       "ClearanceRecoveryPlan recoveryPlan;",
       "GenerateCandidates generateCandidates;",
+      "SelectUpstreamError selectUpstreamError;",
       "BuildPlanResult buildResult;",
       "EvaluateCandidates evaluateCandidates;",
       "SelectPlanOutput selectOutput;"
@@ -53,6 +55,10 @@
     {
       "name": "generateCandidates",
       "type": "GenerateCandidates"
+    },
+    {
+      "name": "selectUpstreamError",
+      "type": "SelectUpstreamError"
     },
     {
       "name": "buildResult",
@@ -115,13 +121,24 @@
       }
     },
     {
+      "node": "selectUpstreamError",
+      "type": "SelectUpstreamError",
+      "inputs": {
+        "snapshotReady": "prepareSceneOut.readyForPlanning",
+        "requestResolved": "resolveRequestOut.isResolved",
+        "prepareErrorCode": "prepareSceneOut.errorCode",
+        "resolveErrorCode": "resolveRequestOut.errorCode",
+        "candidateErrorCode": "generateCandidatesOut.errorCode"
+      }
+    },
+    {
       "node": "buildResult",
       "type": "BuildPlanResult",
       "inputs": {
         "localPath": "generateCandidatesOut.candidatePath",
         "task": "input.task",
         "nativeResult": "generateCandidatesOut.result",
-        "errorCode": "!prepareSceneOut.readyForPlanning ? prepareSceneOut.errorCode : (!resolveRequestOut.isResolved ? resolveRequestOut.errorCode : generateCandidatesOut.errorCode)",
+        "errorCode": "selectUpstreamErrorOut.upstreamError",
         "enabled": "input.enabled && !(input.decisionContext.requestRecovery || (input.decisionContext.recoveryState == 4 && !input.feedback.native.present))"
       }
     },

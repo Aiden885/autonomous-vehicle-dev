@@ -1,0 +1,69 @@
+{
+  "name": "EvaluatePrimaryTransition",
+  "includes": [
+    "FuncModule.hpp",
+    "ApaTypes.hpp",
+    "EvaluateStandbyAndPlan.hpp",
+    "EvaluateFollowingAndStall.hpp"
+  ],
+  "ports": {
+    "Input": [
+      "VehicleFeedbackData feedback{};",
+      "ParkingPathData plannedPath{};",
+      "Boolean pathReceived = false;",
+      "Boolean trackingFinished = false;",
+      "Boolean emergencyTriggered = false;",
+      "Boolean stopped = false;",
+      "Boolean planValid = false;",
+      "Boolean pathStartMatches = false;",
+      "Boolean atGoal = false;",
+      "Integer planErrorCode = 0;",
+      "DecisionReplayContextData replayContext{};"
+    ],
+    "Output": [
+      "DecisionPrimaryContextData primaryContext{};"
+    ],
+    "Param": [],
+    "State": [],
+    "Sub": [
+      "EvaluateStandbyAndPlan standbyAndPlan;",
+      "EvaluateFollowingAndStall followingAndStall;"
+    ]
+  },
+  "nodes": [
+    {"name": "standbyAndPlan", "type": "EvaluateStandbyAndPlan"},
+    {"name": "followingAndStall", "type": "EvaluateFollowingAndStall"}
+  ],
+  "execution_sequence": [
+    {
+      "node": "standbyAndPlan",
+      "type": "EvaluateStandbyAndPlan",
+      "inputs": {
+        "feedback": "input.feedback",
+        "plannedPath": "input.plannedPath",
+        "pathReceived": "input.pathReceived",
+        "stopped": "input.stopped",
+        "planValid": "input.planValid",
+        "pathStartMatches": "input.pathStartMatches",
+        "planErrorCode": "input.planErrorCode",
+        "replayContext": "input.replayContext"
+      }
+    },
+    {
+      "node": "followingAndStall",
+      "type": "EvaluateFollowingAndStall",
+      "inputs": {
+        "feedback": "input.feedback",
+        "trackingFinished": "input.trackingFinished",
+        "emergencyTriggered": "input.emergencyTriggered",
+        "stopped": "input.stopped",
+        "atGoal": "input.atGoal",
+        "primaryContext": "standbyAndPlanOut.primaryContext"
+      }
+    }
+  ],
+  "outputs": {
+    "primaryContext": "followingAndStallOut.primaryContext"
+  },
+  "parameter_bindings": {}
+}
